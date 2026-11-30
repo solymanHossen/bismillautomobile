@@ -56,7 +56,6 @@ jobs:
           port: 65002
           username: u944229359
           key: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
-          script_stop: true
           script: mkdir -p /home/u944229359/apps/bismillautomobile
 
       - name: Upload application files
@@ -77,7 +76,6 @@ jobs:
           port: 65002
           username: u944229359
           key: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
-          script_stop: true
           script: |
             set -e
             APP_DIR=/home/u944229359/apps/bismillautomobile
@@ -94,7 +92,7 @@ jobs:
             cp -a public/. "$WEB_DIR"/
             cat > "$WEB_DIR/index.php" <<'PHP'
             <?php
-            use Illuminate\\Http\\Request;
+            use Illuminate\Http\Request;
             define('LARAVEL_START', microtime(true));
             if (file_exists($maintenance = '/home/u944229359/apps/bismillautomobile/storage/framework/maintenance.php')) {
                 require $maintenance;
