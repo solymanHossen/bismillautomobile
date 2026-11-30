@@ -1,6 +1,5 @@
-import { Wrench, Phone, Car, CheckCircle2, Shield, Sparkles, MapPin, ArrowRight } from 'lucide-react';
+import { Wrench, Phone, Car, ArrowRight, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
@@ -15,207 +14,187 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
         }
     };
 
+    const pillars = [
+        {
+            title: 'Dent Repair',
+            serviceKey: 'Dent Repair',
+            icon: (
+                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="currentColor">
+                    <path d="M12 28C13 22 17 18 24 16L34 16C41 18 45 22 46 28L47 32C47 34 45 35 43 35H15C13 35 11 34 11 32L12 28Z" fill="currentColor" />
+                    <path d="M18 20L22 17H36L40 20Z" fill="var(--background)" />
+                    <circle cx="18" cy="35" r="3.5" fill="var(--background)" stroke="currentColor" strokeWidth="2" />
+                    <circle cx="40" cy="35" r="3.5" fill="var(--background)" stroke="currentColor" strokeWidth="2" />
+                    <path d="M7 16L10 13M6 21H1M10 26L7 28" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                    <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                    <path d="M3 11L7 12L6 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+            )
+        },
+        {
+            title: 'Paint',
+            serviceKey: 'Oven Bake Paint',
+            icon: (
+                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="currentColor">
+                    <path d="M14 16H22V24C22 26 20 28 18 28C16 28 14 26 14 24V16Z" fill="currentColor" />
+                    <rect x="16" y="10" width="4" height="6" fill="currentColor" />
+                    <path d="M22 22H30L34 26L31 38H27L29 27L22 25V22Z" fill="currentColor" />
+                    <circle cx="36" cy="20" r="1.5" fill="currentColor" />
+                    <circle cx="40" cy="22" r="1.5" fill="currentColor" />
+                    <circle cx="38" cy="26" r="1.5" fill="currentColor" />
+                    <circle cx="43" cy="25" r="1.5" fill="currentColor" />
+                    <circle cx="41" cy="29" r="1.5" fill="currentColor" />
+                </svg>
+            )
+        },
+        {
+            title: 'Engine',
+            serviceKey: 'Engine Overhaul',
+            icon: (
+                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="currentColor">
+                    <path d="M12 18H16V14H24V18H34V22H38V28H34V36H16V32H10V22H12V18Z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+                    <rect x="18" y="22" width="12" height="10" rx="2" fill="currentColor" />
+                    <circle cx="6" cy="25" r="2" fill="currentColor" />
+                    <rect x="40" y="24" width="4" height="3" rx="1" fill="currentColor" />
+                </svg>
+            )
+        },
+        {
+            title: 'Gearbox',
+            serviceKey: 'Gearbox & ATF',
+            icon: (
+                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="currentColor">
+                    <circle cx="21" cy="27" r="10" fill="none" stroke="currentColor" strokeWidth="3" />
+                    <circle cx="21" cy="27" r="4" fill="currentColor" />
+                    <path d="M21 13V17M21 37V41M7 27H11M31 27H35M11 17L14 20M28 34L31 37M11 37L14 34M28 20L31 17" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                    <circle cx="33" cy="17" r="6" fill="none" stroke="currentColor" strokeWidth="2.5" />
+                    <circle cx="33" cy="17" r="2" fill="currentColor" />
+                    <path d="M33 8V11M33 23V26M24 17H27M39 17H42" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+            )
+        },
+        {
+            title: 'Car Wash',
+            serviceKey: 'Hydraulic Wash',
+            icon: (
+                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="currentColor">
+                    <path d="M14 30C15 25 18 21 24 19L32 19C38 21 41 25 42 30L43 33C43 35 41 36 39 36H17C15 36 13 35 13 33L14 30Z" fill="currentColor" />
+                    <circle cx="19" cy="36" r="3" fill="var(--background)" stroke="currentColor" strokeWidth="2" />
+                    <circle cx="37" cy="36" r="3" fill="var(--background)" stroke="currentColor" strokeWidth="2" />
+                    <circle cx="22" cy="13" r="3" fill="none" stroke="currentColor" strokeWidth="2" />
+                    <circle cx="28" cy="11" r="3.5" fill="none" stroke="currentColor" strokeWidth="2" />
+                    <circle cx="34" cy="14" r="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
+                    <circle cx="17" cy="17" r="2" fill="none" stroke="currentColor" strokeWidth="2" />
+                    <circle cx="39" cy="18" r="2" fill="none" stroke="currentColor" strokeWidth="2" />
+                </svg>
+            )
+        }
+    ];
+
     return (
-        <section id="hero" className="relative min-h-screen w-full flex flex-col justify-between overflow-hidden bg-slate-950 text-white font-sans">
-            {/* Cinematic Background with Crimson & Amber Automotive Accents matching the Visiting Card */}
-            <div className="absolute inset-0 z-0">
-                <img
-                    src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=2400&q=95"
-                    alt="Bismillah Automobile & Servicing Center"
-                    className="w-full h-full object-cover object-center scale-100"
-                />
-                {/* Sleek crimson & carbon gradient overlays from the business card identity */}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/70" />
-                <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/40 to-slate-950/80" />
-                <div className="absolute top-0 right-0 w-96 h-96 bg-red-600/15 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute bottom-20 left-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-            </div>
+        <section id="hero" className="relative w-full bg-background text-foreground font-sans overflow-hidden pt-20 sm:pt-24 pb-8 sm:pb-12">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                {/* 2-Column Responsive Split matching the exact mockup */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-center min-h-[500px] lg:min-h-[560px]">
+                    {/* Left Column Content */}
+                    <div className="lg:col-span-6 space-y-6 text-left py-4 sm:py-8 z-10">
+                        {/* Eyebrow */}
+                        <div className="flex items-center gap-2">
+                            <div className="w-1 h-4 sm:h-5 bg-primary rounded-full" />
+                            <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-foreground font-sans">
+                                BISMILLAH AUTOMOBILE & SERVICING CENTER
+                            </span>
+                        </div>
 
-            <div className="relative z-10 pt-32 sm:pt-36" />
+                        {/* Grand Display Headline */}
+                        <div className="space-y-1">
+                            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-[4.75rem] font-black tracking-tight leading-[0.98] text-foreground">
+                                Expert care. <br />
+                                <span className="text-primary">Every mile.</span>
+                            </h1>
+                        </div>
 
-            {/* Central High-Impact Content */}
-            <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 text-center my-auto space-y-6">
-                {/* Visiting Card Authentic Bengali Header Badge */}
-                <div className="inline-flex items-center gap-2">
-                    <div className="rounded-full bg-gradient-to-r from-red-600/30 via-slate-900/80 to-amber-500/30 p-[1px] shadow-2xl backdrop-blur-xl">
-                        <div className="px-5 py-2 rounded-full bg-slate-950/80 flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-200">
-                            <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-red-500 to-amber-400 animate-pulse" />
-                            <span className="font-serif text-amber-400 font-bold">বিস্মিল্লাহ্ অটোমোবাইল</span>
-                            <span className="text-white/40">•</span>
-                            <span className="text-slate-300">পোড়াবাড়ী বাজার, গাজীপুর</span>
+                        {/* Description */}
+                        <p className="text-base sm:text-lg text-muted-foreground font-normal max-w-md leading-relaxed">
+                            Professional vehicle servicing and car rental in Gazipur. Skilled technicians, computerized diagnostics and reliable care.
+                        </p>
+
+                        {/* Action Buttons */}
+                        <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
+                            <Button
+                                size="lg"
+                                onClick={() => {
+                                    onSelectBookingMode('workshop');
+                                    scrollTo('booking');
+                                }}
+                                className="rounded-full px-7 h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm sm:text-base shadow-sm cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
+                            >
+                                <Wrench className="w-4 h-4" />
+                                <span>Book a service</span>
+                                <ArrowRight className="w-4 h-4" />
+                            </Button>
+
+                            <Button
+                                size="lg"
+                                variant="outline"
+                                onClick={() => {
+                                    onSelectBookingMode('rental');
+                                    scrollTo('fleet');
+                                }}
+                                className="rounded-full px-7 h-12 bg-background hover:bg-muted text-foreground border-foreground/30 font-bold text-sm sm:text-base shadow-xs cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
+                            >
+                                <Car className="w-4 h-4" />
+                                <span>Explore rental fleet</span>
+                            </Button>
+                        </div>
+
+                        {/* Location Pin */}
+                        <div className="flex items-center gap-2 text-foreground font-bold text-sm sm:text-base pt-2">
+                            <MapPin className="w-5 h-5 text-primary fill-primary" />
+                            <span>Porabari Bazar, Gazipur</span>
                         </div>
                     </div>
-                </div>
 
-                {/* Grand Bilingual Authority Headline */}
-                <div className="space-y-3">
-                    <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black uppercase tracking-tight text-white leading-[0.96] drop-shadow-2xl">
-                        Bismillah Automobile <br />
-                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-rose-400 to-amber-400">
-                            & Servicing Center
-                        </span>
-                    </h1>
-
-                    <div className="text-xl sm:text-3xl font-bold font-serif text-amber-300/95 tracking-wide drop-shadow-md">
-                        বিস্মিল্লাহ্ অটোমোবাইল এন্ড সার্ভিসিং সেন্টার
-                    </div>
-
-                    <p className="text-sm sm:text-base md:text-lg text-slate-200 font-light max-w-3xl mx-auto leading-relaxed drop-shadow-md pt-1">
-                        গাজীপুরের নির্ভরযোগ্য ভেহিক্যাল হসপিটাল ও স্কাই নেট রেন্ট এ কার সার্ভিস। সার্বিক তত্ত্বাবধানে <strong className="text-white font-semibold">মোঃ আরিফ বিল্লাহ</strong> ও <strong className="text-white font-semibold">মোঃ ফয়সাল আহম্মেদ</strong>।
-                    </p>
-                </div>
-
-                {/* 5 Core Services Strip directly from the business card */}
-                <div className="pt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm font-bold">
-                    {['Dent', 'Paint', 'Engine', 'Gearbox', 'Car Wash'].map((service, idx) => (
+                    {/* Right Column Workshop Image & Diagonal Wedge */}
+                    <div className="lg:col-span-6 relative w-full h-full min-h-[320px] sm:min-h-[420px] lg:min-h-[500px] flex items-center justify-center overflow-hidden rounded-3xl lg:rounded-none">
+                        {/* Red Diagonal Accent Stripe / Wedge matching the exact mockup */}
                         <div
-                            key={service}
-                            onClick={() => {
-                                onSelectBookingMode('workshop', service);
-                                scrollTo('workshop');
+                            className="hidden lg:block absolute inset-0 z-10 pointer-events-none"
+                            style={{
+                                background: 'linear-gradient(108deg, var(--background) 0%, var(--background) 12%, var(--primary) 12%, var(--primary) 15%, transparent 15%, transparent 100%)'
                             }}
-                            className="px-4 py-2 rounded-full bg-white/10 hover:bg-gradient-to-r hover:from-red-600 hover:to-amber-600 border border-white/15 backdrop-blur-md text-white transition-all cursor-pointer shadow-lg hover:scale-105 flex items-center gap-1.5"
-                        >
-                            <span className="text-amber-400">●</span>
-                            <span>{service}</span>
-                        </div>
-                    ))}
-                </div>
+                        />
 
-                {/* Action CTA Buttons */}
-                <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
-                    <Button
-                        size="lg"
-                        onClick={() => {
-                            onSelectBookingMode('workshop');
-                            scrollTo('booking');
-                        }}
-                        className="rounded-full px-8 h-13 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white font-black text-xs uppercase tracking-widest shadow-2xl shadow-red-600/40 cursor-pointer border border-red-500/30 transition-all hover:scale-105"
-                    >
-                        <Wrench className="w-4 h-4 mr-2" />
-                        <span>Book Workshop Service</span>
-                        <ArrowRight className="w-4 h-4 ml-1.5" />
-                    </Button>
-
-                    <Button
-                        size="lg"
-                        variant="outline"
-                        asChild
-                        className="rounded-full px-8 h-13 bg-slate-900/80 hover:bg-slate-800 text-white border-white/25 backdrop-blur-xl font-bold text-xs uppercase tracking-widest cursor-pointer shadow-2xl transition-all hover:scale-105"
-                    >
-                        <a href="tel:+8801723955460" className="flex items-center gap-2">
-                            <Phone className="w-4 h-4 text-amber-400" />
-                            <span>Hotline: 01723-955460</span>
-                        </a>
-                    </Button>
-                </div>
-            </div>
-
-            {/* Bottom Floating Feature Showcases from the Card */}
-            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pb-10 w-full">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-                    {/* Left Showcase: The 3 Hexagons from the Visiting Card */}
-                    <div className="rounded-2xl bg-slate-900/80 backdrop-blur-2xl border border-white/20 p-4 flex items-center gap-4 text-left shadow-2xl">
-                        <div className="flex -space-x-3 shrink-0">
-                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-600 to-amber-500 p-0.5 shadow-md">
-                                <img
-                                    src="https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=150&q=80"
-                                    alt="Engine Workshop"
-                                    className="w-full h-full object-cover rounded-[10px]"
-                                />
-                            </div>
-                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-red-600 p-0.5 shadow-md">
-                                <img
-                                    src="https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=150&q=80"
-                                    alt="Dent & Paint"
-                                    className="w-full h-full object-cover rounded-[10px]"
-                                />
-                            </div>
-                        </div>
-                        <div>
-                            <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-wider block">
-                                5-Pillar Specialist Bay
-                            </span>
-                            <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight">
-                                Computerized Engine & Oven Paint
-                            </h3>
-                            <p className="text-[11px] text-slate-300 font-light mt-0.5">
-                                Genuine parts, hydraulic wash & transmission overhaul.
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Center: Proprietor & Leadership from the Visiting Card */}
-                    <div className="rounded-2xl bg-slate-900/80 backdrop-blur-2xl border border-white/20 p-4 text-left shadow-2xl flex items-center justify-between">
-                        <div>
-                            <span className="text-[10px] font-mono font-bold text-red-400 uppercase tracking-wider block">
-                                Management & Supervision
-                            </span>
-                            <div className="text-xs sm:text-sm font-black text-white">
-                                মোঃ আরিফ বিল্লাহ <span className="text-amber-400 font-normal">|</span> মোঃ ফয়সাল আহম্মেদ
-                            </div>
-                            <span className="text-[11px] text-slate-300 font-light">
-                                CEO & Director • Bismillah Automobile
-                            </span>
-                        </div>
-                        <div className="w-9 h-9 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0">
-                            <Shield className="w-4 h-4" />
-                        </div>
-                    </div>
-
-                    {/* Right: Hotline & Sky Net Rent A Car */}
-                    <div className="rounded-2xl bg-slate-900/80 backdrop-blur-2xl border border-white/20 p-4 text-left shadow-2xl flex items-center justify-between">
-                        <div>
-                            <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-wider block">
-                                24/7 Road & Fleet Hotline
-                            </span>
-                            <div className="text-xs sm:text-sm font-black text-white font-mono">
-                                01723-955460 <span className="text-white/40">/</span> 01946-949100
-                            </div>
-                            <span className="text-[11px] text-slate-300 font-light">
-                                Porabari Bazar, Gazipur (ঢাকা-ময়মনসিংহ হাইওয়ে)
-                            </span>
-                        </div>
-                        <div className="flex -space-x-2">
+                        {/* Authentic High-Res Workshop Photography with Car */}
+                        <div className="relative w-full h-full rounded-2xl lg:rounded-3xl overflow-hidden shadow-md">
                             <img
-                                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80"
-                                alt="Client"
-                                className="w-8 h-8 rounded-full border-2 border-slate-900 object-cover"
-                            />
-                            <img
-                                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80"
-                                alt="Client"
-                                className="w-8 h-8 rounded-full border-2 border-slate-900 object-cover"
+                                src="/images/hero-car-workshop.jpg"
+                                alt="Expert Car Care at Bismillah Automobile"
+                                className="w-full h-full object-cover object-center scale-100"
                             />
                         </div>
                     </div>
                 </div>
-            </div>
 
-            {/* Bottom Trusted Brands Strip */}
-            <div id="brands" className="relative z-10 w-full bg-white text-slate-900 border-t border-slate-100 py-8 shadow-xs">
-                <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
-                    <p className="text-xs uppercase tracking-widest font-extrabold text-slate-600 font-sans">
-                        Trusted For 400+ Vehicles Monthly in Gazipur:{' '}
-                        <span className="text-red-600 font-black">All Japanese & Commercial Makes</span>
-                    </p>
-
-                    <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 opacity-85">
-                        <span className="text-sm sm:text-base font-black tracking-tight text-slate-900">
-                            TOYOTA
-                        </span>
-                        <span className="text-sm sm:text-base font-black tracking-widest text-slate-900">
-                            HONDA
-                        </span>
-                        <span className="text-sm sm:text-base font-black tracking-wide text-slate-900">
-                            NISSAN
-                        </span>
-                        <span className="text-sm sm:text-base font-black tracking-tight text-slate-900">
-                            MITSUBISHI
-                        </span>
-                        <span className="text-sm sm:text-base font-black tracking-wide text-slate-900">
-                            HYUNDAI
-                        </span>
+                {/* Floating Bottom Card: 5 Pillars Dock matching the exact mockup */}
+                <div className="mt-6 sm:mt-10 max-w-6xl mx-auto rounded-3xl bg-card border border-border shadow-xl p-4 sm:p-6 transition-all">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/70">
+                        {pillars.map((item, idx) => (
+                            <div
+                                key={idx}
+                                onClick={() => {
+                                    onSelectBookingMode('workshop', item.serviceKey);
+                                    scrollTo('booking');
+                                }}
+                                className="flex flex-col items-center justify-center p-3 sm:p-4 text-center cursor-pointer group hover:bg-muted/40 rounded-2xl transition-all"
+                            >
+                                <div className="transition-transform group-hover:scale-110 duration-200">
+                                    {item.icon}
+                                </div>
+                                <span className="text-sm sm:text-base font-bold text-foreground group-hover:text-primary transition-colors mt-2">
+                                    {item.title}
+                                </span>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>
