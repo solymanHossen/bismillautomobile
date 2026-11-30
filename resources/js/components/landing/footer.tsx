@@ -12,25 +12,25 @@ export function Footer({ onSelectBookingMode }: FooterProps) {
     };
 
     return (
-        <footer className="bg-slate-50 text-slate-600 text-xs border-t border-slate-200">
+        <footer className="bg-muted/40 text-muted-foreground text-xs border-t border-border font-sans">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-12">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-slate-200 text-left">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-border text-left">
                     <div className="space-y-4 md:col-span-2">
                         <BrandLogo />
-                        <p className="text-slate-600 text-xs leading-relaxed max-w-md font-normal">
+                        <p className="text-muted-foreground text-xs leading-relaxed max-w-md font-normal">
                             Flagship dual-division automotive care in Porabari Bazar, Gazipur. Complete workshop servicing & Sky Net Rent A Car fleet under Md. Arif Billah (CEO & Director) and Md. Foysal Ahmed.
                         </p>
-                        <div className="text-[11px] text-slate-500 space-y-0.5">
+                        <div className="text-[11px] text-muted-foreground/80 space-y-0.5">
                             <div>Proprietors: Md. Arif Billah & Md. Foysal Ahmed</div>
                             <div>Location: Porabari Bazar, Gazipur, Bangladesh</div>
                         </div>
                     </div>
 
                     <div className="space-y-2">
-                        <div className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                        <div className="text-xs font-bold uppercase tracking-wider text-foreground">
                             Workshop Pillars
                         </div>
-                        <div className="space-y-1.5 text-slate-600">
+                        <div className="space-y-1.5 text-muted-foreground">
                             <div>Dent & Chassis Alignment</div>
                             <div>Oven Bake Spray Paint</div>
                             <div>Engine Computer Diagnostics</div>
@@ -40,20 +40,20 @@ export function Footer({ onSelectBookingMode }: FooterProps) {
                     </div>
 
                     <div className="space-y-2">
-                        <div className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                        <div className="text-xs font-bold uppercase tracking-wider text-foreground">
                             Direct Contacts
                         </div>
-                        <div className="space-y-1.5 text-slate-700 font-mono text-[11px]">
+                        <div className="space-y-1.5 text-foreground font-mono text-[11px]">
                             <div>+880 1723-955460 (Workshop)</div>
                             <div>+880 1946-949100 (Car Rental)</div>
-                            <div className="font-sans text-slate-500 pt-1">
+                            <div className="font-sans text-muted-foreground pt-1">
                                 Porabari Bazar, Gazipur
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-500 text-[11px]">
+                <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-muted-foreground text-[11px]">
                     <div>
                         © {new Date().getFullYear()} Bismillah Automobile & Servicing Center & Sky Net Rent A Car. All rights reserved.
                     </div>
@@ -61,7 +61,7 @@ export function Footer({ onSelectBookingMode }: FooterProps) {
                         variant="ghost"
                         size="sm"
                         onClick={scrollToTop}
-                        className="text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 cursor-pointer h-8 text-xs gap-1"
+                        className="text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer h-8 text-xs gap-1"
                     >
                         <span>Back to top</span>
                         <ArrowUp className="w-3.5 h-3.5" />

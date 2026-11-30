@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
-import { Wrench, Car, Phone, CheckCircle2, RotateCcw, ArrowRight, ShieldCheck } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Wrench, Car, CheckCircle2, RotateCcw, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,31 +90,31 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
     ];
 
     return (
-        <section id="booking" className="py-24 bg-slate-50/60 text-slate-900 border-b border-slate-200/80">
+        <section id="booking" className="py-24 bg-muted/40 text-foreground border-b border-border font-sans">
             <div className="max-w-4xl mx-auto px-4 sm:px-6">
                 <div className="text-center max-w-xl mx-auto mb-14 space-y-3">
-                    <Badge variant="outline" className="bg-white border-slate-200 text-slate-700 font-semibold px-3 py-1">
+                    <Badge variant="outline" className="bg-background border-border text-foreground font-semibold px-3 py-1">
                         Instant Online Dispatch
                     </Badge>
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-950 tracking-tight">
+                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">
                         Schedule Service or Hire a Car
                     </h2>
-                    <p className="text-slate-600 text-base leading-relaxed">
+                    <p className="text-muted-foreground text-base leading-relaxed">
                         Your reservation is logged directly with our Porabari Bazar supervisor.
                     </p>
                 </div>
 
-                <Card className="border-slate-200 bg-white shadow-xl overflow-hidden">
+                <Card className="border-border bg-card shadow-xl overflow-hidden">
                     <div className="p-6 sm:p-10 space-y-8">
-                        <div className="flex rounded-xl bg-slate-100 p-1.5 max-w-md mx-auto">
+                        <div className="flex rounded-xl bg-muted p-1.5 max-w-md mx-auto">
                             <Button
                                 type="button"
                                 variant={activeTab === 'workshop' ? 'default' : 'ghost'}
                                 onClick={() => handleTabChange('workshop')}
                                 className={`flex-1 h-10 font-bold text-xs rounded-lg transition-all ${
                                     activeTab === 'workshop'
-                                        ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm'
-                                        : 'text-slate-600 hover:text-slate-950'
+                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                        : 'text-muted-foreground hover:text-foreground'
                                 }`}
                             >
                                 <Wrench className="w-3.5 h-3.5 mr-1.5" />
@@ -126,8 +126,8 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                                 onClick={() => handleTabChange('rental')}
                                 className={`flex-1 h-10 font-bold text-xs rounded-lg transition-all ${
                                     activeTab === 'rental'
-                                        ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
-                                        : 'text-slate-600 hover:text-slate-950'
+                                        ? 'bg-secondary text-secondary-foreground shadow-sm'
+                                        : 'text-muted-foreground hover:text-foreground'
                                 }`}
                             >
                                 <Car className="w-3.5 h-3.5 mr-1.5" />
@@ -137,25 +137,25 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
 
                         {flash?.success && flash?.booking ? (
                             <div className="py-8 text-center space-y-6">
-                                <div className="w-16 h-16 rounded-full bg-emerald-50 border-2 border-emerald-500 flex items-center justify-center text-emerald-600 mx-auto shadow-sm">
+                                <div className="w-16 h-16 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center text-primary mx-auto shadow-sm">
                                     <CheckCircle2 className="w-8 h-8" />
                                 </div>
                                 <div className="space-y-1">
-                                    <h3 className="text-2xl font-bold text-slate-950">
+                                    <h3 className="text-2xl font-bold text-card-foreground">
                                         Booking Received, {flash.booking.full_name}
                                     </h3>
-                                    <div className="text-xs text-slate-500">
-                                        Reference ID: <strong className="text-rose-600 font-mono text-sm">{flash.booking.reference_code}</strong>
+                                    <div className="text-xs text-muted-foreground">
+                                        Reference ID: <strong className="text-primary font-mono text-sm">{flash.booking.reference_code}</strong>
                                     </div>
                                 </div>
-                                <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                                <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
                                     Our dispatch team at Porabari Bazar has logged your request for <strong>{flash.booking.service_or_vehicle}</strong>. We will ring you shortly on {flash.booking.phone}.
                                 </p>
                                 <div className="pt-2 flex justify-center gap-3">
                                     <Button
                                         variant="outline"
                                         onClick={() => reset()}
-                                        className="border-slate-200 text-slate-700"
+                                        className="border-border text-foreground"
                                     >
                                         <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
                                         <span>New Reservation</span>
@@ -166,7 +166,7 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                             <form onSubmit={handleSubmit} className="space-y-5 text-left">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="full_name" className="text-xs font-semibold text-slate-700">Full Name *</Label>
+                                        <Label htmlFor="full_name" className="text-xs font-semibold text-foreground">Full Name *</Label>
                                         <Input
                                             id="full_name"
                                             type="text"
@@ -174,11 +174,11 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                                             value={data.full_name}
                                             onChange={(e) => setData('full_name', e.target.value)}
                                             placeholder="Your Full Name"
-                                            className="border-slate-200 bg-white"
+                                            className="border-input bg-background"
                                         />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="phone" className="text-xs font-semibold text-slate-700">Phone Number *</Label>
+                                        <Label htmlFor="phone" className="text-xs font-semibold text-foreground">Phone Number *</Label>
                                         <Input
                                             id="phone"
                                             type="tel"
@@ -186,21 +186,21 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                                             value={data.phone}
                                             onChange={(e) => setData('phone', e.target.value)}
                                             placeholder="+880 17XX-XXXXXX"
-                                            className="border-slate-200 bg-white"
+                                            className="border-input bg-background"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="service_or_vehicle" className="text-xs font-semibold text-slate-700">
+                                        <Label htmlFor="service_or_vehicle" className="text-xs font-semibold text-foreground">
                                             {activeTab === 'workshop' ? 'Service Required *' : 'Vehicle Category *'}
                                         </Label>
                                         <select
                                             id="service_or_vehicle"
                                             value={data.service_or_vehicle}
                                             onChange={(e) => setData('service_or_vehicle', e.target.value)}
-                                            className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer"
+                                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                                         >
                                             {activeTab === 'workshop'
                                                 ? workshopOptions.map((opt) => (
@@ -216,7 +216,7 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                                         </select>
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="vehicle_model_or_pickup" className="text-xs font-semibold text-slate-700">
+                                        <Label htmlFor="vehicle_model_or_pickup" className="text-xs font-semibold text-foreground">
                                             {activeTab === 'workshop' ? 'Vehicle Make & Year' : 'Destination / Route'}
                                         </Label>
                                         <Input
@@ -225,60 +225,60 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                                             value={data.vehicle_model_or_pickup}
                                             onChange={(e) => setData('vehicle_model_or_pickup', e.target.value)}
                                             placeholder={activeTab === 'workshop' ? 'e.g. Toyota Premio 2018' : 'e.g. Gazipur to Dhaka Airport / Cox’s Bazar'}
-                                            className="border-slate-200 bg-white"
+                                            className="border-input bg-background"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="preferred_date" className="text-xs font-semibold text-slate-700">Preferred Date & Time</Label>
+                                        <Label htmlFor="preferred_date" className="text-xs font-semibold text-foreground">Preferred Date & Time</Label>
                                         <Input
                                             id="preferred_date"
                                             type="text"
                                             value={data.preferred_date}
                                             onChange={(e) => setData('preferred_date', e.target.value)}
                                             placeholder="e.g. Tomorrow at 10:00 AM"
-                                            className="border-slate-200 bg-white"
+                                            className="border-input bg-background"
                                         />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="email" className="text-xs font-semibold text-slate-700">Email Address (Optional)</Label>
+                                        <Label htmlFor="email" className="text-xs font-semibold text-foreground">Email Address (Optional)</Label>
                                         <Input
                                             id="email"
                                             type="email"
                                             value={data.email}
                                             onChange={(e) => setData('email', e.target.value)}
                                             placeholder="email@example.com"
-                                            className="border-slate-200 bg-white"
+                                            className="border-input bg-background"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="notes" className="text-xs font-semibold text-slate-700">Additional Notes / Symptoms</Label>
+                                    <Label htmlFor="notes" className="text-xs font-semibold text-foreground">Additional Notes / Symptoms</Label>
                                     <textarea
                                         id="notes"
                                         rows={2}
                                         value={data.notes}
                                         onChange={(e) => setData('notes', e.target.value)}
                                         placeholder="Briefly describe the vehicle symptom or rental requirements..."
-                                        className="flex w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500"
+                                        className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                                     />
                                 </div>
 
                                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-                                    <div className="text-xs text-slate-500 flex items-center gap-1.5">
-                                        <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                                        <span>Direct call hotline: <a href="tel:+8801723955460" className="text-slate-900 font-mono font-bold hover:underline">01723-955460</a></span>
+                                    <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                                        <ShieldCheck className="w-4 h-4 text-primary" />
+                                        <span>Direct call hotline: <a href="tel:+8801723955460" className="text-foreground font-mono font-bold hover:underline">01723-955460</a></span>
                                     </div>
                                     <Button
                                         type="submit"
                                         disabled={processing}
                                         className={`w-full sm:w-auto h-11 px-8 font-bold text-white shadow-sm cursor-pointer ${
                                             activeTab === 'workshop'
-                                                ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20'
-                                                : 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20'
+                                                ? 'bg-primary hover:bg-primary/90 shadow-primary/20'
+                                                : 'bg-secondary hover:bg-secondary/90 shadow-secondary/20'
                                         }`}
                                     >
                                         <span>{processing ? 'Logging...' : 'Confirm Reservation'}</span>

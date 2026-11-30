@@ -45,16 +45,16 @@ export function SpareParts({ onSelectBookingMode }: SparePartsProps) {
     };
 
     return (
-        <section id="parts" className="py-24 bg-white text-slate-900 border-b border-slate-200/80">
+        <section id="parts" className="py-24 bg-white text-slate-900 border-b border-slate-100 font-sans">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
                 <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-                    <Badge variant="outline" className="bg-slate-50 border-slate-200 text-slate-700 font-semibold px-3 py-1">
+                    <span className="text-xs uppercase font-mono tracking-widest text-primary font-bold">
                         100% Genuine Inventory
-                    </Badge>
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-950 tracking-tight">
+                    </span>
+                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-950 uppercase tracking-tight">
                         Authentic Spare Parts & Fluids
                     </h2>
-                    <p className="text-slate-600 text-base leading-relaxed">
+                    <p className="text-slate-500 text-sm sm:text-base leading-relaxed">
                         Never gamble on imitation parts. We stock factory-sealed lubricants, filters, and suspension components with transparent warranties.
                     </p>
                 </div>
@@ -65,35 +65,35 @@ export function SpareParts({ onSelectBookingMode }: SparePartsProps) {
                         return (
                             <Card
                                 key={idx}
-                                className="border-slate-200 bg-slate-50/50 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                                className="border-slate-200/90 bg-white rounded-3xl shadow-xs hover:shadow-xl transition-all flex flex-col justify-between"
                             >
                                 <CardHeader className="space-y-3 pb-3">
-                                    <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-rose-600 shadow-xs">
+                                    <div className="w-11 h-11 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
                                         <Icon className="w-5 h-5" />
                                     </div>
-                                    <CardTitle className="text-lg font-bold text-slate-950">
+                                    <CardTitle className="text-lg font-black text-slate-950">
                                         {item.title}
                                     </CardTitle>
-                                    <CardDescription className="text-xs text-slate-600 leading-relaxed font-normal">
+                                    <CardDescription className="text-xs text-slate-600 leading-relaxed font-light">
                                         {item.desc}
                                     </CardDescription>
                                 </CardHeader>
 
                                 <CardContent className="pt-0">
                                     <div className="text-[11px] font-medium text-slate-500">
-                                        Brands: <span className="text-slate-800">{item.brands}</span>
+                                        Brands: <span className="text-slate-800 font-semibold">{item.brands}</span>
                                     </div>
                                 </CardContent>
 
-                                <CardFooter className="pt-3 border-t border-slate-200/80">
+                                <CardFooter className="pt-3 border-t border-slate-100">
                                     <Button
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => handleInquiry(item.title)}
-                                        className="w-full text-rose-600 hover:text-rose-700 hover:bg-rose-50 font-semibold cursor-pointer p-0 h-auto justify-between"
+                                        className="w-full text-primary hover:text-primary hover:bg-primary/10 font-bold text-xs uppercase cursor-pointer p-0 h-auto justify-between"
                                     >
                                         <span>Check Part Stock</span>
-                                        <ArrowRight className="w-4 h-4" />
+                                        <ArrowRight className="w-3.5 h-3.5" />
                                     </Button>
                                 </CardFooter>
                             </Card>
@@ -101,22 +101,20 @@ export function SpareParts({ onSelectBookingMode }: SparePartsProps) {
                     })}
                 </div>
 
-                <Card className="border-slate-200 bg-slate-50 max-w-2xl mx-auto shadow-xs">
-                    <CardContent className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-left">
-                        <div className="flex items-center gap-3">
-                            <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
-                            <span className="text-xs sm:text-sm text-slate-700 font-medium">
-                                Need an exact part number or fluid specification? Call our parts desk directly:
-                            </span>
-                        </div>
-                        <a
-                            href="tel:+8801723955460"
-                            className="text-xs font-mono font-bold text-slate-900 bg-white border border-slate-200 px-4 py-2 rounded-xl shrink-0 hover:bg-slate-100 transition-colors shadow-xs"
-                        >
-                            01723-955460
-                        </a>
-                    </CardContent>
-                </Card>
+                <div className="rounded-3xl border border-slate-200/90 bg-slate-50 max-w-2xl mx-auto p-6 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 text-left">
+                    <div className="flex items-center gap-3">
+                        <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
+                        <span className="text-xs sm:text-sm text-slate-700 font-medium">
+                            Need an exact part number or fluid specification? Call our parts desk directly:
+                        </span>
+                    </div>
+                    <a
+                        href="tel:+8801723955460"
+                        className="text-xs font-mono font-bold text-slate-900 bg-white border border-slate-200 px-5 py-2.5 rounded-full shrink-0 hover:border-primary transition-colors shadow-xs"
+                    >
+                        01723-955460
+                    </a>
+                </div>
             </div>
         </section>
     );

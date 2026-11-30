@@ -32,7 +32,7 @@ export default function Welcome() {
                 />
             </Head>
 
-            <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-rose-600 selection:text-white">
+            <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
                 <Header onSelectBookingMode={handleSelectBookingMode} />
 
                 <main>
@@ -53,11 +53,11 @@ export default function Welcome() {
                 <Footer onSelectBookingMode={handleSelectBookingMode} />
 
                 <div className="fixed bottom-4 left-4 right-4 z-40 sm:hidden">
-                    <div className="p-2 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl flex items-center justify-between gap-2">
+                    <div className="p-2 rounded-full bg-background/95 backdrop-blur-md border border-border shadow-xl flex items-center justify-between gap-2">
                         <Button
                             asChild
                             size="sm"
-                            className="flex-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold h-10 text-xs shadow-xs"
+                            className="flex-1 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-10 text-xs shadow-xs"
                         >
                             <a href="tel:+8801723955460" className="flex items-center justify-center gap-1.5">
                                 <Wrench className="w-3.5 h-3.5" />
@@ -68,10 +68,11 @@ export default function Welcome() {
                         <Button
                             asChild
                             size="sm"
-                            className="flex-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold h-10 text-xs shadow-xs"
+                            variant="secondary"
+                            className="flex-1 rounded-full font-bold h-10 text-xs shadow-xs"
                         >
                             <a href="tel:+8801946949100" className="flex items-center justify-center gap-1.5">
-                                <Car className="w-3.5 h-3.5 text-amber-400" />
+                                <Car className="w-3.5 h-3.5" />
                                 <span>Rent A Car</span>
                             </a>
                         </Button>

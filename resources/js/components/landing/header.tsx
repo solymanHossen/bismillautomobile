@@ -31,45 +31,45 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
 
     return (
         <header
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 font-sans ${
                 scrolled
-                    ? 'bg-slate-950/85 backdrop-blur-xl border-b border-white/10 shadow-2xl py-3.5'
-                    : 'bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-transparent py-5'
+                    ? 'bg-background/90 backdrop-blur-xl border-b border-border shadow-sm py-3.5'
+                    : 'bg-gradient-to-b from-black/70 via-black/30 to-transparent py-5'
             }`}
         >
             <div className="max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between">
                 <div onClick={() => scrollTo('hero')} className="cursor-pointer">
-                    <BrandLogo light={true} />
+                    <BrandLogo light={!scrolled} />
                 </div>
 
-                <nav className="hidden md:flex items-center gap-9 text-xs uppercase tracking-wider font-semibold text-slate-200">
+                <nav className={`hidden md:flex items-center gap-9 text-xs uppercase tracking-wider font-semibold transition-colors ${scrolled ? 'text-foreground/80' : 'text-slate-200'}`}>
                     <button
                         onClick={() => scrollTo('workshop')}
-                        className="hover:text-rose-400 transition-colors cursor-pointer"
+                        className="hover:text-primary transition-colors cursor-pointer"
                     >
                         Services
                     </button>
                     <button
                         onClick={() => scrollTo('fleet')}
-                        className="hover:text-amber-400 transition-colors cursor-pointer"
+                        className="hover:text-primary transition-colors cursor-pointer"
                     >
                         Rental Fleet
                     </button>
                     <button
                         onClick={() => scrollTo('about')}
-                        className="hover:text-white transition-colors cursor-pointer"
+                        className="hover:text-primary transition-colors cursor-pointer"
                     >
                         About Us
                     </button>
                     <button
                         onClick={() => scrollTo('reviews')}
-                        className="hover:text-white transition-colors cursor-pointer"
+                        className="hover:text-primary transition-colors cursor-pointer"
                     >
                         Reviews
                     </button>
                     <button
                         onClick={() => scrollTo('contact')}
-                        className="hover:text-white transition-colors cursor-pointer"
+                        className="hover:text-primary transition-colors cursor-pointer"
                     >
                         Contact
                     </button>
@@ -78,9 +78,9 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                 <div className="hidden sm:flex items-center gap-4">
                     <a
                         href="tel:+8801723955460"
-                        className="text-xs font-mono font-bold text-slate-200 hover:text-rose-400 flex items-center gap-1.5 transition-colors"
+                        className={`text-xs font-mono font-bold flex items-center gap-1.5 transition-colors ${scrolled ? 'text-foreground hover:text-primary' : 'text-slate-200 hover:text-primary'}`}
                     >
-                        <Phone className="w-3.5 h-3.5 text-rose-500" />
+                        <Phone className="w-3.5 h-3.5 text-primary" />
                         <span>01723-955460</span>
                     </a>
                     <Button
@@ -89,7 +89,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                             onSelectBookingMode('workshop');
                             scrollTo('booking');
                         }}
-                        className="rounded-full px-6 h-10 bg-white hover:bg-rose-600 hover:text-white text-slate-950 font-bold text-xs tracking-wider uppercase shadow-lg shadow-black/20 transition-all cursor-pointer border border-white/20"
+                        className="rounded-full px-6 h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs tracking-wider uppercase shadow-md shadow-primary/20 transition-all cursor-pointer"
                     >
                         Get In Touch
                     </Button>
@@ -98,38 +98,38 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                 <div className="md:hidden">
                     <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                         <SheetTrigger asChild>
-                            <Button variant="ghost" size="icon" className="text-white hover:bg-white/10">
+                            <Button variant="ghost" size="icon" className={scrolled ? 'text-foreground' : 'text-white'}>
                                 <Menu className="w-5 h-5" />
                             </Button>
                         </SheetTrigger>
-                        <SheetContent side="right" className="bg-slate-950 text-white border-white/10 p-6 flex flex-col justify-between">
+                        <SheetContent side="right" className="bg-background text-foreground border-border p-6 flex flex-col justify-between">
                             <SheetHeader className="text-left">
                                 <SheetTitle>
-                                    <BrandLogo light={true} />
+                                    <BrandLogo />
                                 </SheetTitle>
                             </SheetHeader>
 
-                            <div className="flex flex-col space-y-4 text-sm font-semibold text-slate-200 text-left my-8">
-                                <button onClick={() => scrollTo('workshop')} className="text-left py-1 hover:text-rose-400">
+                            <div className="flex flex-col space-y-4 text-sm font-semibold text-foreground text-left my-8">
+                                <button onClick={() => scrollTo('workshop')} className="text-left py-1 hover:text-primary">
                                     5 Core Services
                                 </button>
-                                <button onClick={() => scrollTo('fleet')} className="text-left py-1 hover:text-amber-400">
+                                <button onClick={() => scrollTo('fleet')} className="text-left py-1 hover:text-primary">
                                     Sky Net Rental Fleet
                                 </button>
-                                <button onClick={() => scrollTo('about')} className="text-left py-1 hover:text-white">
+                                <button onClick={() => scrollTo('about')} className="text-left py-1 hover:text-primary">
                                     About Leadership
                                 </button>
-                                <button onClick={() => scrollTo('reviews')} className="text-left py-1 hover:text-white">
+                                <button onClick={() => scrollTo('reviews')} className="text-left py-1 hover:text-primary">
                                     Client Reviews
                                 </button>
-                                <button onClick={() => scrollTo('contact')} className="text-left py-1 hover:text-white">
+                                <button onClick={() => scrollTo('contact')} className="text-left py-1 hover:text-primary">
                                     Location & Contact
                                 </button>
                             </div>
 
                             <div className="space-y-3">
                                 <Button
-                                    className="w-full rounded-full bg-rose-600 hover:bg-rose-700 text-white font-semibold"
+                                    className="w-full rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
                                     onClick={() => {
                                         onSelectBookingMode('workshop');
                                         scrollTo('booking');
@@ -138,7 +138,8 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                     Book Workshop Service
                                 </Button>
                                 <Button
-                                    className="w-full rounded-full bg-amber-500 hover:bg-amber-600 text-white font-semibold"
+                                    variant="secondary"
+                                    className="w-full rounded-full font-semibold"
                                     onClick={() => {
                                         onSelectBookingMode('rental');
                                         scrollTo('booking');
@@ -146,7 +147,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                 >
                                     Rent Sky Net Car
                                 </Button>
-                                <div className="text-center text-xs text-slate-400 pt-2 font-mono">
+                                <div className="text-center text-xs text-muted-foreground pt-2 font-mono">
                                     Hotline: 01723-955460 / 01946-949100
                                 </div>
                             </div>

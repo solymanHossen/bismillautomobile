@@ -6,12 +6,12 @@ interface BrandLogoProps {
 export function BrandLogo({ className = '', light = false }: BrandLogoProps) {
     return (
         <div className={`flex items-center gap-3 ${className}`}>
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 via-rose-700 to-slate-900 text-white shadow-md shadow-rose-950/20">
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/25">
                 <svg
                     viewBox="0 0 48 48"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
-                    className="w-6 h-6 text-white"
+                    className="w-6 h-6 text-primary-foreground"
                 >
                     <path
                         d="M8 29C10.5 24.5 14 20 20 18L26 15C31 12.5 37 13.5 40 18C42 21 44 26 44 29"
@@ -34,16 +34,16 @@ export function BrandLogo({ className = '', light = false }: BrandLogoProps) {
                     />
                 </svg>
             </div>
-            <div className="text-left">
+            <div className="text-left font-sans">
                 <div className="flex items-center gap-1.5">
-                    <span className={`text-sm sm:text-base font-extrabold tracking-tight ${light ? 'text-white' : 'text-slate-950'}`}>
+                    <span className={`text-sm sm:text-base font-extrabold tracking-tight ${light ? 'text-white' : 'text-foreground'}`}>
                         BISMILLAH
                     </span>
-                    <span className="text-[10px] font-black uppercase px-1.5 py-0.2 rounded bg-rose-600 text-white tracking-widest">
+                    <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-primary text-primary-foreground tracking-widest">
                         AUTO
                     </span>
                 </div>
-                <div className={`text-[10px] tracking-wider font-semibold uppercase ${light ? 'text-slate-300' : 'text-slate-500'}`}>
+                <div className={`text-[10px] tracking-wider font-semibold uppercase ${light ? 'text-slate-300' : 'text-muted-foreground'}`}>
                     & Sky Net Rent A Car
                 </div>
             </div>
