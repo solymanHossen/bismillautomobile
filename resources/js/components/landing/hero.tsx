@@ -1,7 +1,3 @@
-import { ArrowRight, Wrench, Car, ChevronDown } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
 }
@@ -16,100 +12,57 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
     };
 
     return (
-        <section id="hero" className="relative min-h-screen w-full flex flex-col justify-between overflow-hidden bg-slate-900 text-white font-sans">
+        <section id="hero" className="relative min-h-screen w-full flex flex-col justify-between overflow-hidden bg-slate-900 text-white font-sans select-none">
             <div className="absolute inset-0 z-0">
                 <img
-                    src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2400&q=90"
+                    src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2400&q=95"
                     alt="New Fastest Automotive Car"
                     className="w-full h-full object-cover object-center scale-100"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/35 to-slate-900/40" />
-                <div className="absolute inset-0 bg-radial-[at_center_top] from-transparent via-black/10 to-black/50" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/40" />
+                <div className="absolute inset-0 bg-radial-[at_center_top] from-transparent via-transparent to-black/40" />
             </div>
 
-            <div className="relative z-10 pt-32 sm:pt-36" />
+            <div className="relative z-10 pt-32 sm:pt-40" />
 
-            <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-6 my-auto">
-                <div className="inline-flex items-center gap-2">
-                    <Badge className="bg-white/15 hover:bg-white/20 backdrop-blur-xl text-white border-white/25 text-xs sm:text-sm px-5 py-2 rounded-full font-semibold gap-2 shadow-2xl tracking-wide">
-                        <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                        <span>Porabari Bazar, Gazipur</span>
-                        <span className="text-white/40">•</span>
-                        <span className="text-slate-200 font-normal">Bismillah Automobile & Sky Net Rent A Car</span>
-                    </Badge>
-                </div>
+            <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 text-center my-auto space-y-4">
+                <h1 className="text-4xl sm:text-6xl md:text-8xl lg:text-9xl font-black uppercase tracking-tight text-white leading-[0.95] drop-shadow-2xl">
+                    New Fastest <br />
+                    Automotive Car
+                </h1>
+            </div>
 
-                <div className="space-y-4">
-                    <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black uppercase tracking-tight text-white leading-[0.98] drop-shadow-2xl">
-                        New Fastest Automotive Car
-                    </h1>
-                    <div className="text-base sm:text-xl font-medium text-amber-200 font-serif drop-shadow-sm">
-                        বিস্মিল্লাহ অটোমোবাইল এন্ড সার্ভিসিং সেন্টার ও স্কাই নেট রেন্ট এ কার
-                    </div>
-                    <p className="text-sm sm:text-base md:text-lg text-slate-100 font-light max-w-3xl mx-auto leading-relaxed drop-shadow-md">
-                        Gazipur’s authoritative vehicle hospital and premier chauffeur-driven fleet. Computerized diagnostics, dust-free oven bake painting, and luxury Private Car, Noah & HiAce mobility across Bangladesh.
-                    </p>
-                </div>
-
-                <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
-                    <Button
-                        size="lg"
+            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pb-12 w-full">
+                <div className="flex flex-col sm:flex-row items-end sm:items-center justify-between gap-6">
+                    <div
                         onClick={() => {
                             onSelectBookingMode('workshop');
-                            scrollTo('booking');
+                            scrollTo('workshop');
                         }}
-                        className="rounded-full px-9 h-14 bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs uppercase tracking-widest shadow-2xl shadow-primary/40 cursor-pointer border border-primary/30 transition-all hover:scale-105"
+                        className="rounded-3xl bg-slate-900/60 hover:bg-slate-900/80 backdrop-blur-2xl border border-white/25 p-4 sm:p-5 max-w-sm flex items-center gap-4 text-left shadow-2xl transition-all cursor-pointer group"
                     >
-                        <Wrench className="w-4 h-4 mr-2" />
-                        <span>Book Workshop Service</span>
-                        <ArrowRight className="w-4 h-4 ml-1.5" />
-                    </Button>
-
-                    <Button
-                        size="lg"
-                        variant="outline"
-                        onClick={() => {
-                            onSelectBookingMode('rental');
-                            scrollTo('fleet');
-                        }}
-                        className="rounded-full px-9 h-14 bg-white/15 hover:bg-white/25 text-white border-white/30 backdrop-blur-xl font-extrabold text-xs uppercase tracking-widest cursor-pointer shadow-2xl transition-all hover:scale-105"
-                    >
-                        <Car className="w-4 h-4 mr-2 text-primary" />
-                        <span>Explore Rental Fleet</span>
-                    </Button>
-                </div>
-            </div>
-
-            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pb-10 w-full">
-                <div className="flex flex-col sm:flex-row items-end sm:items-center justify-between gap-4">
-                    <div className="rounded-2xl bg-slate-900/80 backdrop-blur-2xl border border-white/20 p-4 max-w-sm flex items-center gap-4 text-left shadow-2xl">
                         <img
                             src="https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=300&q=80"
                             alt="Hybrid Electric Vehicles (HEVs)"
-                            className="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/15"
+                            className="w-14 h-14 rounded-2xl object-cover shrink-0 border border-white/20 group-hover:scale-105 transition-transform"
                         />
                         <div>
-                            <span className="text-[11px] font-bold text-primary uppercase tracking-wider block font-mono">
-                                Hybrid Electric Vehicles (HEVs)
-                            </span>
                             <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight">
-                                Computerized Engine Diagnostics
+                                Hybrid Electric Vehicles (HEVs)
                             </h3>
-                            <p className="text-[11px] text-slate-300 font-light mt-0.5">
+                            <p className="text-[11px] sm:text-xs text-slate-300 font-light mt-1 leading-relaxed">
                                 Hybrids combine internal combustion engines with electric propulsion.
                             </p>
                         </div>
                     </div>
 
                     <div
-                        onClick={() => scrollTo('brands')}
-                        className="hidden md:flex flex-col items-center gap-1.5 cursor-pointer text-slate-300 hover:text-white transition-colors"
+                        onClick={() => {
+                            onSelectBookingMode('rental');
+                            scrollTo('reviews');
+                        }}
+                        className="rounded-full bg-slate-900/60 hover:bg-slate-900/80 backdrop-blur-2xl border border-white/25 py-3 px-6 flex items-center gap-4 shadow-2xl transition-all cursor-pointer"
                     >
-                        <span className="text-[10px] font-mono uppercase tracking-widest">Explore Brands</span>
-                        <ChevronDown className="w-4 h-4 animate-bounce text-primary" />
-                    </div>
-
-                    <div className="rounded-full bg-slate-900/80 backdrop-blur-2xl border border-white/20 py-3 px-6 flex items-center gap-4 shadow-2xl">
                         <div className="flex -space-x-2.5">
                             <img
                                 src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
@@ -129,20 +82,19 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                         </div>
                         <div className="text-left font-mono">
                             <div className="flex items-center gap-1.5">
-                                <span className="text-base font-black text-white leading-none">
+                                <span className="text-base sm:text-lg font-black text-white leading-none">
                                     15M+
                                 </span>
-                                <span className="text-primary text-xs">★★★★★</span>
                             </div>
                             <span className="text-[10px] text-slate-300 font-sans tracking-wide">
-                                Auto Drive Gazipur Clients
+                                auto drive world wide customers
                             </span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div id="brands" className="relative z-10 w-full bg-white text-slate-900 border-t border-slate-100 py-10 shadow-xs">
+            <div id="brands" className="relative z-10 w-full bg-white text-slate-900 border-t border-slate-100 py-12 shadow-xs">
                 <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-6 text-center">
                     <p className="text-xs uppercase tracking-widest font-extrabold text-slate-600 font-sans">
                         Auto Drive Trusted By <span className="text-primary font-black">400+</span> Global Brands
