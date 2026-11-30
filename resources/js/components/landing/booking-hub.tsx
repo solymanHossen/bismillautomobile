@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
-import { Wrench, Car, Phone, CheckCircle2, RotateCcw, ArrowRight } from 'lucide-react';
+import { Wrench, Car, Phone, CheckCircle2, RotateCcw, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface BookingHubProps {
     currentMode: 'workshop' | 'rental';
@@ -26,7 +31,7 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
     const { flash } = usePage<PageProps>().props;
     const [activeTab, setActiveTab] = useState<'workshop' | 'rental'>(currentMode);
 
-    const { data, setData, post, processing, reset, wasSuccessful } = useForm({
+    const { data, setData, post, processing, reset } = useForm({
         division: currentMode,
         service_or_vehicle: presetSelection || 'Dent Removal & Chassis',
         full_name: '',
@@ -69,7 +74,7 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
 
     const workshopOptions = [
         'Dent Removal & Chassis',
-        'Oven Bake Painting',
+        'Oven Bake Spray Painting',
         'Engine Diagnostics & Rebuild',
         'Gearbox & Transmission',
         'Car Wash & Detailing',
@@ -85,192 +90,205 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
     ];
 
     return (
-        <section id="booking" className="py-24 bg-[#090B0E] text-white border-b border-white/10">
-            <div className="max-w-4xl mx-auto px-6">
+        <section id="booking" className="py-24 bg-slate-50/60 text-slate-900 border-b border-slate-200/80">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6">
                 <div className="text-center max-w-xl mx-auto mb-14 space-y-3">
-                    <span className="text-xs uppercase font-mono tracking-widest text-rose-500 font-semibold">
-                        Online Reservation
-                    </span>
-                    <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                    <Badge variant="outline" className="bg-white border-slate-200 text-slate-700 font-semibold px-3 py-1">
+                        Instant Online Dispatch
+                    </Badge>
+                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-950 tracking-tight">
                         Schedule Service or Hire a Car
                     </h2>
-                    <p className="text-slate-400 text-sm leading-relaxed">
-                        Direct reservation processed by our Porabari Bazar supervisor.
+                    <p className="text-slate-600 text-base leading-relaxed">
+                        Your reservation is logged directly with our Porabari Bazar supervisor.
                     </p>
                 </div>
 
-                <div className="bg-[#10141C] rounded-3xl border border-white/10 p-8 sm:p-12 shadow-2xl">
-                    <div className="flex rounded-xl bg-white/5 p-1 mb-8 max-w-md mx-auto">
-                        <button
-                            type="button"
-                            onClick={() => handleTabChange('workshop')}
-                            className={`flex-1 py-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                                activeTab === 'workshop'
-                                    ? 'bg-rose-600 text-white shadow-md'
-                                    : 'text-slate-400 hover:text-white'
-                            }`}
-                        >
-                            <Wrench className="w-3.5 h-3.5" />
-                            <span>Workshop Service</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleTabChange('rental')}
-                            className={`flex-1 py-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                                activeTab === 'rental'
-                                    ? 'bg-amber-400 text-slate-950 shadow-md font-bold'
-                                    : 'text-slate-400 hover:text-white'
-                            }`}
-                        >
-                            <Car className="w-3.5 h-3.5" />
-                            <span>Sky Net Car Rental</span>
-                        </button>
-                    </div>
-
-                    {flash?.success && flash?.booking ? (
-                        <div className="py-8 text-center space-y-6">
-                            <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
-                                <CheckCircle2 className="w-7 h-7" />
-                            </div>
-                            <div className="space-y-1">
-                                <h3 className="text-xl font-bold text-white">
-                                    Booking Confirmed, {flash.booking.full_name}
-                                </h3>
-                                <p className="text-xs text-slate-400">
-                                    Reference ID: <strong className="text-rose-400 font-mono">{flash.booking.reference_code}</strong>
-                                </p>
-                            </div>
-                            <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
-                                Our dispatch team at Porabari Bazar has logged your request for <strong>{flash.booking.service_or_vehicle}</strong>. We will ring you shortly on {flash.booking.phone}.
-                            </p>
-                            <div className="pt-2 flex justify-center gap-3">
-                                <button
-                                    onClick={() => reset()}
-                                    className="px-5 py-2 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition-colors flex items-center gap-1.5 cursor-pointer"
-                                >
-                                    <RotateCcw className="w-3.5 h-3.5" />
-                                    <span>New Reservation</span>
-                                </button>
-                            </div>
+                <Card className="border-slate-200 bg-white shadow-xl overflow-hidden">
+                    <div className="p-6 sm:p-10 space-y-8">
+                        <div className="flex rounded-xl bg-slate-100 p-1.5 max-w-md mx-auto">
+                            <Button
+                                type="button"
+                                variant={activeTab === 'workshop' ? 'default' : 'ghost'}
+                                onClick={() => handleTabChange('workshop')}
+                                className={`flex-1 h-10 font-bold text-xs rounded-lg transition-all ${
+                                    activeTab === 'workshop'
+                                        ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm'
+                                        : 'text-slate-600 hover:text-slate-950'
+                                }`}
+                            >
+                                <Wrench className="w-3.5 h-3.5 mr-1.5" />
+                                <span>Workshop Service</span>
+                            </Button>
+                            <Button
+                                type="button"
+                                variant={activeTab === 'rental' ? 'default' : 'ghost'}
+                                onClick={() => handleTabChange('rental')}
+                                className={`flex-1 h-10 font-bold text-xs rounded-lg transition-all ${
+                                    activeTab === 'rental'
+                                        ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                                        : 'text-slate-600 hover:text-slate-950'
+                                }`}
+                            >
+                                <Car className="w-3.5 h-3.5 mr-1.5" />
+                                <span>Sky Net Rental</span>
+                            </Button>
                         </div>
-                    ) : (
-                        <form onSubmit={handleSubmit} className="space-y-5 text-left">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-1">
-                                    <label className="text-xs font-medium text-slate-300">Full Name *</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={data.full_name}
-                                        onChange={(e) => setData('full_name', e.target.value)}
-                                        placeholder="Your Name"
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-xs font-medium text-slate-300">Phone Number *</label>
-                                    <input
-                                        type="tel"
-                                        required
-                                        value={data.phone}
-                                        onChange={(e) => setData('phone', e.target.value)}
-                                        placeholder="+880 17XX-XXXXXX"
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
-                                    />
-                                </div>
-                            </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {flash?.success && flash?.booking ? (
+                            <div className="py-8 text-center space-y-6">
+                                <div className="w-16 h-16 rounded-full bg-emerald-50 border-2 border-emerald-500 flex items-center justify-center text-emerald-600 mx-auto shadow-sm">
+                                    <CheckCircle2 className="w-8 h-8" />
+                                </div>
                                 <div className="space-y-1">
-                                    <label className="text-xs font-medium text-slate-300">
-                                        {activeTab === 'workshop' ? 'Service Required *' : 'Vehicle Category *'}
-                                    </label>
-                                    <select
-                                        value={data.service_or_vehicle}
-                                        onChange={(e) => setData('service_or_vehicle', e.target.value)}
-                                        className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-rose-500 cursor-pointer"
+                                    <h3 className="text-2xl font-bold text-slate-950">
+                                        Booking Received, {flash.booking.full_name}
+                                    </h3>
+                                    <div className="text-xs text-slate-500">
+                                        Reference ID: <strong className="text-rose-600 font-mono text-sm">{flash.booking.reference_code}</strong>
+                                    </div>
+                                </div>
+                                <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                                    Our dispatch team at Porabari Bazar has logged your request for <strong>{flash.booking.service_or_vehicle}</strong>. We will ring you shortly on {flash.booking.phone}.
+                                </p>
+                                <div className="pt-2 flex justify-center gap-3">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => reset()}
+                                        className="border-slate-200 text-slate-700"
                                     >
-                                        {activeTab === 'workshop'
-                                            ? workshopOptions.map((opt) => (
-                                                  <option key={opt} value={opt}>
-                                                      {opt}
-                                                  </option>
-                                              ))
-                                            : rentalOptions.map((opt) => (
-                                                  <option key={opt} value={opt}>
-                                                      {opt}
-                                                  </option>
-                                              ))}
-                                    </select>
+                                        <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+                                        <span>New Reservation</span>
+                                    </Button>
                                 </div>
-                                <div className="space-y-1">
-                                    <label className="text-xs font-medium text-slate-300">
-                                        {activeTab === 'workshop' ? 'Vehicle Make & Year' : 'Destination / Route'}
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={data.vehicle_model_or_pickup}
-                                        onChange={(e) => setData('vehicle_model_or_pickup', e.target.value)}
-                                        placeholder={activeTab === 'workshop' ? 'e.g. Toyota Premio 2017' : 'e.g. Gazipur to Airport / Sylhet'}
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
+                            </div>
+                        ) : (
+                            <form onSubmit={handleSubmit} className="space-y-5 text-left">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="full_name" className="text-xs font-semibold text-slate-700">Full Name *</Label>
+                                        <Input
+                                            id="full_name"
+                                            type="text"
+                                            required
+                                            value={data.full_name}
+                                            onChange={(e) => setData('full_name', e.target.value)}
+                                            placeholder="Your Full Name"
+                                            className="border-slate-200 bg-white"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="phone" className="text-xs font-semibold text-slate-700">Phone Number *</Label>
+                                        <Input
+                                            id="phone"
+                                            type="tel"
+                                            required
+                                            value={data.phone}
+                                            onChange={(e) => setData('phone', e.target.value)}
+                                            placeholder="+880 17XX-XXXXXX"
+                                            className="border-slate-200 bg-white"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="service_or_vehicle" className="text-xs font-semibold text-slate-700">
+                                            {activeTab === 'workshop' ? 'Service Required *' : 'Vehicle Category *'}
+                                        </Label>
+                                        <select
+                                            id="service_or_vehicle"
+                                            value={data.service_or_vehicle}
+                                            onChange={(e) => setData('service_or_vehicle', e.target.value)}
+                                            className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer"
+                                        >
+                                            {activeTab === 'workshop'
+                                                ? workshopOptions.map((opt) => (
+                                                      <option key={opt} value={opt}>
+                                                          {opt}
+                                                      </option>
+                                                  ))
+                                                : rentalOptions.map((opt) => (
+                                                      <option key={opt} value={opt}>
+                                                          {opt}
+                                                      </option>
+                                                  ))}
+                                        </select>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="vehicle_model_or_pickup" className="text-xs font-semibold text-slate-700">
+                                            {activeTab === 'workshop' ? 'Vehicle Make & Year' : 'Destination / Route'}
+                                        </Label>
+                                        <Input
+                                            id="vehicle_model_or_pickup"
+                                            type="text"
+                                            value={data.vehicle_model_or_pickup}
+                                            onChange={(e) => setData('vehicle_model_or_pickup', e.target.value)}
+                                            placeholder={activeTab === 'workshop' ? 'e.g. Toyota Premio 2018' : 'e.g. Gazipur to Dhaka Airport / Cox’s Bazar'}
+                                            className="border-slate-200 bg-white"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="preferred_date" className="text-xs font-semibold text-slate-700">Preferred Date & Time</Label>
+                                        <Input
+                                            id="preferred_date"
+                                            type="text"
+                                            value={data.preferred_date}
+                                            onChange={(e) => setData('preferred_date', e.target.value)}
+                                            placeholder="e.g. Tomorrow at 10:00 AM"
+                                            className="border-slate-200 bg-white"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="email" className="text-xs font-semibold text-slate-700">Email Address (Optional)</Label>
+                                        <Input
+                                            id="email"
+                                            type="email"
+                                            value={data.email}
+                                            onChange={(e) => setData('email', e.target.value)}
+                                            placeholder="email@example.com"
+                                            className="border-slate-200 bg-white"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="notes" className="text-xs font-semibold text-slate-700">Additional Notes / Symptoms</Label>
+                                    <textarea
+                                        id="notes"
+                                        rows={2}
+                                        value={data.notes}
+                                        onChange={(e) => setData('notes', e.target.value)}
+                                        placeholder="Briefly describe the vehicle symptom or rental requirements..."
+                                        className="flex w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500"
                                     />
                                 </div>
-                            </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-1">
-                                    <label className="text-xs font-medium text-slate-300">Preferred Date & Time</label>
-                                    <input
-                                        type="text"
-                                        value={data.preferred_date}
-                                        onChange={(e) => setData('preferred_date', e.target.value)}
-                                        placeholder="e.g. Tomorrow at 10:00 AM"
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
-                                    />
+                                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
+                                    <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                                        <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                                        <span>Direct call hotline: <a href="tel:+8801723955460" className="text-slate-900 font-mono font-bold hover:underline">01723-955460</a></span>
+                                    </div>
+                                    <Button
+                                        type="submit"
+                                        disabled={processing}
+                                        className={`w-full sm:w-auto h-11 px-8 font-bold text-white shadow-sm cursor-pointer ${
+                                            activeTab === 'workshop'
+                                                ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20'
+                                                : 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20'
+                                        }`}
+                                    >
+                                        <span>{processing ? 'Logging...' : 'Confirm Reservation'}</span>
+                                        <ArrowRight className="w-4 h-4 ml-1.5" />
+                                    </Button>
                                 </div>
-                                <div className="space-y-1">
-                                    <label className="text-xs font-medium text-slate-300">Email (Optional)</label>
-                                    <input
-                                        type="email"
-                                        value={data.email}
-                                        onChange={(e) => setData('email', e.target.value)}
-                                        placeholder="email@example.com"
-                                        className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="space-y-1">
-                                <label className="text-xs font-medium text-slate-300">Notes or Symptoms</label>
-                                <textarea
-                                    rows={2}
-                                    value={data.notes}
-                                    onChange={(e) => setData('notes', e.target.value)}
-                                    placeholder="Brief description of vehicle issue or trip requirements..."
-                                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
-                                />
-                            </div>
-
-                            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-                                <div className="text-xs text-slate-400">
-                                    Direct call: <a href="tel:+8801723955460" className="text-rose-400 font-mono">01723-955460</a>
-                                </div>
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className={`w-full sm:w-auto px-7 py-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                                        activeTab === 'workshop'
-                                            ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                                            : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
-                                    }`}
-                                >
-                                    <span>{processing ? 'Submitting...' : 'Confirm Reservation'}</span>
-                                    <ArrowRight className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-                        </form>
-                    )}
-                </div>
+                            </form>
+                        )}
+                    </div>
+                </Card>
             </div>
         </section>
     );

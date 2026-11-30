@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Hammer, Paintbrush, Cpu, Cog, Droplets, Check, ArrowRight } from 'lucide-react';
+import { Hammer, Paintbrush, Cpu, Cog, Droplets, Check, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 interface ServicesWorkshopProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
@@ -10,19 +13,19 @@ export function ServicesWorkshop({ onSelectBookingMode }: ServicesWorkshopProps)
         {
             id: 'dent',
             name: 'Dent Removal & Chassis',
-            bengali: 'ডেনটিং ও বডি ফ্রেম',
+            bengali: 'ডেনটিং ও বডি ফ্রেম মেরামত',
             icon: Hammer,
-            summary: 'Hydraulic frame alignment, panel beating, and paintless dent removal restoring original vehicle symmetry.',
-            points: ['Chassis laser alignment after collisions', 'Door, fender, and bumper reshaping', 'Anti-rust zinc primer coating'],
+            summary: 'Hydraulic frame alignment, laser chassis pulling, panel beating, and paintless dent removal restoring original vehicle symmetry.',
+            scope: ['Hydraulic chassis and subframe realignment', 'Paintless Dent Repair (PDR) for minor dings', 'Anti-corrosion zinc primer treatment'],
             turnaround: 'Same day to 3 days'
         },
         {
             id: 'paint',
-            name: 'Oven Bake Painting',
+            name: 'Oven Bake Spray Painting',
             bengali: 'পেইন্টিং ও বেক ওভেন স্প্রে',
             icon: Paintbrush,
-            summary: 'Dust-free temperature-controlled spray booth with computerized shade matching and durable ceramic clear-coat.',
-            points: ['Computerized OEM formula color matching', 'Bake-oven cured polyurethane gloss', 'Spot scratch and full body re-sprays'],
+            summary: 'Dust-free temperature-controlled heated bake spray booth with computerized shade matching and 2K polyurethane clear coat.',
+            scope: ['Computerized color spectrometry OEM matching', 'High-gloss bake oven cured finishing', 'Multi-stage wet sanding and scratch removal'],
             turnaround: '24 hours to 4 days'
         },
         {
@@ -30,17 +33,17 @@ export function ServicesWorkshop({ onSelectBookingMode }: ServicesWorkshopProps)
             name: 'Engine Diagnostics & Rebuild',
             bengali: 'ইঞ্জিন ডায়াগনস্টিকস ও মেরামত',
             icon: Cpu,
-            summary: 'Live ECU scanning, sensor calibration, head gasket replacement, and complete mechanical overhauls.',
-            points: ['OBD-II error diagnosis & live data stream', 'Timing belt/chain & valve adjustments', 'Cooling system and radiator flush'],
+            summary: 'Live ECU sensor scanning, head gasket replacement, fuel injector ultrasonic cleaning, and complete block rebuilding.',
+            scope: ['OBD-II live ECU telemetry analysis', 'Cylinder head resurfacing and gasket renewal', 'Cooling system pressure and radiator test'],
             turnaround: '2 hours to 3 days'
         },
         {
             id: 'gearbox',
             name: 'Gearbox & Transmission',
-            bengali: 'গিয়ারবক্স ও ট্রান্সমিশন',
+            bengali: 'গিয়ারবক্স মেরামত ও এটিএফ ফ্ল্যাশ',
             icon: Cog,
-            summary: 'Automatic, CVT, and manual transmission overhauls, pressurized ATF flushes, and torque converter servicing.',
-            points: ['CVT pulley inspection & electronic reset', 'Automatic transmission fluid dialysis', 'Clutch disc and pressure plate renewal'],
+            summary: 'Automatic, CVT, and manual transmission overhauls, pressurized ATF dialysis flush, and electronic solenoid recalibration.',
+            scope: ['Toyota CVT pulley inspection and adaptation', 'Dial-in ATF pressurized fluid exchange', 'Clutch disc, plate, and bearing replacement'],
             turnaround: '3 hours to 2 days'
         },
         {
@@ -48,8 +51,8 @@ export function ServicesWorkshop({ onSelectBookingMode }: ServicesWorkshopProps)
             name: 'Car Wash & Detailing',
             bengali: 'কার ওয়াশ ও ফোম ক্লিনিং',
             icon: Droplets,
-            summary: 'Hydraulic ramp undercarriage wash, pH-neutral foam bath, and interior hot-water steam extraction.',
-            points: ['High-pressure chassis mud removal', 'Scratch-safe snow foam hand wash', 'Interior upholstery and AC vent sanitization'],
+            summary: 'Hydraulic ramp undercarriage high-pressure wash, pH-neutral snow foam bath, and deep interior steam extraction.',
+            scope: ['Hydraulic undercarriage mud and grease blast', 'Two-bucket scratch-safe snow foam hand wash', 'Interior seat extraction and AC vent sanitization'],
             turnaround: '45 to 90 minutes'
         }
     ];
@@ -67,76 +70,90 @@ export function ServicesWorkshop({ onSelectBookingMode }: ServicesWorkshopProps)
     };
 
     return (
-        <section id="workshop" className="py-24 bg-[#FAFAFA] text-slate-900 border-b border-slate-200">
-            <div className="max-w-7xl mx-auto px-6">
+        <section id="workshop" className="py-24 bg-white text-slate-900 border-b border-slate-200/80">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
                 <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-                    <span className="text-xs uppercase font-mono tracking-widest text-rose-600 font-semibold">
-                        Technical Workshop
-                    </span>
-                    <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
-                        5 Core Workshop Pillars
+                    <Badge variant="outline" className="bg-rose-50 border-rose-200 text-rose-700 font-semibold px-3 py-1">
+                        5 Workshop Pillars
+                    </Badge>
+                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-950 tracking-tight">
+                        Complete Automotive Care
                     </h2>
-                    <p className="text-slate-600 text-sm leading-relaxed">
-                        Precision mechanical craftsmanship and high-grade body repairs performed at Porabari Bazar, Gazipur.
+                    <p className="text-slate-600 text-base leading-relaxed">
+                        Every vehicle entering our Porabari Bazar facility receives dedicated diagnostic attention and OEM-grade mechanical repair.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center gap-2 mb-12">
+                <div className="flex flex-wrap items-center justify-center gap-2.5 mb-12">
                     {services.map((item) => {
                         const Icon = item.icon;
                         const active = activeId === item.id;
                         return (
-                            <button
+                            <Button
                                 key={item.id}
+                                variant={active ? 'default' : 'outline'}
                                 onClick={() => setActiveId(item.id)}
-                                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-2 cursor-pointer ${
+                                className={`h-11 px-5 rounded-xl font-semibold transition-all cursor-pointer ${
                                     active
-                                        ? 'bg-slate-900 text-white shadow-md'
-                                        : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                                        ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20'
+                                        : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
                                 }`}
                             >
-                                <Icon className={`w-4 h-4 ${active ? 'text-rose-400' : 'text-slate-400'}`} />
+                                <Icon className={`w-4 h-4 mr-2 ${active ? 'text-white' : 'text-slate-500'}`} />
                                 <span>{item.name}</span>
-                            </button>
+                            </Button>
                         );
                     })}
                 </div>
 
-                <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 shadow-sm max-w-4xl mx-auto text-left space-y-6">
-                    <div className="space-y-1">
-                        <div className="text-xs font-mono text-rose-600 font-semibold">
-                            {selected.bengali}
+                <Card className="border-slate-200 bg-slate-50/50 shadow-md max-w-4xl mx-auto text-left overflow-hidden">
+                    <CardHeader className="bg-white border-b border-slate-100 p-8 sm:p-10 space-y-2">
+                        <div className="flex items-center justify-between">
+                            <Badge variant="secondary" className="bg-rose-50 text-rose-700 border border-rose-100 font-semibold">
+                                {selected.bengali}
+                            </Badge>
+                            <span className="text-xs font-mono text-slate-500">
+                                Typical Turnaround: <strong className="text-slate-900">{selected.turnaround}</strong>
+                            </span>
                         </div>
-                        <h3 className="text-2xl font-bold text-slate-950 tracking-tight">
+                        <CardTitle className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight pt-1">
                             {selected.name}
-                        </h3>
-                        <p className="text-slate-600 text-sm leading-relaxed pt-1 font-light">
+                        </CardTitle>
+                        <CardDescription className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
                             {selected.summary}
-                        </p>
-                    </div>
+                        </CardDescription>
+                    </CardHeader>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                        {selected.points.map((pt, i) => (
-                            <div key={i} className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-700 flex items-start gap-2.5">
-                                <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                                <span>{pt}</span>
+                    <CardContent className="p-8 sm:p-10 space-y-6">
+                        <div className="space-y-2.5">
+                            <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                Exact Work Protocols
                             </div>
-                        ))}
-                    </div>
-
-                    <div className="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div className="text-xs text-slate-500">
-                            Typical Service Duration: <strong className="text-slate-900 font-semibold">{selected.turnaround}</strong>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                {selected.scope.map((point, idx) => (
+                                    <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 shadow-xs flex items-start gap-2.5 text-xs text-slate-700 font-medium">
+                                        <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                                        <span>{point}</span>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
-                        <button
-                            onClick={() => handleSelect(selected.name)}
-                            className="px-6 py-2.5 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 transition-colors flex items-center gap-2 cursor-pointer shadow-sm shadow-rose-950/20"
-                        >
-                            <span>Book {selected.name}</span>
-                            <ArrowRight className="w-4 h-4" />
-                        </button>
-                    </div>
-                </div>
+
+                        <div className="pt-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div className="text-xs text-slate-500 flex items-center gap-2">
+                                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                                <span>Quality assurance checklist signed before vehicle handover.</span>
+                            </div>
+                            <Button
+                                onClick={() => handleSelect(selected.name)}
+                                className="bg-rose-600 hover:bg-rose-700 text-white font-bold px-6 shadow-sm shadow-rose-600/20"
+                            >
+                                <span>Book {selected.name}</span>
+                                <ArrowRight className="w-4 h-4 ml-1.5" />
+                            </Button>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
         </section>
     );
