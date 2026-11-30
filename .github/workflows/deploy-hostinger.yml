@@ -38,12 +38,14 @@ jobs:
           remote_path: /home/u944229359/apps/bismillautomobile/
           remote_host: in-mum-web1676.main-hosting.eu
           remote_user: u944229359
+          remote_port: 65002
           remote_key: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
 
       - name: Install and activate Laravel app
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: in-mum-web1676.main-hosting.eu
+          port: 65002
           username: u944229359
           key: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
           script_stop: true
