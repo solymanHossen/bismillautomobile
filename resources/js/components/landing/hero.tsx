@@ -1,4 +1,4 @@
-import { Wrench, Car, ArrowRight, MapPin } from 'lucide-react';
+import { Wrench, Car, ArrowRight, MapPin, Hammer, SprayCan, Cpu, Cog, Droplets } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface HeroProps {
@@ -18,90 +18,27 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
         {
             title: 'Dent Repair',
             serviceKey: 'Dent Repair',
-            icon: (
-                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="none">
-                    <path
-                        d="M11 29L14 21C15 18.5 17.5 17 20 17H33C35.5 17 38 18.5 39 21L42 29V35C42 36.1 41.1 37 40 37H37C35.9 37 35 36.1 35 35V34H18V35C18 36.1 17.1 37 16 37H13C11.9 37 11 36.1 11 35V29Z"
-                        fill="currentColor"
-                    />
-                    <path d="M16 22L18 19H35L37 22H16Z" fill="var(--card)" />
-                    <circle cx="16.5" cy="28" r="2" fill="var(--card)" />
-                    <circle cx="36.5" cy="28" r="2" fill="var(--card)" />
-                    <path d="M9 14L13 17M6 20H11M9 26L12 23" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                </svg>
-            )
+            icon: <Hammer className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
         },
         {
             title: 'Paint',
             serviceKey: 'Oven Bake Paint',
-            icon: (
-                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="none">
-                    <rect x="13" y="10" width="9" height="10" rx="2" fill="currentColor" />
-                    <path d="M16 20H29V25H23L20 38H15L18 25H16V20Z" fill="currentColor" />
-                    <circle cx="34" cy="21" r="1.5" fill="currentColor" />
-                    <circle cx="39" cy="19" r="1.5" fill="currentColor" />
-                    <circle cx="38" cy="23" r="1.5" fill="currentColor" />
-                    <circle cx="42" cy="21" r="1.5" fill="currentColor" />
-                    <circle cx="41" cy="26" r="1.5" fill="currentColor" />
-                </svg>
-            )
+            icon: <SprayCan className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
         },
         {
             title: 'Engine',
             serviceKey: 'Engine Overhaul',
-            icon: (
-                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="none">
-                    <path
-                        d="M14 19H18V15H28V19H33L36 22V32L33 35H16L13 32V22L14 19Z"
-                        stroke="currentColor"
-                        strokeWidth="2.8"
-                        strokeLinejoin="round"
-                    />
-                    <path d="M8 22V30M8 26H13M36 24H41M41 21V29" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
-                    <rect x="19" y="23" width="11" height="7" rx="1.5" fill="currentColor" />
-                </svg>
-            )
+            icon: <Cpu className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
         },
         {
             title: 'Gearbox',
             serviceKey: 'Gearbox & ATF',
-            icon: (
-                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="none">
-                    <circle cx="20" cy="28" r="8" stroke="currentColor" strokeWidth="3" />
-                    <circle cx="20" cy="28" r="3" fill="currentColor" />
-                    <path
-                        d="M20 17V14M20 42V39M9 28H12M28 28H31M12.5 20.5L14.5 22.5M25.5 33.5L27.5 35.5M12.5 35.5L14.5 33.5M25.5 22.5L27.5 20.5"
-                        stroke="currentColor"
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                    />
-                    <circle cx="34" cy="17" r="5" stroke="currentColor" strokeWidth="2.5" />
-                    <circle cx="34" cy="17" r="2" fill="currentColor" />
-                    <path
-                        d="M34 9V11M34 23V25M26 17H28M40 17H42"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                    />
-                </svg>
-            )
+            icon: <Cog className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
         },
         {
             title: 'Car Wash',
             serviceKey: 'Hydraulic Wash',
-            icon: (
-                <svg viewBox="0 0 48 48" className="w-10 h-10 text-primary" fill="none">
-                    <path
-                        d="M11 29L14 22C15 20 17 19 20 19H28C31 19 33 20 34 22L37 29V35C37 36.1 36.1 37 35 37H33C31.9 37 31 36.1 31 35V34H17V35C17 36.1 16.1 37 15 37H13C11.9 37 11 36.1 11 35V29Z"
-                        fill="currentColor"
-                    />
-                    <circle cx="16" cy="28" r="2" fill="var(--card)" />
-                    <circle cx="32" cy="28" r="2" fill="var(--card)" />
-                    <circle cx="18" cy="13" r="2.5" stroke="currentColor" strokeWidth="2" />
-                    <circle cx="25" cy="11" r="3" stroke="currentColor" strokeWidth="2" />
-                    <circle cx="31" cy="14" r="2" stroke="currentColor" strokeWidth="2" />
-                </svg>
-            )
+            icon: <Droplets className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
         }
     ];
 
