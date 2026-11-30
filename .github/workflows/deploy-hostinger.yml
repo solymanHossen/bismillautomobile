@@ -60,8 +60,16 @@ jobs:
             php artisan view:clear
             rm -rf "$WEB_DIR"/* "$WEB_DIR"/.[!.]* "$WEB_DIR"/..?* 2>/dev/null || true
             cp -a public/. "$WEB_DIR"/
-            cp "$WEB_DIR/index.php" "$WEB_DIR/index.php.bak" 2>/dev/null || true
-            sed -i "s#dirname(__DIR__)#dirname(__DIR__)/apps/bismillautomobile#" "$WEB_DIR/index.php"
+            cat > "$WEB_DIR/index.php" <<'PHP'
+            <?php
+            use Illuminate\\Http\\Request;
+            define('LARAVEL_START', microtime(true));
+            if (file_exists($maintenance = '/home/u944229359/apps/bismillautomobile/storage/framework/maintenance.php')) {
+                require $maintenance;
+            }
+            require '/home/u944229359/apps/bismillautomobile/vendor/autoload.php';
+            (require_once '/home/u944229359/apps/bismillautomobile/bootstrap/app.php')->handleRequest(Request::capture());
+            PHP
             php artisan storage:link || true
             if grep -q '^DB_CONNECTION=mysql' .env && grep -q '^DB_PASSWORD=.' .env; then
               php artisan migrate --force
