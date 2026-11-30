@@ -42,11 +42,11 @@ jobs:
         run: |
           touch database/database.sqlite
           cp .env.example .env
-          php artisan key:generate
 
       - name: Install PHP dependencies and run tests
         run: |
           composer install --no-interaction --prefer-dist --optimize-autoloader
+          php artisan key:generate
           php artisan test
 
       - name: Prepare deployment directory
