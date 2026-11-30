@@ -1,19 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { Wrench, Car, ArrowRight, ArrowUpRight, MapPin, Hammer, SprayCan, Cpu, Cog, Droplets } from 'lucide-react';
+import { Wrench, Car, ArrowRight, ArrowUpRight, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
+import { WORKSHOP_SERVICES } from '@/data/services';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
 }
-
-const iconMap: Record<ServiceDetail['iconName'], React.ReactNode> = {
-    hammer: <Hammer className="w-5 h-5" strokeWidth={2} />,
-    'spray-can': <SprayCan className="w-5 h-5" strokeWidth={2} />,
-    cpu: <Cpu className="w-5 h-5" strokeWidth={2} />,
-    cog: <Cog className="w-5 h-5" strokeWidth={2} />,
-    droplets: <Droplets className="w-5 h-5" strokeWidth={2} />
-};
 
 export function Hero({ onSelectBookingMode }: HeroProps) {
     const scrollTo = (id: string) => {
@@ -138,8 +130,12 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                 className="group flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-card border border-border hover:border-primary/40 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer"
                             >
                                 <div className="flex items-center gap-3 min-w-0">
-                                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex items-center justify-center shrink-0 transition-colors duration-200">
-                                        {iconMap[item.iconName]}
+                                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-primary/8 border border-primary/15 group-hover:bg-primary/15 flex items-center justify-center shrink-0 transition-colors duration-200 p-1.5">
+                                        <img
+                                            src={`/images/services/${item.slug}.png`}
+                                            alt={item.title}
+                                            className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-200"
+                                        />
                                     </div>
                                     <div className="min-w-0">
                                         <div className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
