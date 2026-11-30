@@ -1,4 +1,4 @@
-import { Wrench, Car, ArrowRight, MapPin, Hammer, SprayCan, Cpu, Cog, Droplets } from 'lucide-react';
+import { Wrench, Car, ArrowRight, ArrowUpRight, MapPin, Hammer, SprayCan, Cpu, Cog, Droplets } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface HeroProps {
@@ -17,33 +17,38 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
     const pillars = [
         {
             title: 'Dent Repair',
+            subtitle: 'Chassis & Body',
             serviceKey: 'Dent Repair',
-            icon: <Hammer className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
+            icon: <Hammer className="w-5 h-5" strokeWidth={2} />
         },
         {
             title: 'Paint',
+            subtitle: 'Oven Bake Gloss',
             serviceKey: 'Oven Bake Paint',
-            icon: <SprayCan className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
+            icon: <SprayCan className="w-5 h-5" strokeWidth={2} />
         },
         {
             title: 'Engine',
+            subtitle: 'ECU & Overhaul',
             serviceKey: 'Engine Overhaul',
-            icon: <Cpu className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
+            icon: <Cpu className="w-5 h-5" strokeWidth={2} />
         },
         {
             title: 'Gearbox',
+            subtitle: 'CVT & ATF Flush',
             serviceKey: 'Gearbox & ATF',
-            icon: <Cog className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
+            icon: <Cog className="w-5 h-5" strokeWidth={2} />
         },
         {
             title: 'Car Wash',
+            subtitle: 'Foam & Detailing',
             serviceKey: 'Hydraulic Wash',
-            icon: <Droplets className="w-8 h-8 sm:w-9 sm:h-9 text-primary" strokeWidth={1.8} />
+            icon: <Droplets className="w-5 h-5" strokeWidth={2} />
         }
     ];
 
     return (
-        <section id="hero" className="relative w-full bg-background text-foreground font-sans overflow-hidden pb-8 sm:pb-12">
+        <section id="hero" className="relative w-full bg-background text-foreground font-sans overflow-hidden">
             {/* Full-Bleed Split Hero Area starting flush below sticky header (0px gap) */}
             <div className="relative w-full lg:h-[500px] xl:h-[540px] flex flex-col lg:flex-row items-center overflow-hidden">
                 {/* Desktop: Red Tapered Wedge + Full-View Mercedes Image */}
@@ -145,26 +150,35 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                 </div>
             </div>
 
-            {/* Floating Bottom Dock: 5 Pillars Card with Crisp Vector SVGs */}
-            <div className="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 -mt-2 lg:-mt-10 w-full">
-                <div className="rounded-2xl sm:rounded-3xl bg-card border border-border shadow-xl p-3 sm:p-5 transition-all">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/70">
+            {/* Full-Width Modern Stylish 5-Pillar Strip (Directly below Hero, zero overlap) */}
+            <div className="w-full border-y border-border bg-muted/30">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                         {pillars.map((item, idx) => (
-                            <div
+                            <button
                                 key={idx}
+                                type="button"
                                 onClick={() => {
                                     onSelectBookingMode('workshop', item.serviceKey);
                                     scrollTo('booking');
                                 }}
-                                className="flex flex-col items-center justify-center p-3 sm:p-4 text-center cursor-pointer group hover:bg-muted/40 rounded-xl transition-all"
+                                className="group flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-card border border-border hover:border-primary/40 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer"
                             >
-                                <div className="flex items-center justify-center transition-transform group-hover:scale-110 duration-200">
-                                    {item.icon}
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex items-center justify-center shrink-0 transition-colors duration-200">
+                                        {item.icon}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                                            {item.title}
+                                        </div>
+                                        <div className="text-xs text-muted-foreground truncate">
+                                            {item.subtitle}
+                                        </div>
+                                    </div>
                                 </div>
-                                <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors mt-2">
-                                    {item.title}
-                                </span>
-                            </div>
+                                <ArrowUpRight className="w-4 h-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 hidden sm:block" />
+                            </button>
                         ))}
                     </div>
                 </div>
