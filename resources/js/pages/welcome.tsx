@@ -4,8 +4,8 @@ import { Phone, Car, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Header } from '@/components/landing/header';
 import { Hero } from '@/components/landing/hero';
+import { ProductsCarousel } from '@/components/landing/products-carousel';
 import { DualDivision } from '@/components/landing/dual-division';
-import { ServicesWorkshop } from '@/components/landing/services-workshop';
 import { FleetRental } from '@/components/landing/fleet-rental';
 import { SpareParts } from '@/components/landing/spare-parts';
 import { ProcessJourney } from '@/components/landing/process-journey';
@@ -37,7 +37,7 @@ export default function Welcome() {
 
                 <main>
                     <Hero onSelectBookingMode={handleSelectBookingMode} />
-                    <ServicesWorkshop onSelectBookingMode={handleSelectBookingMode} />
+                    <ProductsCarousel />
                     <DualDivision onSelectBookingMode={handleSelectBookingMode} />
                     <FleetRental onSelectBookingMode={handleSelectBookingMode} />
                     <SpareParts onSelectBookingMode={handleSelectBookingMode} />
