@@ -1,7 +1,6 @@
-import { ArrowRight, Wrench, Car, MapPin, Sparkles, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Wrench, Car, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
@@ -17,97 +16,130 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
     };
 
     return (
-        <section
-            id="hero"
-            className="relative pt-36 pb-24 md:pt-44 md:pb-32 bg-white text-slate-900 overflow-hidden border-b border-slate-100"
-        >
-            <div className="absolute inset-0 pointer-events-none">
-                <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-rose-50/80 via-slate-50 to-transparent rounded-full blur-3xl opacity-70" />
-                <div className="absolute -top-10 right-10 w-80 h-80 bg-amber-50 rounded-full blur-3xl opacity-60" />
-            </div>
+        <section id="hero" className="pt-24 pb-16 bg-white overflow-hidden">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6">
+                <div className="relative rounded-3xl sm:rounded-[2.5rem] overflow-hidden bg-slate-900 min-h-[580px] sm:min-h-[660px] flex flex-col justify-between p-6 sm:p-12 lg:p-16 text-white shadow-2xl">
+                    <img
+                        src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1800&q=85"
+                        alt="Bismillah Automobile Flagship Care"
+                        className="absolute inset-0 w-full h-full object-cover object-center opacity-65 mix-blend-luminosity scale-105 hover:scale-100 transition-transform duration-1000"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-slate-950/30" />
 
-            <div className="relative max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-8">
-                <div className="inline-flex items-center gap-2">
-                    <Badge variant="outline" className="px-4 py-1.5 rounded-full border-rose-200 bg-rose-50/60 text-rose-700 text-xs font-semibold gap-2 shadow-xs">
-                        <Sparkles className="w-3.5 h-3.5 text-rose-600" />
-                        <span>Porabari Bazar, Gazipur</span>
-                        <span className="text-rose-300">•</span>
-                        <span className="text-slate-600 font-normal">Flagship Automotive & Rental Center</span>
-                    </Badge>
-                </div>
+                    <div className="relative z-10 text-center max-w-4xl mx-auto pt-6 sm:pt-10 space-y-4">
+                        <div className="inline-flex items-center gap-2">
+                            <Badge className="bg-white/15 backdrop-blur-md text-white border-white/20 text-xs px-4 py-1.5 rounded-full font-medium">
+                                <Sparkles className="w-3.5 h-3.5 text-rose-400 mr-1.5" />
+                                Porabari Bazar, Gazipur • Official Flagship Center
+                            </Badge>
+                        </div>
 
-                <div className="space-y-4">
-                    <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-slate-950 leading-[1.08] max-w-4xl mx-auto">
-                        Precision Workshop Care & Premium Car Rentals.
-                    </h1>
-                    <div className="text-base sm:text-lg font-medium text-rose-600 font-serif">
-                        বিস্মিল্লাহ অটোমোবাইল এন্ড সার্ভিসিং সেন্টার ও স্কাই নেট রেন্ট এ কার
+                        <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-[1.05] drop-shadow-md">
+                            New Generation Automotive Care
+                        </h1>
+                        <p className="text-sm sm:text-base md:text-lg text-slate-200 font-light max-w-2xl mx-auto leading-relaxed">
+                            Bismillah Automobile & Servicing Center and Sky Net Rent A Car. Master mechanical craftsmanship, oven-bake painting & premier chauffeur-driven vehicle fleet.
+                        </p>
+
+                        <div className="pt-3 flex flex-wrap items-center justify-center gap-3">
+                            <Button
+                                size="lg"
+                                onClick={() => {
+                                    onSelectBookingMode('workshop');
+                                    scrollTo('booking');
+                                }}
+                                className="rounded-full px-8 h-12 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-rose-600/30 cursor-pointer"
+                            >
+                                <Wrench className="w-4 h-4 mr-2" />
+                                Book Service
+                            </Button>
+                            <Button
+                                size="lg"
+                                variant="outline"
+                                onClick={() => {
+                                    onSelectBookingMode('rental');
+                                    scrollTo('fleet');
+                                }}
+                                className="rounded-full px-8 h-12 bg-white/10 hover:bg-white/20 text-white border-white/30 backdrop-blur-md font-bold text-xs uppercase tracking-wider cursor-pointer"
+                            >
+                                <Car className="w-4 h-4 mr-2 text-amber-400" />
+                                Rent a Car
+                            </Button>
+                        </div>
                     </div>
-                    <p className="text-base sm:text-xl text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
-                        Gazipur’s leading multi-brand automotive hospital and executive vehicle rental fleet. Complete dent, paint, engine, and transmission care under one roof.
-                    </p>
+
+                    <div className="relative z-10 pt-10 flex flex-col sm:flex-row items-end sm:items-center justify-between gap-4">
+                        <div className="rounded-2xl bg-slate-900/80 backdrop-blur-xl border border-white/15 p-3.5 sm:p-4 max-w-sm flex items-center gap-3.5 text-left shadow-xl">
+                            <img
+                                src="https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=300&q=80"
+                                alt="Diagnostic Lab"
+                                className="w-14 h-14 rounded-xl object-cover shrink-0 border border-white/10"
+                            />
+                            <div>
+                                <span className="text-[11px] font-bold text-rose-400 uppercase tracking-wider block">
+                                    5 Core Divisions
+                                </span>
+                                <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight">
+                                    Dent, Paint, Engine, Gearbox, Wash
+                                </h3>
+                                <p className="text-[11px] text-slate-300 font-light mt-0.5">
+                                    Live ECU diagnostics & dust-free bake oven booth.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="rounded-full bg-slate-900/80 backdrop-blur-xl border border-white/15 py-2.5 px-5 flex items-center gap-3 shadow-xl">
+                            <div className="flex -space-x-2">
+                                <img
+                                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
+                                    alt="Client"
+                                    className="w-8 h-8 rounded-full border-2 border-slate-900 object-cover"
+                                />
+                                <img
+                                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80"
+                                    alt="Client"
+                                    className="w-8 h-8 rounded-full border-2 border-slate-900 object-cover"
+                                />
+                                <img
+                                    src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80"
+                                    alt="Client"
+                                    className="w-8 h-8 rounded-full border-2 border-slate-900 object-cover"
+                                />
+                            </div>
+                            <div className="text-left font-mono">
+                                <span className="text-sm font-black text-white block leading-none">
+                                    2,500+
+                                </span>
+                                <span className="text-[10px] text-slate-300 font-sans tracking-wide">
+                                    Gazipur Clients Served
+                                </span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-                    <Button
-                        size="lg"
-                        onClick={() => {
-                            onSelectBookingMode('workshop');
-                            scrollTo('booking');
-                        }}
-                        className="bg-rose-600 hover:bg-rose-700 text-white font-bold px-8 h-12 rounded-xl shadow-lg shadow-rose-600/25 transition-all text-sm gap-2 cursor-pointer"
-                    >
-                        <Wrench className="w-4 h-4" />
-                        <span>Book Workshop Service</span>
-                        <ArrowRight className="w-4 h-4 ml-1" />
-                    </Button>
+                <div className="pt-14 pb-8 text-center space-y-6">
+                    <span className="text-xs uppercase tracking-widest font-bold text-slate-400 font-mono">
+                        Specialized & Certified For 400+ Vehicles Monthly
+                    </span>
 
-                    <Button
-                        size="lg"
-                        variant="outline"
-                        onClick={() => {
-                            onSelectBookingMode('rental');
-                            scrollTo('fleet');
-                        }}
-                        className="border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold px-8 h-12 rounded-xl shadow-xs transition-all text-sm gap-2 cursor-pointer"
-                    >
-                        <Car className="w-4 h-4 text-amber-500" />
-                        <span>Explore Rental Fleet</span>
-                    </Button>
-                </div>
-
-                <div className="pt-14 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto text-left">
-                    <Card className="border-slate-200/80 bg-slate-50/60 shadow-xs">
-                        <CardContent className="p-5 space-y-1">
-                            <div className="text-3xl font-extrabold text-slate-950 font-mono">5 Pillars</div>
-                            <div className="text-xs font-semibold text-rose-600">Mechanical & Body</div>
-                            <div className="text-[11px] text-slate-500">Dent, Paint, Engine, Gearbox, Wash</div>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-slate-200/80 bg-slate-50/60 shadow-xs">
-                        <CardContent className="p-5 space-y-1">
-                            <div className="text-3xl font-extrabold text-amber-600 font-mono">3 Classes</div>
-                            <div className="text-xs font-semibold text-slate-900">Sky Net Fleet</div>
-                            <div className="text-[11px] text-slate-500">Private Car, Noah, HiAce Van</div>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-slate-200/80 bg-slate-50/60 shadow-xs">
-                        <CardContent className="p-5 space-y-1">
-                            <div className="text-3xl font-extrabold text-slate-950 font-mono">100%</div>
-                            <div className="text-xs font-semibold text-emerald-600">Genuine Parts</div>
-                            <div className="text-[11px] text-slate-500">Sealed OEM Oils & Components</div>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-slate-200/80 bg-slate-50/60 shadow-xs">
-                        <CardContent className="p-5 space-y-1">
-                            <div className="text-3xl font-extrabold text-rose-600 font-mono">Porabari</div>
-                            <div className="text-xs font-semibold text-slate-900">Prime Location</div>
-                            <div className="text-[11px] text-slate-500">Dhaka-Mymensingh Highway</div>
-                        </CardContent>
-                    </Card>
+                    <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-16 opacity-75 grayscale hover:grayscale-0 transition-all">
+                        <div className="text-xl sm:text-2xl font-black tracking-tighter text-slate-800">
+                            TOYOTA
+                        </div>
+                        <div className="text-xl sm:text-2xl font-black tracking-widest text-slate-800">
+                            HONDA
+                        </div>
+                        <div className="text-xl sm:text-2xl font-black tracking-wide text-slate-800">
+                            NISSAN
+                        </div>
+                        <div className="text-xl sm:text-2xl font-black tracking-tight text-slate-800">
+                            MITSUBISHI
+                        </div>
+                        <div className="text-xl sm:text-2xl font-black tracking-wide text-slate-800">
+                            HYUNDAI
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>

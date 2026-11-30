@@ -1,5 +1,6 @@
-import { Wrench, ArrowUp } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BrandLogo } from './brand-logo';
 
 interface FooterProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
@@ -15,14 +16,7 @@ export function Footer({ onSelectBookingMode }: FooterProps) {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-12">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-slate-200 text-left">
                     <div className="space-y-4 md:col-span-2">
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-rose-600 flex items-center justify-center text-white">
-                                <Wrench className="w-4 h-4" />
-                            </div>
-                            <span className="text-base font-bold text-slate-900 tracking-tight">
-                                Bismillah Automobile
-                            </span>
-                        </div>
+                        <BrandLogo />
                         <p className="text-slate-600 text-xs leading-relaxed max-w-md font-normal">
                             Flagship dual-division automotive care in Porabari Bazar, Gazipur. Complete workshop servicing & Sky Net Rent A Car fleet under Md. Arif Billah (CEO & Director) and Md. Foysal Ahmed.
                         </p>

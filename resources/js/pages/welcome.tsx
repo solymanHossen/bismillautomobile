@@ -6,11 +6,10 @@ import { Header } from '@/components/landing/header';
 import { Hero } from '@/components/landing/hero';
 import { DualDivision } from '@/components/landing/dual-division';
 import { ServicesWorkshop } from '@/components/landing/services-workshop';
-import { SpareParts } from '@/components/landing/spare-parts';
 import { FleetRental } from '@/components/landing/fleet-rental';
-import { BookingHub } from '@/components/landing/booking-hub';
-import { WhyUsBento } from '@/components/landing/why-us-bento';
+import { SpareParts } from '@/components/landing/spare-parts';
 import { ProcessJourney } from '@/components/landing/process-journey';
+import { BookingHub } from '@/components/landing/booking-hub';
 import { ReviewsFaqLocation } from '@/components/landing/reviews-faq-location';
 import { Footer } from '@/components/landing/footer';
 
@@ -38,28 +37,27 @@ export default function Welcome() {
 
                 <main>
                     <Hero onSelectBookingMode={handleSelectBookingMode} />
-                    <DualDivision onSelectBookingMode={handleSelectBookingMode} />
                     <ServicesWorkshop onSelectBookingMode={handleSelectBookingMode} />
+                    <DualDivision onSelectBookingMode={handleSelectBookingMode} />
                     <FleetRental onSelectBookingMode={handleSelectBookingMode} />
                     <SpareParts onSelectBookingMode={handleSelectBookingMode} />
+                    <ProcessJourney />
                     <BookingHub
                         currentMode={bookingMode}
                         presetSelection={bookingPreset}
                         onModeChange={setBookingMode}
                     />
-                    <WhyUsBento />
-                    <ProcessJourney />
                     <ReviewsFaqLocation />
                 </main>
 
                 <Footer onSelectBookingMode={handleSelectBookingMode} />
 
                 <div className="fixed bottom-4 left-4 right-4 z-40 sm:hidden">
-                    <div className="p-2 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl flex items-center justify-between gap-2">
+                    <div className="p-2 rounded-full bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl flex items-center justify-between gap-2">
                         <Button
                             asChild
                             size="sm"
-                            className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold h-10 text-xs shadow-xs"
+                            className="flex-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold h-10 text-xs shadow-xs"
                         >
                             <a href="tel:+8801723955460" className="flex items-center justify-center gap-1.5">
                                 <Wrench className="w-3.5 h-3.5" />
@@ -70,10 +68,10 @@ export default function Welcome() {
                         <Button
                             asChild
                             size="sm"
-                            className="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold h-10 text-xs shadow-xs"
+                            className="flex-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold h-10 text-xs shadow-xs"
                         >
                             <a href="tel:+8801946949100" className="flex items-center justify-center gap-1.5">
-                                <Car className="w-3.5 h-3.5" />
+                                <Car className="w-3.5 h-3.5 text-amber-400" />
                                 <span>Rent A Car</span>
                             </a>
                         </Button>

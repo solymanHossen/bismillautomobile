@@ -1,6 +1,4 @@
-import { Wrench, Car, ArrowRight, ShieldCheck } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Wrench, Car, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface DualDivisionProps {
@@ -17,132 +15,157 @@ export function DualDivision({ onSelectBookingMode }: DualDivisionProps) {
     };
 
     return (
-        <section id="divisions" className="py-24 bg-slate-50/60 text-slate-900 border-b border-slate-200/80">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6">
-                <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-                    <Badge variant="outline" className="bg-white border-slate-200 text-slate-700 font-semibold px-3 py-1">
-                        Flagship Divisions
-                    </Badge>
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-950 tracking-tight">
-                        Two Divisions. Unified Standard.
-                    </h2>
-                    <p className="text-slate-600 text-base leading-relaxed">
-                        Operating under the hands-on executive leadership of <strong>Md. Arif Billah</strong> (CEO & Director) and <strong>Md. Foysal Ahmed</strong> at Porabari Bazar, Gazipur.
-                    </p>
+        <section id="about" className="py-24 bg-white text-slate-900 border-b border-slate-200/80">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+                <div className="rounded-[2.5rem] bg-[#14232C] text-white p-8 sm:p-12 lg:p-14 shadow-2xl relative overflow-hidden">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                        <div className="lg:col-span-5 relative">
+                            <div className="aspect-[4/3] rounded-3xl overflow-hidden shadow-xl border border-white/10">
+                                <img
+                                    src="https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=80"
+                                    alt="Leadership in Automotive Mobility"
+                                    className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="lg:col-span-7 space-y-6 text-left">
+                            <div className="space-y-3">
+                                <span className="text-xs font-mono uppercase tracking-widest text-rose-400 font-bold block">
+                                    Gazipur Flagship Enterprise
+                                </span>
+                                <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight text-white leading-tight">
+                                    Take The Lead In Automotive Care
+                                </h2>
+                                <p className="text-slate-300 text-sm sm:text-base leading-relaxed font-light">
+                                    Operating under the visionary leadership of <strong>Md. Arif Billah</strong> (CEO & Director) and <strong>Md. Foysal Ahmed</strong>, Bismillah Automobile & Sky Net Rent A Car delivers high-precision mechanical repair alongside dependable passenger rentals across Gazipur and nationwide.
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-300">
+                                <div className="flex items-center gap-2">
+                                    <CheckCircle2 className="w-4 h-4 text-rose-400 shrink-0" />
+                                    <span>Direct Leadership Supervision</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
+                                    <span>In-House Tested Rental Fleet</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                    <span>5 Specialized Repair Bays</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
+                                    <span>Porabari Bazar Central Location</span>
+                                </div>
+                            </div>
+
+                            <div className="pt-2 flex flex-wrap items-center gap-3">
+                                <Button
+                                    onClick={() => {
+                                        onSelectBookingMode('workshop');
+                                        scrollTo('workshop');
+                                    }}
+                                    className="rounded-full px-7 h-11 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider cursor-pointer"
+                                >
+                                    Explore Workshop
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        onSelectBookingMode('rental');
+                                        scrollTo('fleet');
+                                    }}
+                                    className="rounded-full px-7 h-11 bg-white/10 hover:bg-white/20 text-white border-white/20 font-bold text-xs uppercase tracking-wider cursor-pointer"
+                                >
+                                    Sky Net Fleet
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
-                    <Card className="border-slate-200 bg-white shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-                        <CardHeader className="space-y-4 pb-4">
+                    <div className="p-8 sm:p-10 rounded-3xl bg-slate-50 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-6">
+                        <div className="space-y-4">
                             <div className="flex items-center justify-between">
-                                <div className="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
+                                <div className="w-12 h-12 rounded-2xl bg-rose-600/10 border border-rose-200 flex items-center justify-center text-rose-600 font-bold">
                                     <Wrench className="w-6 h-6" />
                                 </div>
-                                <Badge className="bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100">
-                                    5 Core Workshop Pillars
-                                </Badge>
+                                <span className="text-xs font-mono font-bold text-rose-600 bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
+                                    Hospital Division
+                                </span>
                             </div>
-                            <div className="space-y-1">
-                                <div className="text-xs uppercase font-mono tracking-wider text-rose-600 font-semibold">
-                                    Mechanical & Body Hospital
-                                </div>
-                                <CardTitle className="text-2xl sm:text-3xl font-extrabold text-slate-950">
+                            <div>
+                                <h3 className="text-2xl font-extrabold text-slate-950 tracking-tight">
                                     Bismillah Automobile
-                                </CardTitle>
-                                <CardDescription className="text-xs text-rose-600/90 font-serif font-medium">
+                                </h3>
+                                <span className="text-xs text-rose-600 font-serif block mt-0.5">
                                     বিস্মিল্লাহ অটোমোবাইল এন্ড সার্ভিসিং সেন্টার
-                                </CardDescription>
+                                </span>
                             </div>
-                        </CardHeader>
-
-                        <CardContent className="space-y-4">
                             <p className="text-sm text-slate-600 leading-relaxed font-normal">
-                                Full-cycle diagnostic, mechanical, and cosmetic rehabilitation for Japanese and international cars. Equipped with hydraulic chassis racks, multi-brand OBD-II scanners, and a heated dust-free bake paint booth.
+                                Full-cycle body, paint, engine, and gearbox rehabilitation. Featuring computerized shade spectrometry, a dust-free heated bake booth, and OEM electronic diagnostic tools.
                             </p>
-                            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs text-slate-700">
-                                <div className="font-semibold text-slate-900 mb-1">Workshop Capabilities:</div>
-                                <div>• Hydraulic Chassis Alignment & Paintless Dent Repair</div>
-                                <div>• Computerized OEM Shade Matching & Dust-Free Bake Painting</div>
-                                <div>• Engine Computer Diagnostics, Head Gasket & Block Rebuilding</div>
-                                <div>• CVT & Automatic Transmission Fluid Dialysis Overhauls</div>
-                                <div>• Hydraulic Undercarriage Pressure Wash & Interior Steam Foam</div>
-                            </div>
-                        </CardContent>
+                        </div>
 
-                        <CardFooter className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
                             <div className="text-xs text-slate-500">
-                                Lead Director: <strong className="text-slate-900 font-medium">Md. Arif Billah</strong>
+                                Directed by: <strong className="text-slate-900 font-semibold">Md. Arif Billah</strong>
                             </div>
-                            <Button
-                                variant="outline"
-                                size="sm"
+                            <button
                                 onClick={() => {
                                     onSelectBookingMode('workshop');
                                     scrollTo('booking');
                                 }}
-                                className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-semibold cursor-pointer"
+                                className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1 cursor-pointer"
                             >
                                 <span>Book Service</span>
-                                <ArrowRight className="w-4 h-4 ml-1" />
-                            </Button>
-                        </CardFooter>
-                    </Card>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    </div>
 
-                    <Card className="border-slate-200 bg-white shadow-md hover:shadow-xl transition-all flex flex-col justify-between">
-                        <CardHeader className="space-y-4 pb-4">
+                    <div className="p-8 sm:p-10 rounded-3xl bg-slate-50 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-6">
+                        <div className="space-y-4">
                             <div className="flex items-center justify-between">
-                                <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-200 flex items-center justify-center text-amber-600 font-bold">
                                     <Car className="w-6 h-6" />
                                 </div>
-                                <Badge className="bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100">
-                                    3 Rental Fleet Classes
-                                </Badge>
+                                <span className="text-xs font-mono font-bold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
+                                    Fleet Division
+                                </span>
                             </div>
-                            <div className="space-y-1">
-                                <div className="text-xs uppercase font-mono tracking-wider text-amber-700 font-semibold">
-                                    Chauffeur-Driven Mobility
-                                </div>
-                                <CardTitle className="text-2xl sm:text-3xl font-extrabold text-slate-950">
+                            <div>
+                                <h3 className="text-2xl font-extrabold text-slate-950 tracking-tight">
                                     Sky Net Rent A Car
-                                </CardTitle>
-                                <CardDescription className="text-xs text-amber-700/90 font-serif font-medium">
+                                </h3>
+                                <span className="text-xs text-amber-700 font-serif block mt-0.5">
                                     স্কাই নেট রেন্ট এ কার (গাজীপুর ও দেশব্যাপী)
-                                </CardDescription>
+                                </span>
                             </div>
-                        </CardHeader>
-
-                        <CardContent className="space-y-4">
                             <p className="text-sm text-slate-600 leading-relaxed font-normal">
-                                Gazipur’s trusted passenger mobility subsidiary. Providing punctual, air-conditioned sedans, executive microbuses, and high-capacity vans for corporate shuttles, airport transfers, and outstation family expeditions.
+                                Air-conditioned, chauffeur-driven Private Cars, Noah microbuses, and HiAce vans. Prepared specifically for corporate shuttles, airport transfers, and outstation tours.
                             </p>
-                            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs text-slate-700">
-                                <div className="font-semibold text-slate-900 mb-1">Fleet Categories:</div>
-                                <div>• Private Cars: Toyota Allion, Premio, Axio (4 Passengers)</div>
-                                <div>• Noah Microbuses: Deluxe 7-8 Seater with Captain Recliners</div>
-                                <div>• HiAce Vans: High-Capacity 11-14 Passenger Group Commuter</div>
-                                <div>• Verified Highway Chauffeurs with Polite Demeanor</div>
-                                <div>• 100% In-House Serviced at Bismillah Automobile Workshop</div>
-                            </div>
-                        </CardContent>
+                        </div>
 
-                        <CardFooter className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
                             <div className="text-xs text-slate-500">
-                                Fleet Operations: <strong className="text-slate-900 font-medium">Md. Foysal Ahmed</strong>
+                                Fleet Operations: <strong className="text-slate-900 font-semibold">Md. Foysal Ahmed</strong>
                             </div>
-                            <Button
-                                variant="outline"
-                                size="sm"
+                            <button
                                 onClick={() => {
                                     onSelectBookingMode('rental');
                                     scrollTo('booking');
                                 }}
-                                className="border-amber-300 text-amber-800 hover:bg-amber-50 font-semibold cursor-pointer"
+                                className="text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
                             >
-                                <span>Reserve Fleet</span>
-                                <ArrowRight className="w-4 h-4 ml-1" />
-                            </Button>
-                        </CardFooter>
-                    </Card>
+                                <span>Rent Fleet</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
