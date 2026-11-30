@@ -1,0 +1,69 @@
+name: Deploy Laravel app to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, bcmath, intl, pdo_mysql, zip
+          tools: composer:v2
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies and build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload application files
+        uses: burnett01/rsync-deployments@7.0.2
+        with:
+          switches: -avzr --delete --exclude=.git --exclude=.env --exclude=node_modules --exclude=vendor
+          path: ./
+          remote_path: /home/u944229359/apps/bismillautomobile/
+          remote_host: in-mum-web1676.main-hosting.eu
+          remote_user: u944229359
+          remote_key: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+
+      - name: Install and activate Laravel app
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: in-mum-web1676.main-hosting.eu
+          username: u944229359
+          key: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            set -e
+            APP_DIR=/home/u944229359/apps/bismillautomobile
+            WEB_DIR=/home/u944229359/domains/venerable-lightblue-gnu-48.hostingersite.com/public_html
+            cd "$APP_DIR"
+            if [ ! -f .env ]; then cp .env.example .env; fi
+            composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+            php artisan key:generate --force
+            php artisan config:clear
+            php artisan route:clear
+            php artisan view:clear
+            rm -rf "$WEB_DIR"/* "$WEB_DIR"/.[!.]* "$WEB_DIR"/..?* 2>/dev/null || true
+            cp -a public/. "$WEB_DIR"/
+            cp "$WEB_DIR/index.php" "$WEB_DIR/index.php.bak" 2>/dev/null || true
+            sed -i "s#dirname(__DIR__)#dirname(__DIR__)/apps/bismillautomobile#" "$WEB_DIR/index.php"
+            php artisan storage:link || true
+            if grep -q '^DB_CONNECTION=mysql' .env && grep -q '^DB_PASSWORD=.' .env; then
+              php artisan migrate --force
+            fi
+            php artisan optimize
