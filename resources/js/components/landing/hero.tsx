@@ -1,9 +1,19 @@
+import { Link } from '@inertiajs/react';
 import { Wrench, Car, ArrowRight, ArrowUpRight, MapPin, Hammer, SprayCan, Cpu, Cog, Droplets } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
 }
+
+const iconMap: Record<ServiceDetail['iconName'], React.ReactNode> = {
+    hammer: <Hammer className="w-5 h-5" strokeWidth={2} />,
+    'spray-can': <SprayCan className="w-5 h-5" strokeWidth={2} />,
+    cpu: <Cpu className="w-5 h-5" strokeWidth={2} />,
+    cog: <Cog className="w-5 h-5" strokeWidth={2} />,
+    droplets: <Droplets className="w-5 h-5" strokeWidth={2} />
+};
 
 export function Hero({ onSelectBookingMode }: HeroProps) {
     const scrollTo = (id: string) => {
@@ -13,39 +23,6 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
             window.scrollTo({ top: y, behavior: 'smooth' });
         }
     };
-
-    const pillars = [
-        {
-            title: 'Dent Repair',
-            subtitle: 'Chassis & Body',
-            serviceKey: 'Dent Repair',
-            icon: <Hammer className="w-5 h-5" strokeWidth={2} />
-        },
-        {
-            title: 'Paint',
-            subtitle: 'Oven Bake Gloss',
-            serviceKey: 'Oven Bake Paint',
-            icon: <SprayCan className="w-5 h-5" strokeWidth={2} />
-        },
-        {
-            title: 'Engine',
-            subtitle: 'ECU & Overhaul',
-            serviceKey: 'Engine Overhaul',
-            icon: <Cpu className="w-5 h-5" strokeWidth={2} />
-        },
-        {
-            title: 'Gearbox',
-            subtitle: 'CVT & ATF Flush',
-            serviceKey: 'Gearbox & ATF',
-            icon: <Cog className="w-5 h-5" strokeWidth={2} />
-        },
-        {
-            title: 'Car Wash',
-            subtitle: 'Foam & Detailing',
-            serviceKey: 'Hydraulic Wash',
-            icon: <Droplets className="w-5 h-5" strokeWidth={2} />
-        }
-    ];
 
     return (
         <section id="hero" className="relative w-full bg-background text-foreground font-sans overflow-hidden">
@@ -154,19 +131,15 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
             <div className="w-full border-y border-border bg-muted/30">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-                        {pillars.map((item, idx) => (
-                            <button
-                                key={idx}
-                                type="button"
-                                onClick={() => {
-                                    onSelectBookingMode('workshop', item.serviceKey);
-                                    scrollTo('booking');
-                                }}
+                        {WORKSHOP_SERVICES.map((item) => (
+                            <Link
+                                key={item.slug}
+                                href={`/services/${item.slug}`}
                                 className="group flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-card border border-border hover:border-primary/40 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer"
                             >
                                 <div className="flex items-center gap-3 min-w-0">
                                     <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex items-center justify-center shrink-0 transition-colors duration-200">
-                                        {item.icon}
+                                        {iconMap[item.iconName]}
                                     </div>
                                     <div className="min-w-0">
                                         <div className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
@@ -178,7 +151,7 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                     </div>
                                 </div>
                                 <ArrowUpRight className="w-4 h-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 hidden sm:block" />
-                            </button>
+                            </Link>
                         ))}
                     </div>
                 </div>

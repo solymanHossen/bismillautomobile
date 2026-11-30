@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { router } from '@inertiajs/react';
 import { Phone, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -26,6 +27,8 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
         if (el) {
             const y = el.getBoundingClientRect().top + window.pageYOffset - 80;
             window.scrollTo({ top: y, behavior: 'smooth' });
+        } else {
+            router.visit(`/#${id}`);
         }
     };
 
