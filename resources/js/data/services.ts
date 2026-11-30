@@ -39,16 +39,16 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
         gallery: [
             {
                 url: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
-                caption: 'Hydraulic Panel & Fender Restoration'
+                caption: 'Hydraulic Panel & Fender Restoration',
             },
             {
                 url: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=900&q=80',
-                caption: 'Door & Hood Gap Symmetry Check'
+                caption: 'Door & Hood Gap Symmetry Check',
             },
             {
                 url: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80',
-                caption: 'Post-Collision Final Body Finish'
-            }
+                caption: 'Post-Collision Final Body Finish',
+            },
         ],
         turnaround: 'Same Day – 48 Hours',
         warranty: '2-Year Structural Integrity',
@@ -60,24 +60,24 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
             'Precision sheet-metal panel beating with minimal body filler',
             'Anti-corrosion zinc-rich primer sealing on bare metal',
             'Door latch, trunk seal, and hood panel gap verification',
-            'Pre-paint surface leveling and block-sanding inspection'
+            'Pre-paint surface leveling and block-sanding inspection',
         ],
         equipment: [
             'Hydraulic 10-Ton Chassis Bench Puller',
             'Digital Ultrasonic Dent & Spot Welder',
             'LED PDR Line-Board Reflection Scanners',
-            'OEM Body Dimension Reference Gauges'
+            'OEM Body Dimension Reference Gauges',
         ],
         faqs: [
             {
                 q: 'Can minor door dents be fixed without repainting?',
-                a: 'Yes. If the factory clear coat is unbroken, our Paintless Dent Repair (PDR) rods massage the panel back to original contour without disturbing the OEM paint.'
+                a: 'Yes. If the factory clear coat is unbroken, our Paintless Dent Repair (PDR) rods massage the panel back to original contour without disturbing the OEM paint.',
             },
             {
                 q: 'Do you repair accident-damaged chassis rails?',
-                a: 'Yes, our hydraulic frame bench pulls bent front aprons, radiator supports, and side rails back to factory millimeter tolerances.'
-            }
-        ]
+                a: 'Yes, our hydraulic frame bench pulls bent front aprons, radiator supports, and side rails back to factory millimeter tolerances.',
+            },
+        ],
     },
     {
         slug: 'paint',
@@ -93,16 +93,16 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
         gallery: [
             {
                 url: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80',
-                caption: 'Mirror-Finish 2K Clear Coat Curing'
+                caption: 'Mirror-Finish 2K Clear Coat Curing',
             },
             {
                 url: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=900&q=80',
-                caption: 'Pearl & Metallic Shade Matching'
+                caption: 'Pearl & Metallic Shade Matching',
             },
             {
                 url: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=80',
-                caption: 'Full-Body & Bumper Refinishing'
-            }
+                caption: 'Full-Body & Bumper Refinishing',
+            },
         ],
         turnaround: '24 – 72 Hours',
         warranty: '3-Year Color & Gloss',
@@ -114,24 +114,24 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
             'High-build 2K epoxy primer and infrared panel curing',
             'Dust-free heated bake booth basecoat + 2K clear-coat application',
             'Multi-stage wet sanding (1500–3000 grit) for glass-flat reflection',
-            'Final rotary & dual-action ceramic glaze polishing'
+            'Final rotary & dual-action ceramic glaze polishing',
         ],
         equipment: [
             'Pressurized Downdraft Heated Paint Booth',
             'HVLP Precision Gravity Spray Guns',
             'Digital Color Spectrophotometer',
-            'Dual-Action Orbital & Rotary Polishers'
+            'Dual-Action Orbital & Rotary Polishers',
         ],
         faqs: [
             {
                 q: 'Will Pearl White or Metallic Silver match my old panels?',
-                a: 'Yes. We mix exact OEM codes and verify under daylight-balanced lamps before spraying, blending adjacent edges seamlessly.'
+                a: 'Yes. We mix exact OEM codes and verify under daylight-balanced lamps before spraying, blending adjacent edges seamlessly.',
             },
             {
                 q: 'Why is an oven bake booth better than open-air spraying?',
-                a: 'Filtered positive air pressure keeps dust out while controlled heat cures the polyurethane clear coat harder and glossier.'
-            }
-        ]
+                a: 'Filtered positive air pressure keeps dust out while controlled heat cures the polyurethane clear coat harder and glossier.',
+            },
+        ],
     },
     {
         slug: 'engine',
@@ -147,16 +147,16 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
         gallery: [
             {
                 url: 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
-                caption: 'Precision Engine Bay Diagnostics'
+                caption: 'Precision Engine Bay Diagnostics',
             },
             {
                 url: 'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
-                caption: 'Timing Chain & Valve Cover Service'
+                caption: 'Timing Chain & Valve Cover Service',
             },
             {
                 url: 'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80',
-                caption: 'OEM Spark Plug & Injector Calibration'
-            }
+                caption: 'OEM Spark Plug & Injector Calibration',
+            },
         ],
         turnaround: '2 Hours – 3 Days',
         warranty: '6-Month Overhaul Coverage',
@@ -168,24 +168,24 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
             'Throttle body, MAF sensor, and ultrasonic fuel injector cleaning',
             'Timing chain/belt, water pump, and thermostat synchronization',
             'Cylinder head resurfacing, valve seal, and gasket replacement',
-            'Genuine synthetic oil, Denso/Vic filter, and coolant flush'
+            'Genuine synthetic oil, Denso/Vic filter, and coolant flush',
         ],
         equipment: [
             'Multi-Brand Bi-Directional ECU Diagnostic Scanners',
             'Ultrasonic Fuel Injector Flow Bench',
             'Digital Cylinder Compression & Leak Tester',
-            'Precision Torque Wrenches & Bore Gauges'
+            'Precision Torque Wrenches & Bore Gauges',
         ],
         faqs: [
             {
                 q: 'Do you service Toyota Hybrid engines like Axio, Aqua, and Prius?',
-                a: 'Yes. We run full hybrid ECU diagnostics, EGR & intake manifold carbon cleaning, and inverter cooling system servicing.'
+                a: 'Yes. We run full hybrid ECU diagnostics, EGR & intake manifold carbon cleaning, and inverter cooling system servicing.',
             },
             {
                 q: 'Can you diagnose Check Engine lights while I wait?',
-                a: 'Yes, live OBD-II scanning and fault report generation takes 20–30 minutes at our Porabari Bazar bay.'
-            }
-        ]
+                a: 'Yes, live OBD-II scanning and fault report generation takes 20–30 minutes at our Porabari Bazar bay.',
+            },
+        ],
     },
     {
         slug: 'gearbox',
@@ -201,16 +201,16 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
         gallery: [
             {
                 url: 'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
-                caption: 'Automatic & CVT Transmission Bay'
+                caption: 'Automatic & CVT Transmission Bay',
             },
             {
                 url: 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
-                caption: 'Pressurized ATF Dialysis Exchange'
+                caption: 'Pressurized ATF Dialysis Exchange',
             },
             {
                 url: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
-                caption: 'Drivetrain & Mount Inspection'
-            }
+                caption: 'Drivetrain & Mount Inspection',
+            },
         ],
         turnaround: '2 Hours – 2 Days',
         warranty: '6-Month Transmission Care',
@@ -222,24 +222,24 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
             'Transmission oil pan removal, magnet cleaning, and strainer change',
             'CVT steel belt, pulley bearing, and valve body inspection',
             'Manual clutch disc, pressure plate, and release bearing renewal',
-            'Road-test shift-point verification & adaptive memory reset'
+            'Road-test shift-point verification & adaptive memory reset',
         ],
         equipment: [
             'Automated Pressurized ATF/CVT Dialysis Exchanger',
             'TCM Electronic Solenoid & Line Pressure Tester',
             '2-Post Heavy-Duty Hydraulic Transmission Lift',
-            'OEM Toyota CVT-FE / WS Fluid Dispensers'
+            'OEM Toyota CVT-FE / WS Fluid Dispensers',
         ],
         faqs: [
             {
                 q: 'How often should I change CVT or ATF transmission fluid?',
-                a: 'In Gazipur & Dhaka stop-and-go traffic, we recommend a complete CVT/ATF fluid dialysis every 35,000–40,000 km.'
+                a: 'In Gazipur & Dhaka stop-and-go traffic, we recommend a complete CVT/ATF fluid dialysis every 35,000–40,000 km.',
             },
             {
                 q: 'Why does a dialysis exchange beat a normal drain-and-fill?',
-                a: 'A simple drain leaves 40–50% dirty fluid trapped inside the torque converter; dialysis replaces nearly 100% cleanly.'
-            }
-        ]
+                a: 'A simple drain leaves 40–50% dirty fluid trapped inside the torque converter; dialysis replaces nearly 100% cleanly.',
+            },
+        ],
     },
     {
         slug: 'car-wash',
@@ -255,16 +255,16 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
         gallery: [
             {
                 url: 'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?auto=format&fit=crop&w=900&q=80',
-                caption: 'pH-Neutral Thick Snow Foam Bath'
+                caption: 'pH-Neutral Thick Snow Foam Bath',
             },
             {
                 url: 'https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?auto=format&fit=crop&w=900&q=80',
-                caption: 'Scratch-Safe Microfiber Detailing'
+                caption: 'Scratch-Safe Microfiber Detailing',
             },
             {
                 url: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=900&q=80',
-                caption: 'Showroom-Ready Gloss Finish'
-            }
+                caption: 'Showroom-Ready Gloss Finish',
+            },
         ],
         turnaround: '45 – 90 Minutes',
         warranty: '100% Swirl-Safe Process',
@@ -276,25 +276,25 @@ export const WORKSHOP_SERVICES: ServiceDetail[] = [
             'Two-bucket microfiber mitt hand wash & alloy wheel deep clean',
             'Waterproofed engine bay degreasing and matte plastic dressing',
             'Deep vacuuming, fabric/leather seat extraction & dashboard care',
-            'AC vent steam sanitization and hydrophobic spray wax finish'
+            'AC vent steam sanitization and hydrophobic spray wax finish',
         ],
         equipment: [
             'Full-Vehicle Hydraulic Underbody Wash Ramp',
             'High-Pressure Rotary Foam Cannons',
             'Interior Hot-Water Carpet & Seat Extractor',
-            'Plush 800-GSM Microfiber Drying Towels'
+            'Plush 800-GSM Microfiber Drying Towels',
         ],
         faqs: [
             {
                 q: 'Is under-chassis washing safe for hybrid cars?',
-                a: 'Yes. We protect sensitive orange high-voltage shielding and use controlled-angle nozzles to remove mud without forcing water into seals.'
+                a: 'Yes. We protect sensitive orange high-voltage shielding and use controlled-angle nozzles to remove mud without forcing water into seals.',
             },
             {
                 q: 'How long does a full interior + hydraulic wash take?',
-                a: 'Standard hydraulic wash & vacuum takes ~45 minutes; full interior steam extraction takes ~90 minutes.'
-            }
-        ]
-    }
+                a: 'Standard hydraulic wash & vacuum takes ~45 minutes; full interior steam extraction takes ~90 minutes.',
+            },
+        ],
+    },
 ];
 
 export function getServiceBySlug(slug: string): ServiceDetail {

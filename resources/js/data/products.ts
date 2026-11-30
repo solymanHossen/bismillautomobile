@@ -37,20 +37,20 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         gallery: [
             'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80',
             'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80'
+            'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80',
         ],
         specs: [
             { label: 'Viscosity Grade', value: 'SAE 0W-20 API SP' },
             { label: 'Pack Volume', value: '4 Liters (Metal Can)' },
             { label: 'Origin', value: 'Japan / Thailand OEM' },
-            { label: 'Drain Interval', value: '5,000 – 7,500 km' }
+            { label: 'Drain Interval', value: '5,000 – 7,500 km' },
         ],
         highlights: [
             'Protects timing chain and VVT-i actuators from sludge buildup',
             'Formulated specifically for Hybrid start-stop thermal cycles',
             'Free workshop oil & filter installation available on-site',
-            'Verified batch seal — zero counterfeit risk'
-        ]
+            'Verified batch seal — zero counterfeit risk',
+        ],
     },
     {
         slug: 'akebono-ceramic-brake-pads',
@@ -69,20 +69,20 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         gallery: [
             'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80',
             'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80'
+            'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
         ],
         specs: [
             { label: 'Friction Material', value: 'OEM Ceramic Compound' },
             { label: 'Set Contents', value: '4 Pads (Front Axle)' },
             { label: 'Origin', value: 'Made in Japan' },
-            { label: 'Rotor Compatibility', value: 'Standard & Slotted Discs' }
+            { label: 'Rotor Compatibility', value: 'Standard & Slotted Discs' },
         ],
         highlights: [
             'Zero black dust on alloy wheels',
             'Consistent bite in wet monsoon road conditions',
             'Includes stainless anti-squeal shims',
-            'Optional caliper pin greasing & rotor resurfacing at our bay'
-        ]
+            'Optional caliper pin greasing & rotor resurfacing at our bay',
+        ],
     },
     {
         slug: 'denso-iridium-spark-plugs',
@@ -101,20 +101,20 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         gallery: [
             'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80',
             'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80'
+            'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
         ],
         specs: [
             { label: 'Electrode', value: '0.4mm Iridium + Platinum' },
             { label: 'Quantity', value: 'Set of 4 Plugs' },
             { label: 'Origin', value: 'Denso Japan' },
-            { label: 'Service Life', value: 'Up to 80,000 km' }
+            { label: 'Service Life', value: 'Up to 80,000 km' },
         ],
         highlights: [
             'Improves cold-start ignition and reduces fuel consumption',
             'High thermal durability for highway cruising',
             'Precision pre-gapped from factory',
-            'Installed with digital torque wrench at Porabari Bazar bay'
-        ]
+            'Installed with digital torque wrench at Porabari Bazar bay',
+        ],
     },
     {
         slug: 'kyb-excel-g-shock-absorber',
@@ -133,20 +133,20 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         gallery: [
             'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
             'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80'
+            'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80',
         ],
         specs: [
             { label: 'Damping Type', value: 'Twin-Tube Nitrogen Gas' },
             { label: 'Set Contents', value: 'Left & Right Pair' },
             { label: 'Origin', value: 'KYB Corporation Japan' },
-            { label: 'Piston Rod', value: 'Hard-Chromed Seamless' }
+            { label: 'Piston Rod', value: 'Hard-Chromed Seamless' },
         ],
         highlights: [
             'Three-stage valving eliminates foaming and fade',
             'Restores factory ride height and steering stability',
             'Multi-lip Viton oil seal resists dust and mud',
-            'Full hydraulic lift installation & alignment check available'
-        ]
+            'Full hydraulic lift installation & alignment check available',
+        ],
     },
     {
         slug: 'vic-oil-air-filter-kit',
@@ -165,20 +165,20 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         gallery: [
             'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
             'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80'
+            'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80',
         ],
         specs: [
             { label: 'Kit Includes', value: 'Oil + Air + Cabin AC Filter' },
             { label: 'Filtration Rating', value: '15-Micron Multi-Pleat' },
             { label: 'Origin', value: 'Eiken Industries Japan' },
-            { label: 'Recommended Cycle', value: 'Every Oil Service' }
+            { label: 'Recommended Cycle', value: 'Every Oil Service' },
         ],
         highlights: [
             'Silicone anti-drainback valve prevents dry engine starts',
             'Activated charcoal cabin layer blocks exhaust odors',
             'High airflow media preserves engine pickup',
-            'Matched by chassis number at our Porabari Bazar desk'
-        ]
+            'Matched by chassis number at our Porabari Bazar desk',
+        ],
     },
     {
         slug: 'hamko-sealed-maintenance-free-battery',
@@ -197,20 +197,20 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         gallery: [
             'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
             'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80'
+            'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
         ],
         specs: [
             { label: 'Voltage & Capacity', value: '12V 65Ah (JIS Standard)' },
             { label: 'Maintenance', value: '100% Sealed MF' },
             { label: 'Warranty', value: '18 Months Official' },
-            { label: 'Terminal Type', value: 'Standard / Narrow Post' }
+            { label: 'Terminal Type', value: 'Standard / Narrow Post' },
         ],
         highlights: [
             'Free alternator charging & parasitic drain test included',
             'Trade-in discount available for old battery cores',
             'Anti-vibration plates for rough highway driving',
-            'Emergency jump-start & replacement in Gazipur'
-        ]
+            'Emergency jump-start & replacement in Gazipur',
+        ],
     },
     {
         slug: 'toyota-super-cvt-fe-fluid',
@@ -229,21 +229,21 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         gallery: [
             'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=900&q=80',
             'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80'
+            'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80',
         ],
         specs: [
             { label: 'Fluid Spec', value: 'Toyota Genuine CVT-FE' },
             { label: 'Pack Volume', value: '4 Liters (Metal Tin)' },
             { label: 'Origin', value: 'Made in Japan' },
-            { label: 'Recommended Flush', value: 'Every 40,000 km' }
+            { label: 'Recommended Flush', value: 'Every 40,000 km' },
         ],
         highlights: [
             'Eliminates low-speed CVT hesitation and vibration',
             'Full pressurized dialysis machine exchange available',
             'Protects valve body solenoids from varnish deposits',
-            'Never mix universal fluids — 100% Toyota spec'
-        ]
-    }
+            'Never mix universal fluids — 100% Toyota spec',
+        ],
+    },
 ];
 
 export function getProductBySlug(slug: string): AutoProduct {

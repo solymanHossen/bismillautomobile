@@ -1,7 +1,7 @@
-import { Users, Luggage, Snowflake, ArrowRight, Car } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowRight, Luggage, Snowflake, Users } from 'lucide-react';
 
 interface FleetRentalProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
@@ -18,7 +18,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
             luggage: '2-3 Luggage Suitcases',
             image: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80',
             desc: 'Executive air-conditioned sedans with plush interiors for city commuting, corporate delegations, and airport drops.',
-            suitable: 'Business appointments, airport transfer & city travel'
+            suitable: 'Business appointments, airport transfer & city travel',
         },
         {
             id: 'noah',
@@ -29,7 +29,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
             luggage: '4-5 Large Suitcases',
             image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80',
             desc: 'Spacious multi-purpose microbus with dual central AC and captain reclining seats. The gold standard for family vacations.',
-            suitable: 'Family tours, wedding parties & inter-district trips'
+            suitable: 'Family tours, wedding parties & inter-district trips',
         },
         {
             id: 'hiace',
@@ -40,8 +40,8 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
             luggage: 'High-Capacity Cargo Volume',
             image: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80',
             desc: 'Heavy-duty commercial commuter van built for factory groups, corporate employee shuttles, and long-distance tours.',
-            suitable: 'Industrial factory shuttles & large tour groups'
-        }
+            suitable: 'Industrial factory shuttles & large tour groups',
+        },
     ];
 
     const handleSelect = (category: string) => {
@@ -54,64 +54,57 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
     };
 
     return (
-        <section id="fleet" className="py-24 bg-slate-50/70 text-slate-900 border-b border-slate-100 font-sans">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6">
-                <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-                    <span className="text-xs uppercase font-mono tracking-widest text-secondary font-bold">
-                        Sky Net Rent A Car
-                    </span>
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-950 uppercase tracking-tight">
-                        3 Rental Fleet Categories
-                    </h2>
-                    <p className="text-slate-500 text-sm sm:text-base leading-relaxed">
+        <section id="fleet" className="border-b border-slate-100 bg-slate-50/70 py-24 font-sans text-slate-900">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
+                <div className="mx-auto mb-16 max-w-2xl space-y-3 text-center">
+                    <span className="text-secondary font-mono text-xs font-bold tracking-widest uppercase">Sky Net Rent A Car</span>
+                    <h2 className="text-3xl font-black tracking-tight text-slate-950 uppercase sm:text-4xl md:text-5xl">3 Rental Fleet Categories</h2>
+                    <p className="text-sm leading-relaxed text-slate-500 sm:text-base">
                         Chauffeur-driven vehicles inspected in-house at Bismillah Automobile before departure for absolute highway peace of mind.
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+                <div className="grid grid-cols-1 gap-8 text-left md:grid-cols-3">
                     {fleet.map((item) => (
-                        <Card key={item.id} className="border-slate-200/90 bg-white rounded-3xl shadow-xs hover:shadow-xl transition-all flex flex-col justify-between overflow-hidden">
+                        <Card
+                            key={item.id}
+                            className="flex flex-col justify-between overflow-hidden rounded-3xl border-slate-200/90 bg-white shadow-xs transition-all hover:shadow-xl"
+                        >
                             <div className="aspect-[16/10] overflow-hidden bg-slate-100">
                                 <img
                                     src={item.image}
                                     alt={item.category}
-                                    className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-500"
+                                    className="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-105"
                                 />
                             </div>
 
                             <CardHeader className="space-y-2 pb-3">
                                 <div className="flex items-center justify-between">
-                                    <Badge className="bg-secondary/10 text-secondary border-secondary/20 hover:bg-secondary/20 font-bold text-[11px]">
+                                    <Badge className="bg-secondary/10 text-secondary border-secondary/20 hover:bg-secondary/20 text-[11px] font-bold">
                                         {item.category}
                                     </Badge>
-                                    <span className="text-[11px] font-mono text-slate-400 font-medium">Porabari Dispatch</span>
+                                    <span className="font-mono text-[11px] font-medium text-slate-400">Porabari Dispatch</span>
                                 </div>
                                 <div>
-                                    <CardTitle className="text-xl font-black text-slate-950">
-                                        {item.models}
-                                    </CardTitle>
-                                    <CardDescription className="text-xs text-secondary font-serif pt-0.5">
-                                        {item.bengali}
-                                    </CardDescription>
+                                    <CardTitle className="text-xl font-black text-slate-950">{item.models}</CardTitle>
+                                    <CardDescription className="text-secondary pt-0.5 font-serif text-xs">{item.bengali}</CardDescription>
                                 </div>
                             </CardHeader>
 
                             <CardContent className="space-y-4">
-                                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-light">
-                                    {item.desc}
-                                </p>
+                                <p className="text-xs leading-relaxed font-light text-slate-600 sm:text-sm">{item.desc}</p>
 
-                                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-2 text-xs text-slate-700">
+                                <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-3.5 text-xs text-slate-700">
                                     <div className="flex items-center gap-2">
-                                        <Users className="w-4 h-4 text-secondary shrink-0" />
+                                        <Users className="text-secondary h-4 w-4 shrink-0" />
                                         <span>{item.passengers}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Luggage className="w-4 h-4 text-secondary shrink-0" />
+                                        <Luggage className="text-secondary h-4 w-4 shrink-0" />
                                         <span>{item.luggage}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Snowflake className="w-4 h-4 text-secondary shrink-0" />
+                                        <Snowflake className="text-secondary h-4 w-4 shrink-0" />
                                         <span>Climate-Controlled Ice-Cold Dual AC</span>
                                     </div>
                                 </div>
@@ -121,17 +114,17 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                                 </div>
                             </CardContent>
 
-                            <CardFooter className="pt-4 border-t border-slate-100 flex flex-col space-y-2">
+                            <CardFooter className="flex flex-col space-y-2 border-t border-slate-100 pt-4">
                                 <Button
                                     onClick={() => handleSelect(item.category)}
-                                    className="w-full bg-secondary hover:bg-secondary/90 text-secondary-foreground font-bold h-11 rounded-full shadow-sm cursor-pointer"
+                                    className="bg-secondary hover:bg-secondary/90 text-secondary-foreground h-11 w-full cursor-pointer rounded-full font-bold shadow-sm"
                                 >
                                     <span>Rent {item.category}</span>
-                                    <ArrowRight className="w-4 h-4 ml-1.5" />
+                                    <ArrowRight className="ml-1.5 h-4 w-4" />
                                 </Button>
-                                <div className="text-center text-xs text-slate-500 pt-1">
+                                <div className="pt-1 text-center text-xs text-slate-500">
                                     Direct Hotline:{' '}
-                                    <a href="tel:+8801946949100" className="font-mono font-bold text-slate-900 hover:text-secondary">
+                                    <a href="tel:+8801946949100" className="hover:text-secondary font-mono font-bold text-slate-900">
                                         01946-949100
                                     </a>
                                 </div>

@@ -1,31 +1,14 @@
-import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    ArrowRight,
-    Car,
-    CheckCircle2,
-    MapPin,
-    PackageCheck,
-    Phone,
-    ShieldCheck,
-    Tag,
-    Wrench
-} from 'lucide-react';
+import { Footer } from '@/components/landing/footer';
+import { Header } from '@/components/landing/header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Carousel,
-    CarouselContent,
-    CarouselItem,
-    CarouselNext,
-    CarouselPrevious
-} from '@/components/ui/carousel';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Separator } from '@/components/ui/separator';
-import { Header } from '@/components/landing/header';
-import { Footer } from '@/components/landing/footer';
 import { AUTO_PRODUCTS, getProductBySlug } from '@/data/products';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowLeft, ArrowRight, Car, CheckCircle2, MapPin, PackageCheck, Phone, ShieldCheck, Tag, Wrench } from 'lucide-react';
+import { useState } from 'react';
 
 interface ProductShowProps {
     slug: string;
@@ -47,50 +30,50 @@ export default function ProductShow({ slug }: ProductShowProps) {
                 <meta name="description" content={product.shortDesc} />
             </Head>
 
-            <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
+            <div className="bg-background text-foreground selection:bg-primary selection:text-primary-foreground min-h-screen font-sans">
                 <Header onSelectBookingMode={handleSelectBookingMode} />
 
                 <main>
                     {/* Breadcrumb Bar */}
-                    <div className="border-b border-border bg-muted/30">
-                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="border-border bg-muted/30 border-b">
+                        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
                             <div className="flex items-center gap-2 text-xs sm:text-sm">
                                 <Link
                                     href="/"
-                                    className="inline-flex items-center gap-1.5 font-medium text-muted-foreground hover:text-primary transition-colors"
+                                    className="text-muted-foreground hover:text-primary inline-flex items-center gap-1.5 font-medium transition-colors"
                                 >
-                                    <ArrowLeft className="w-3.5 h-3.5" />
+                                    <ArrowLeft className="h-3.5 w-3.5" />
                                     <span>Home</span>
                                 </Link>
                                 <span className="text-muted-foreground/50">/</span>
                                 <span className="text-muted-foreground">Auto Parts</span>
                                 <span className="text-muted-foreground/50">/</span>
-                                <span className="font-semibold text-foreground line-clamp-1">{product.name}</span>
+                                <span className="text-foreground line-clamp-1 font-semibold">{product.name}</span>
                             </div>
 
-                            <Badge variant="outline" className="text-xs font-mono border-border text-muted-foreground">
+                            <Badge variant="outline" className="border-border text-muted-foreground font-mono text-xs">
                                 SKU: {product.sku}
                             </Badge>
                         </div>
                     </div>
 
                     {/* Product Showcase Section */}
-                    <section className="py-10 sm:py-14 bg-background border-b border-border">
-                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                    <section className="bg-background border-border border-b py-10 sm:py-14">
+                        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
                                 {/* Left: Product Gallery */}
-                                <div className="lg:col-span-6 space-y-4">
-                                    <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden border border-border bg-muted shadow-sm">
+                                <div className="space-y-4 lg:col-span-6">
+                                    <div className="border-border bg-muted relative aspect-[4/3] w-full overflow-hidden rounded-2xl border shadow-sm">
                                         <img
                                             src={product.gallery[activeImgIdx] ?? product.image}
                                             alt={product.name}
-                                            className="w-full h-full object-cover object-center transition-all duration-300"
+                                            className="h-full w-full object-cover object-center transition-all duration-300"
                                         />
                                         <div className="absolute top-4 left-4 flex items-center gap-2">
-                                            <Badge className="bg-background/90 backdrop-blur-md text-foreground border border-border font-semibold text-xs px-3 py-1">
+                                            <Badge className="bg-background/90 text-foreground border-border border px-3 py-1 text-xs font-semibold backdrop-blur-md">
                                                 {product.brand}
                                             </Badge>
-                                            <Badge className="bg-primary text-primary-foreground font-semibold text-xs px-3 py-1">
+                                            <Badge className="bg-primary text-primary-foreground px-3 py-1 text-xs font-semibold">
                                                 {product.stockStatus}
                                             </Badge>
                                         </div>
@@ -102,16 +85,16 @@ export default function ProductShow({ slug }: ProductShowProps) {
                                                 key={idx}
                                                 type="button"
                                                 onClick={() => setActiveImgIdx(idx)}
-                                                className={`relative aspect-[4/3] rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                                                className={`relative aspect-[4/3] cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
                                                     activeImgIdx === idx
-                                                        ? 'border-primary ring-2 ring-primary/20'
+                                                        ? 'border-primary ring-primary/20 ring-2'
                                                         : 'border-border opacity-75 hover:opacity-100'
                                                 }`}
                                             >
                                                 <img
                                                     src={imgUrl}
                                                     alt={`${product.name} view ${idx + 1}`}
-                                                    className="w-full h-full object-cover object-center"
+                                                    className="h-full w-full object-cover object-center"
                                                 />
                                             </button>
                                         ))}
@@ -119,69 +102,61 @@ export default function ProductShow({ slug }: ProductShowProps) {
                                 </div>
 
                                 {/* Right: Product Details & Purchase / Order Card */}
-                                <div className="lg:col-span-6 space-y-6">
+                                <div className="space-y-6 lg:col-span-6">
                                     <div className="space-y-3">
                                         <div className="flex items-center gap-2">
-                                            <div className="w-1 h-4 bg-primary rounded-full" />
-                                            <span className="text-xs font-semibold uppercase tracking-widest text-primary">
-                                                {product.category}
-                                            </span>
+                                            <div className="bg-primary h-4 w-1 rounded-full" />
+                                            <span className="text-primary text-xs font-semibold tracking-widest uppercase">{product.category}</span>
                                         </div>
 
-                                        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
+                                        <h1 className="text-foreground text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
                                             {product.name}
                                         </h1>
 
                                         <div className="flex flex-wrap items-center gap-4 pt-1">
-                                            <span className="text-3xl font-black text-primary font-mono">
-                                                {product.price}
-                                            </span>
-                                            <Badge variant="outline" className="border-border bg-muted/50 text-foreground font-semibold gap-1.5 py-1 px-3">
-                                                <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                                            <span className="text-primary font-mono text-3xl font-black">{product.price}</span>
+                                            <Badge
+                                                variant="outline"
+                                                className="border-border bg-muted/50 text-foreground gap-1.5 px-3 py-1 font-semibold"
+                                            >
+                                                <ShieldCheck className="text-primary h-3.5 w-3.5" />
                                                 <span>{product.warranty}</span>
                                             </Badge>
                                         </div>
 
-                                        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed pt-1">
-                                            {product.description}
-                                        </p>
+                                        <p className="text-muted-foreground pt-1 text-sm leading-relaxed sm:text-base">{product.description}</p>
                                     </div>
 
                                     <Separator />
 
                                     {/* Vehicle Compatibility */}
-                                    <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-1.5">
-                                        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-foreground">
-                                            <Car className="w-4 h-4 text-primary" />
+                                    <div className="bg-muted/40 border-border space-y-1.5 rounded-xl border p-4">
+                                        <div className="text-foreground flex items-center gap-2 text-xs font-semibold tracking-wider uppercase">
+                                            <Car className="text-primary h-4 w-4" />
                                             <span>Compatible Vehicles</span>
                                         </div>
-                                        <p className="text-sm text-muted-foreground font-medium">
-                                            {product.compatibility}
-                                        </p>
+                                        <p className="text-muted-foreground text-sm font-medium">{product.compatibility}</p>
                                     </div>
 
                                     {/* Technical Specs Grid */}
                                     <div className="grid grid-cols-2 gap-3">
                                         {product.specs.map((spec, idx) => (
-                                            <div
-                                                key={idx}
-                                                className="p-3.5 rounded-xl bg-card border border-border space-y-0.5"
-                                            >
-                                                <div className="text-xs text-muted-foreground">{spec.label}</div>
-                                                <div className="text-sm font-bold text-foreground">{spec.value}</div>
+                                            <div key={idx} className="bg-card border-border space-y-0.5 rounded-xl border p-3.5">
+                                                <div className="text-muted-foreground text-xs">{spec.label}</div>
+                                                <div className="text-foreground text-sm font-bold">{spec.value}</div>
                                             </div>
                                         ))}
                                     </div>
 
                                     {/* Action Buttons */}
-                                    <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                                    <div className="flex flex-col gap-3 pt-1 sm:flex-row">
                                         <Button
                                             size="lg"
                                             asChild
-                                            className="flex-1 rounded-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-sm cursor-pointer"
+                                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-12 flex-1 cursor-pointer rounded-full text-sm font-semibold shadow-sm"
                                         >
                                             <a href="tel:+8801723955460" className="flex items-center justify-center gap-2">
-                                                <Phone className="w-4 h-4" />
+                                                <Phone className="h-4 w-4" />
                                                 <span>Order / Confirm Stock: 01723-955460</span>
                                             </a>
                                         </Button>
@@ -190,30 +165,30 @@ export default function ProductShow({ slug }: ProductShowProps) {
                                             size="lg"
                                             variant="outline"
                                             onClick={() => router.visit('/#booking')}
-                                            className="rounded-full px-6 h-12 bg-background hover:bg-muted text-foreground border-border font-semibold text-sm cursor-pointer flex items-center justify-center gap-2"
+                                            className="bg-background hover:bg-muted text-foreground border-border flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold"
                                         >
-                                            <Wrench className="w-4 h-4 text-primary" />
+                                            <Wrench className="text-primary h-4 w-4" />
                                             <span>Book Fitment</span>
                                         </Button>
                                     </div>
 
                                     {/* Highlights Card */}
                                     <Card className="border-border bg-card shadow-xs">
-                                        <CardHeader className="pb-3 border-b border-border">
-                                            <CardTitle className="text-sm font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-                                                <Tag className="w-4 h-4 text-primary" />
+                                        <CardHeader className="border-border border-b pb-3">
+                                            <CardTitle className="text-foreground flex items-center gap-2 text-sm font-bold tracking-wider uppercase">
+                                                <Tag className="text-primary h-4 w-4" />
                                                 <span>Why Buy From Bismillah Automobile</span>
                                             </CardTitle>
                                         </CardHeader>
-                                        <CardContent className="pt-4 space-y-2.5">
+                                        <CardContent className="space-y-2.5 pt-4">
                                             {product.highlights.map((item, idx) => (
-                                                <div key={idx} className="flex items-start gap-2.5 text-sm text-foreground">
-                                                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                                                <div key={idx} className="text-foreground flex items-start gap-2.5 text-sm">
+                                                    <CheckCircle2 className="text-primary mt-0.5 h-4 w-4 shrink-0" />
                                                     <span>{item}</span>
                                                 </div>
                                             ))}
-                                            <div className="pt-2 flex items-center gap-1.5 text-xs text-muted-foreground border-t border-border">
-                                                <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+                                            <div className="text-muted-foreground border-border flex items-center gap-1.5 border-t pt-2 text-xs">
+                                                <MapPin className="text-primary h-3.5 w-3.5 shrink-0" />
                                                 <span>Available at Porabari Bazar, Gazipur Parts Counter & On-Site Installation Bay</span>
                                             </div>
                                         </CardContent>
@@ -224,14 +199,12 @@ export default function ProductShow({ slug }: ProductShowProps) {
                     </section>
 
                     {/* More Parts Carousel */}
-                    <section className="py-14 sm:py-16 bg-muted/20 border-b border-border">
-                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+                    <section className="bg-muted/20 border-border border-b py-14 sm:py-16">
+                        <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
                             <div className="flex items-center justify-between gap-4">
                                 <div>
-                                    <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                                        More Genuine Car Parts
-                                    </h2>
-                                    <p className="text-sm text-muted-foreground mt-1">
+                                    <h2 className="text-foreground text-2xl font-extrabold tracking-tight sm:text-3xl">More Genuine Car Parts</h2>
+                                    <p className="text-muted-foreground mt-1 text-sm">
                                         Explore other OEM-grade components stocked at our Gazipur parts desk.
                                     </p>
                                 </div>
@@ -241,61 +214,56 @@ export default function ProductShow({ slug }: ProductShowProps) {
                                 <Carousel opts={{ align: 'start', loop: true }} className="w-full">
                                     <CarouselContent className="-ml-4">
                                         {relatedProducts.map((item) => (
-                                            <CarouselItem
-                                                key={item.slug}
-                                                className="pl-4 basis-full sm:basis-1/2 lg:basis-1/3 xl:basis-1/4"
-                                            >
-                                                <Card className="h-full border-border bg-card shadow-xs hover:shadow-md hover:border-primary/40 transition-all flex flex-col justify-between overflow-hidden group">
+                                            <CarouselItem key={item.slug} className="basis-full pl-4 sm:basis-1/2 lg:basis-1/3 xl:basis-1/4">
+                                                <Card className="border-border bg-card hover:border-primary/40 group flex h-full flex-col justify-between overflow-hidden shadow-xs transition-all hover:shadow-md">
                                                     <div>
                                                         <Link href={`/products/${item.slug}`} className="block">
-                                                            <div className="aspect-[4/3] overflow-hidden bg-muted">
+                                                            <div className="bg-muted aspect-[4/3] overflow-hidden">
                                                                 <img
                                                                     src={item.image}
                                                                     alt={item.name}
-                                                                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                                                                    className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                                                                 />
                                                             </div>
                                                         </Link>
-                                                        <CardHeader className="p-4 pb-2 space-y-1">
-                                                            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                                                        <CardHeader className="space-y-1 p-4 pb-2">
+                                                            <div className="text-muted-foreground flex items-center justify-between text-[11px]">
                                                                 <span>{item.brand}</span>
-                                                                <span className="inline-flex items-center gap-1 text-primary font-semibold">
-                                                                    <PackageCheck className="w-3 h-3" />
+                                                                <span className="text-primary inline-flex items-center gap-1 font-semibold">
+                                                                    <PackageCheck className="h-3 w-3" />
                                                                     {item.stockStatus}
                                                                 </span>
                                                             </div>
                                                             <Link href={`/products/${item.slug}`}>
-                                                                <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                                                                <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-sm font-bold transition-colors">
                                                                     {item.name}
                                                                 </h3>
                                                             </Link>
                                                         </CardHeader>
                                                     </div>
-                                                    <CardFooter className="p-4 pt-3 border-t border-border flex items-center justify-between">
-                                                        <span className="text-sm font-extrabold font-mono text-foreground">
-                                                            {item.price}
-                                                        </span>
+                                                    <CardFooter className="border-border flex items-center justify-between border-t p-4 pt-3">
+                                                        <span className="text-foreground font-mono text-sm font-extrabold">{item.price}</span>
                                                         <Link
                                                             href={`/products/${item.slug}`}
-                                                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                                                            className="text-primary inline-flex items-center gap-1 text-xs font-semibold hover:underline"
                                                         >
                                                             <span>Details</span>
-                                                            <ArrowRight className="w-3.5 h-3.5" />
+                                                            <ArrowRight className="h-3.5 w-3.5" />
                                                         </Link>
                                                     </CardFooter>
                                                 </Card>
                                             </CarouselItem>
                                         ))}
                                     </CarouselContent>
-                                    <CarouselPrevious className="hidden sm:flex -left-4 bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground shadow-sm cursor-pointer" />
-                                    <CarouselNext className="hidden sm:flex -right-4 bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground shadow-sm cursor-pointer" />
+                                    <CarouselPrevious className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -left-4 hidden cursor-pointer shadow-sm sm:flex" />
+                                    <CarouselNext className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -right-4 hidden cursor-pointer shadow-sm sm:flex" />
                                 </Carousel>
                             </div>
                         </div>
                     </section>
                 </main>
 
-                <Footer onSelectBookingMode={handleSelectBookingMode} />
+                <Footer />
             </div>
         </>
     );

@@ -5,9 +5,9 @@ interface BrandLogoProps {
 
 export function BrandLogo({ className = '', light = false }: BrandLogoProps) {
     return (
-        <div className={`flex items-center gap-2.5 cursor-pointer select-none ${className}`}>
-            <div className="relative w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full bg-foreground flex items-center justify-center p-1 shadow-md ring-2 ring-primary">
-                <svg viewBox="0 0 100 100" className="w-full h-full">
+        <div className={`flex cursor-pointer items-center gap-2.5 select-none ${className}`}>
+            <div className="bg-foreground ring-primary relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-1 shadow-md ring-2 sm:h-11 sm:w-11">
+                <svg viewBox="0 0 100 100" className="h-full w-full">
                     {/* Outer Red Gear Cog Teeth */}
                     <g fill="currentColor" className="text-primary">
                         <rect x="46" y="2" width="8" height="10" rx="1.5" />
@@ -21,7 +21,7 @@ export function BrandLogo({ className = '', light = false }: BrandLogoProps) {
                     </g>
                     {/* Inner Dark Disc */}
                     <circle cx="50" cy="50" r="35" fill="currentColor" className="text-foreground" stroke="currentColor" strokeWidth="2.5" />
-                    
+
                     {/* Crossed Tools */}
                     <path
                         d="M38 28L44 34M62 28L56 34"
@@ -47,10 +47,12 @@ export function BrandLogo({ className = '', light = false }: BrandLogoProps) {
             </div>
 
             <div className="flex items-center gap-1.5 font-sans">
-                <span className={`text-xl sm:text-2xl font-black tracking-tight leading-none ${light ? 'text-primary-foreground' : 'text-foreground'}`}>
+                <span
+                    className={`text-xl leading-none font-black tracking-tight sm:text-2xl ${light ? 'text-primary-foreground' : 'text-foreground'}`}
+                >
                     BISMILLAH
                 </span>
-                <span className="text-xs sm:text-sm font-black uppercase px-2 py-0.5 rounded-lg bg-primary text-primary-foreground tracking-wider shadow-xs">
+                <span className="bg-primary text-primary-foreground rounded-lg px-2 py-0.5 text-xs font-black tracking-wider uppercase shadow-xs sm:text-sm">
                     AUTO
                 </span>
             </div>

@@ -1,17 +1,17 @@
-import { useState } from 'react';
-import { Head } from '@inertiajs/react';
-import { Phone, Car, Wrench } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Header } from '@/components/landing/header';
-import { Hero } from '@/components/landing/hero';
-import { ProductsCarousel } from '@/components/landing/products-carousel';
+import { BookingHub } from '@/components/landing/booking-hub';
 import { DualDivision } from '@/components/landing/dual-division';
 import { FleetRental } from '@/components/landing/fleet-rental';
-import { SpareParts } from '@/components/landing/spare-parts';
-import { ProcessJourney } from '@/components/landing/process-journey';
-import { BookingHub } from '@/components/landing/booking-hub';
-import { ReviewsFaqLocation } from '@/components/landing/reviews-faq-location';
 import { Footer } from '@/components/landing/footer';
+import { Header } from '@/components/landing/header';
+import { Hero } from '@/components/landing/hero';
+import { ProcessJourney } from '@/components/landing/process-journey';
+import { ProductsCarousel } from '@/components/landing/products-carousel';
+import { ReviewsFaqLocation } from '@/components/landing/reviews-faq-location';
+import { SpareParts } from '@/components/landing/spare-parts';
+import { Button } from '@/components/ui/button';
+import { Head } from '@inertiajs/react';
+import { Car, Wrench } from 'lucide-react';
+import { useState } from 'react';
 
 export default function Welcome() {
     const [bookingMode, setBookingMode] = useState<'workshop' | 'rental'>('workshop');
@@ -32,7 +32,7 @@ export default function Welcome() {
                 />
             </Head>
 
-            <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
+            <div className="bg-background text-foreground selection:bg-primary selection:text-primary-foreground min-h-screen font-sans">
                 <Header onSelectBookingMode={handleSelectBookingMode} />
 
                 <main>
@@ -42,37 +42,28 @@ export default function Welcome() {
                     <FleetRental onSelectBookingMode={handleSelectBookingMode} />
                     <SpareParts onSelectBookingMode={handleSelectBookingMode} />
                     <ProcessJourney />
-                    <BookingHub
-                        currentMode={bookingMode}
-                        presetSelection={bookingPreset}
-                        onModeChange={setBookingMode}
-                    />
+                    <BookingHub currentMode={bookingMode} presetSelection={bookingPreset} onModeChange={setBookingMode} />
                     <ReviewsFaqLocation />
                 </main>
 
-                <Footer onSelectBookingMode={handleSelectBookingMode} />
+                <Footer />
 
-                <div className="fixed bottom-4 left-4 right-4 z-40 sm:hidden">
-                    <div className="p-2 rounded-full bg-background/95 backdrop-blur-md border border-border shadow-xl flex items-center justify-between gap-2">
+                <div className="fixed right-4 bottom-4 left-4 z-40 sm:hidden">
+                    <div className="bg-background/95 border-border flex items-center justify-between gap-2 rounded-full border p-2 shadow-xl backdrop-blur-md">
                         <Button
                             asChild
                             size="sm"
-                            className="flex-1 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-10 text-xs shadow-xs"
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-10 flex-1 rounded-full text-xs font-bold shadow-xs"
                         >
                             <a href="tel:+8801723955460" className="flex items-center justify-center gap-1.5">
-                                <Wrench className="w-3.5 h-3.5" />
+                                <Wrench className="h-3.5 w-3.5" />
                                 <span>Workshop Call</span>
                             </a>
                         </Button>
 
-                        <Button
-                            asChild
-                            size="sm"
-                            variant="secondary"
-                            className="flex-1 rounded-full font-bold h-10 text-xs shadow-xs"
-                        >
+                        <Button asChild size="sm" variant="secondary" className="h-10 flex-1 rounded-full text-xs font-bold shadow-xs">
                             <a href="tel:+8801946949100" className="flex items-center justify-center gap-1.5">
-                                <Car className="w-3.5 h-3.5" />
+                                <Car className="h-3.5 w-3.5" />
                                 <span>Rent A Car</span>
                             </a>
                         </Button>

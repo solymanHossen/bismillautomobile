@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
-import { router } from '@inertiajs/react';
-import { Phone, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { router } from '@inertiajs/react';
+import { Menu, Phone } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { BrandLogo } from './brand-logo';
 
 interface HeaderProps {
@@ -34,51 +34,39 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
 
     return (
         <header
-            className={`sticky top-0 left-0 right-0 z-50 w-full transition-all duration-300 font-sans ${
+            className={`sticky top-0 right-0 left-0 z-50 w-full font-sans transition-all duration-300 ${
                 scrolled
-                    ? 'bg-background/95 backdrop-blur-md border-b border-border shadow-xs py-3'
-                    : 'bg-background border-b border-border/80 py-3.5'
+                    ? 'bg-background/95 border-border border-b py-3 shadow-xs backdrop-blur-md'
+                    : 'bg-background border-border/80 border-b py-3.5'
             }`}
         >
-            <div className="max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between">
+            <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-8">
                 <div onClick={() => scrollTo('hero')} className="cursor-pointer">
                     <BrandLogo />
                 </div>
 
-                <nav className="hidden md:flex items-center gap-8 text-[15px] font-medium tracking-normal text-foreground/90">
-                    <button
-                        onClick={() => scrollTo('workshop')}
-                        className="hover:text-primary transition-colors cursor-pointer py-1"
-                    >
+                <nav className="text-foreground/90 hidden items-center gap-8 text-[15px] font-medium tracking-normal md:flex">
+                    <button onClick={() => scrollTo('workshop')} className="hover:text-primary cursor-pointer py-1 transition-colors">
                         Services
                     </button>
-                    <button
-                        onClick={() => scrollTo('fleet')}
-                        className="hover:text-primary transition-colors cursor-pointer py-1"
-                    >
+                    <button onClick={() => scrollTo('fleet')} className="hover:text-primary cursor-pointer py-1 transition-colors">
                         Rental Fleet
                     </button>
-                    <button
-                        onClick={() => scrollTo('about')}
-                        className="hover:text-primary transition-colors cursor-pointer py-1"
-                    >
+                    <button onClick={() => scrollTo('about')} className="hover:text-primary cursor-pointer py-1 transition-colors">
                         About Us
                     </button>
-                    <button
-                        onClick={() => scrollTo('contact')}
-                        className="hover:text-primary transition-colors cursor-pointer py-1"
-                    >
+                    <button onClick={() => scrollTo('contact')} className="hover:text-primary cursor-pointer py-1 transition-colors">
                         Contact
                     </button>
                 </nav>
 
-                <div className="hidden sm:flex items-center gap-4">
-                    <div className="h-5 w-px bg-border" />
+                <div className="hidden items-center gap-4 sm:flex">
+                    <div className="bg-border h-5 w-px" />
                     <a
                         href="tel:+8801723955460"
-                        className="text-sm font-semibold flex items-center gap-2 text-foreground hover:text-primary transition-colors px-1"
+                        className="text-foreground hover:text-primary flex items-center gap-2 px-1 text-sm font-semibold transition-colors"
                     >
-                        <Phone className="w-4 h-4 text-primary" />
+                        <Phone className="text-primary h-4 w-4" />
                         <span className="font-mono tracking-tight">01723-955460</span>
                     </a>
 
@@ -88,7 +76,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                             onSelectBookingMode('workshop');
                             scrollTo('booking');
                         }}
-                        className="rounded-full px-6 h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm tracking-normal shadow-xs cursor-pointer transition-all hover:scale-105"
+                        className="bg-primary hover:bg-primary/90 text-primary-foreground h-10 cursor-pointer rounded-full px-6 text-sm font-semibold tracking-normal shadow-xs transition-all hover:scale-105"
                     >
                         Get in Touch
                     </Button>
@@ -97,56 +85,40 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                 <div className="md:hidden">
                     <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                         <SheetTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="rounded-full text-foreground hover:bg-muted"
-                            >
-                                <Menu className="w-6 h-6" />
+                            <Button variant="ghost" size="icon" className="text-foreground hover:bg-muted rounded-full">
+                                <Menu className="h-6 w-6" />
                             </Button>
                         </SheetTrigger>
-                        <SheetContent side="right" className="w-[300px] p-6 bg-background text-foreground flex flex-col justify-between">
+                        <SheetContent side="right" className="bg-background text-foreground flex w-[300px] flex-col justify-between p-6">
                             <div className="space-y-6">
-                                <SheetHeader className="text-left pb-4 border-b border-border">
+                                <SheetHeader className="border-border border-b pb-4 text-left">
                                     <SheetTitle>
                                         <BrandLogo />
                                     </SheetTitle>
                                 </SheetHeader>
 
-                                <div className="flex flex-col space-y-2 text-[15px] font-medium text-foreground">
-                                    <button
-                                        onClick={() => scrollTo('workshop')}
-                                        className="text-left hover:text-primary transition-colors py-2"
-                                    >
+                                <div className="text-foreground flex flex-col space-y-2 text-[15px] font-medium">
+                                    <button onClick={() => scrollTo('workshop')} className="hover:text-primary py-2 text-left transition-colors">
                                         Services
                                     </button>
-                                    <button
-                                        onClick={() => scrollTo('fleet')}
-                                        className="text-left hover:text-primary transition-colors py-2"
-                                    >
+                                    <button onClick={() => scrollTo('fleet')} className="hover:text-primary py-2 text-left transition-colors">
                                         Rental Fleet
                                     </button>
-                                    <button
-                                        onClick={() => scrollTo('about')}
-                                        className="text-left hover:text-primary transition-colors py-2"
-                                    >
+                                    <button onClick={() => scrollTo('about')} className="hover:text-primary py-2 text-left transition-colors">
                                         About Us
                                     </button>
-                                    <button
-                                        onClick={() => scrollTo('contact')}
-                                        className="text-left hover:text-primary transition-colors py-2"
-                                    >
+                                    <button onClick={() => scrollTo('contact')} className="hover:text-primary py-2 text-left transition-colors">
                                         Contact & Location
                                     </button>
                                 </div>
                             </div>
 
-                            <div className="pt-6 border-t border-border space-y-3">
+                            <div className="border-border space-y-3 border-t pt-6">
                                 <a
                                     href="tel:+8801723955460"
-                                    className="flex items-center justify-center gap-2 text-sm font-bold text-primary font-mono py-2"
+                                    className="text-primary flex items-center justify-center gap-2 py-2 font-mono text-sm font-bold"
                                 >
-                                    <Phone className="w-4 h-4" />
+                                    <Phone className="h-4 w-4" />
                                     <span>01723-955460</span>
                                 </a>
                                 <Button
@@ -154,7 +126,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                         onSelectBookingMode('workshop');
                                         scrollTo('booking');
                                     }}
-                                    className="w-full rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-11 text-sm shadow-xs"
+                                    className="bg-primary hover:bg-primary/90 text-primary-foreground h-11 w-full rounded-full text-sm font-bold shadow-xs"
                                 >
                                     Get in Touch
                                 </Button>

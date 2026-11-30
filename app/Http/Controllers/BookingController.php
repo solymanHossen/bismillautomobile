@@ -21,7 +21,7 @@ class BookingController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $referenceCode = 'BA-' . strtoupper(Str::random(6));
+        $referenceCode = 'BA-'.strtoupper(Str::random(6));
 
         $booking = Booking::create([
             'reference_code' => $referenceCode,
