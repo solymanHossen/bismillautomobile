@@ -77,22 +77,22 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                     <div className="max-w-xl lg:max-w-[42%] space-y-5 text-left">
                         {/* Eyebrow */}
                         <div className="flex items-center gap-2">
-                            <div className="w-1.5 h-4 sm:h-5 bg-primary rounded-full shrink-0" />
-                            <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-foreground">
+                            <div className="w-1 h-4 bg-primary rounded-full shrink-0" />
+                            <span className="text-xs font-semibold uppercase tracking-widest text-foreground">
                                 BISMILLAH AUTOMOBILE & SERVICING CENTER
                             </span>
                         </div>
 
                         {/* Grand Display Headline */}
                         <div className="space-y-1">
-                            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[4rem] xl:text-[4.75rem] font-black tracking-tight leading-[1.02] text-foreground">
+                            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] text-foreground">
                                 Expert care. <br />
                                 <span className="text-primary">Every mile.</span>
                             </h1>
                         </div>
 
                         {/* Subtitle / Description */}
-                        <p className="text-sm sm:text-base lg:text-lg text-muted-foreground font-normal max-w-md leading-relaxed">
+                        <p className="text-sm sm:text-base text-muted-foreground font-normal max-w-md leading-relaxed">
                             Professional vehicle servicing and car rental in Gazipur. Skilled technicians, computerized diagnostics and reliable care.
                         </p>
 
@@ -104,7 +104,7 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                     onSelectBookingMode('workshop');
                                     scrollTo('booking');
                                 }}
-                                className="rounded-full px-6 sm:px-7 h-11 sm:h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm shadow-sm cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
+                                className="rounded-full px-6 h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-sm cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
                             >
                                 <Wrench className="w-4 h-4" />
                                 <span>Book a service</span>
@@ -118,7 +118,7 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                     onSelectBookingMode('rental');
                                     scrollTo('fleet');
                                 }}
-                                className="rounded-full px-6 sm:px-7 h-11 sm:h-12 bg-background hover:bg-muted text-foreground border-foreground/30 font-bold text-sm shadow-xs cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
+                                className="rounded-full px-6 h-11 bg-background hover:bg-muted text-foreground border-border font-semibold text-sm shadow-xs cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
                             >
                                 <Car className="w-4 h-4" />
                                 <span>Explore rental fleet</span>
@@ -126,8 +126,8 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                         </div>
 
                         {/* Location Pin */}
-                        <div className="flex items-center gap-2 text-foreground font-bold text-sm sm:text-base pt-1">
-                            <MapPin className="w-5 h-5 text-primary fill-primary shrink-0" />
+                        <div className="flex items-center gap-2 text-foreground font-semibold text-sm pt-1">
+                            <MapPin className="w-4 h-4 text-primary fill-primary shrink-0" />
                             <span>Porabari Bazar, Gazipur</span>
                         </div>
                     </div>
@@ -161,7 +161,7 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                 <div className="flex items-center justify-center transition-transform group-hover:scale-110 duration-200">
                                     {item.icon}
                                 </div>
-                                <span className="text-sm sm:text-base font-bold text-foreground group-hover:text-primary transition-colors mt-2">
+                                <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors mt-2">
                                     {item.title}
                                 </span>
                             </div>
