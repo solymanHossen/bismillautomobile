@@ -7,7 +7,7 @@
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=outfit:300,400,500,600,700,800,900|merriweather:400,700|jetbrains-mono:400,500,600,700" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=outfit:400,500,600,700,800,900|ibm-plex-serif:400,600,700|jetbrains-mono:400,500,600,700" rel="stylesheet" />
 
         @routes
         @viteReactRefresh
