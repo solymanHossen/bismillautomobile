@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\RentBookingController;
 use App\Http\Controllers\Admin\RentCarController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\RentBookingPublicController;
 use App\Models\Booking;
 use App\Models\RentCar;
+use App\Models\RentCarRoute;
 use App\Models\User;
 use App\Models\WorkshopService;
 use Illuminate\Support\Facades\Route;
@@ -66,8 +69,16 @@ Route::get('/rent-car', function () {
             ->map
             ->toFrontendArray()
             ->values(),
+        'routes' => RentCarRoute::active()
+            ->with('rentCar')
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
     ]);
 })->name('rent-car.index');
+
+Route::post('/rent-car/bookings', [RentBookingPublicController::class, 'store'])->name('rent-car.bookings.store');
 
 Route::get('/products/{slug}', function (string $slug) {
     $allowed = [
@@ -147,6 +158,13 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::patch('rent-cars/{rentCar}/toggle', [RentCarController::class, 'toggle'])->name('rent-cars.toggle');
         Route::patch('rent-cars/{rentCar}/move', [RentCarController::class, 'move'])->name('rent-cars.move');
         Route::delete('rent-cars/{rentCar}', [RentCarController::class, 'destroy'])->name('rent-cars.destroy');
+
+        Route::get('rent-bookings', [RentBookingController::class, 'index'])->name('rent-bookings.index');
+        Route::post('rent-bookings', [RentBookingController::class, 'store'])->name('rent-bookings.store');
+        Route::put('rent-bookings/{rentCarBooking}', [RentBookingController::class, 'update'])->name('rent-bookings.update');
+        Route::delete('rent-bookings/{rentCarBooking}', [RentBookingController::class, 'destroy'])->name('rent-bookings.destroy');
+        Route::post('rent-bookings/routes', [RentBookingController::class, 'storeRoute'])->name('rent-bookings.routes.store');
+        Route::delete('rent-bookings/routes/{rentCarRoute}', [RentBookingController::class, 'destroyRoute'])->name('rent-bookings.routes.destroy');
     });
 
     Route::middleware('role:super-admin')->group(function () {

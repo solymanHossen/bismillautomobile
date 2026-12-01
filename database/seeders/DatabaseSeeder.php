@@ -51,6 +51,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             WorkshopServiceSeeder::class,
             RentCarSeeder::class,
+            RentCarRouteSeeder::class,
             RolePermissionSeeder::class,
         ]);
     }

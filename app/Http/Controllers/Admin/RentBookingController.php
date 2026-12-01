@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\RentCar;
+use App\Models\RentCarBooking;
+use App\Models\RentCarRoute;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class RentBookingController extends Controller
+{
+    public function index(): Response
+    {
+        $allBookings = RentCarBooking::query()->latest()->get();
+
+        $paidRevenue = (int) $allBookings->where('payment_status', 'paid')->sum('fare_amount');
+        $pendingCollection = (int) $allBookings
+            ->where('payment_status', '!=', 'paid')
+            ->where('trip_status', '!=', 'cancelled')
+            ->sum('fare_amount');
+
+        return Inertia::render('admin/rent-bookings', [
+            'bookings' => $allBookings->map->toFrontendArray()->values(),
+            'cars' => RentCar::query()->ordered()->get()->map->toFrontendArray()->values(),
+            'routes' => RentCarRoute::query()->with('rentCar')->latest()->get()->map->toFrontendArray()->values(),
+            'stats' => [
+                'totalTrips' => $allBookings->count(),
+                'activeTrips' => $allBookings->whereIn('trip_status', ['pending', 'confirmed', 'on_trip'])->count(),
+                'completedTrips' => $allBookings->where('trip_status', 'completed')->count(),
+                'paidRevenue' => $paidRevenue,
+                'pendingCollection' => $pendingCollection,
+            ],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'rent_car_id' => ['nullable', 'exists:rent_cars,id'],
+            'car_name' => ['nullable', 'string', 'max:150'],
+            'from_location' => ['required', 'string', 'max:150'],
+            'to_location' => ['required', 'string', 'max:150'],
+            'trip_type' => ['required', Rule::in(['one_way', 'round_trip'])],
+            'fare_amount' => ['required', 'integer', 'min:0'],
+            'customer_name' => ['required', 'string', 'max:120'],
+            'customer_phone' => ['required', 'string', 'max:30'],
+            'pickup_date' => ['nullable', 'date'],
+            'pickup_time' => ['nullable', 'string', 'max:20'],
+            'trip_status' => ['required', Rule::in(['pending', 'confirmed', 'on_trip', 'completed', 'cancelled'])],
+            'payment_status' => ['required', Rule::in(['unpaid', 'partial', 'paid'])],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $car = ! empty($validated['rent_car_id']) ? RentCar::find($validated['rent_car_id']) : null;
+        $ref = 'SKY-' . strtoupper(Str::random(6));
+
+        RentCarBooking::create([
+            'reference_code' => $ref,
+            'rent_car_id' => $car?->id,
+            'car_name' => $car?->models ?? ($validated['car_name'] ?: 'Custom Vehicle'),
+            'from_location' => $validated['from_location'],
+            'to_location' => $validated['to_location'],
+            'trip_type' => $validated['trip_type'],
+            'fare_amount' => $validated['fare_amount'],
+            'customer_name' => $validated['customer_name'],
+            'customer_phone' => $validated['customer_phone'],
+            'pickup_date' => $validated['pickup_date'] ?? null,
+            'pickup_time' => $validated['pickup_time'] ?? null,
+            'trip_status' => $validated['trip_status'],
+            'payment_status' => $validated['payment_status'],
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        return back()->with('success', "Rental trip {$ref} recorded.");
+    }
+
+    public function update(Request $request, RentCarBooking $rentCarBooking): RedirectResponse
+    {
+        $validated = $request->validate([
+            'from_location' => ['sometimes', 'required', 'string', 'max:150'],
+            'to_location' => ['sometimes', 'required', 'string', 'max:150'],
+            'trip_type' => ['sometimes', 'required', Rule::in(['one_way', 'round_trip'])],
+            'fare_amount' => ['sometimes', 'required', 'integer', 'min:0'],
+            'trip_status' => ['sometimes', 'required', Rule::in(['pending', 'confirmed', 'on_trip', 'completed', 'cancelled'])],
+            'payment_status' => ['sometimes', 'required', Rule::in(['unpaid', 'partial', 'paid'])],
+            'pickup_date' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $rentCarBooking->update($validated);
+
+        return back()->with('success', "Trip {$rentCarBooking->reference_code} updated.");
+    }
+
+    public function destroy(RentCarBooking $rentCarBooking): RedirectResponse
+    {
+        $ref = $rentCarBooking->reference_code;
+        $rentCarBooking->delete();
+
+        return back()->with('success', "Trip {$ref} deleted.");
+    }
+
+    public function storeRoute(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'rent_car_id' => ['nullable', 'exists:rent_cars,id'],
+            'from_location' => ['required', 'string', 'max:150'],
+            'to_location' => ['required', 'string', 'max:150'],
+            'one_way_fare' => ['required', 'integer', 'min:0'],
+            'round_trip_fare' => ['nullable', 'integer', 'min:0'],
+            'estimated_duration' => ['nullable', 'string', 'max:60'],
+        ]);
+
+        RentCarRoute::create([
+            'rent_car_id' => $validated['rent_car_id'] ?: null,
+            'from_location' => $validated['from_location'],
+            'to_location' => $validated['to_location'],
+            'one_way_fare' => $validated['one_way_fare'],
+            'round_trip_fare' => $validated['round_trip_fare'] ?? null,
+            'estimated_duration' => $validated['estimated_duration'] ?? null,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', "Route \"{$validated['from_location']} → {$validated['to_location']}\" added.");
+    }
+
+    public function destroyRoute(RentCarRoute $rentCarRoute): RedirectResponse
+    {
+        $rentCarRoute->delete();
+
+        return back()->with('success', 'Route fare removed.');
+    }
+}

@@ -4,9 +4,12 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\UserRole;
 use App\Models\RentCar;
+use App\Models\RentCarBooking;
+use App\Models\RentCarRoute;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Models\WorkshopService;
+use Database\Seeders\RentCarRouteSeeder;
 use Database\Seeders\RentCarSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\WorkshopServiceSeeder;
@@ -26,6 +29,7 @@ class ServiceAndRoleManagementTest extends TestCase
 
         $this->seed(WorkshopServiceSeeder::class);
         $this->seed(RentCarSeeder::class);
+        $this->seed(RentCarRouteSeeder::class);
         $this->seed(RolePermissionSeeder::class);
     }
 
@@ -278,5 +282,65 @@ class ServiceAndRoleManagementTest extends TestCase
 
         $this->actingAs($staff)->delete("/admin/rent-cars/{$createdCar->id}")->assertRedirect();
         $this->assertFalse(RentCar::where('slug', 'toyota-corolla-cross')->exists());
+    }
+
+    public function test_rent_car_bookings_and_route_fare_management(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $car = RentCar::firstOrFail();
+
+        // Public booking from /rent-car
+        $this->post('/rent-car/bookings', [
+            'rent_car_id' => $car->id,
+            'car_name' => $car->models,
+            'from_location' => 'Porabari Bazar, Gazipur',
+            'to_location' => 'Dhaka Airport (HSIA)',
+            'trip_type' => 'one_way',
+            'fare_amount' => 2500,
+            'customer_name' => 'Md. Rafiq',
+            'customer_phone' => '+880 1712-345678',
+            'pickup_date' => '2026-12-10',
+        ])->assertRedirect();
+
+        $booking = RentCarBooking::where('customer_phone', '+880 1712-345678')->firstOrFail();
+        $this->assertStringStartsWith('SKY-', $booking->reference_code);
+        $this->assertSame(2500, $booking->fare_amount);
+        $this->assertSame('pending', $booking->trip_status);
+
+        // Admin views ledger & updates status + payment
+        $this->actingAs($admin)
+            ->get('/admin/rent-bookings')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/rent-bookings', false)
+                ->has('bookings', 1)
+                ->has('routes', 6)
+            );
+
+        $this->actingAs($admin)
+            ->put("/admin/rent-bookings/{$booking->id}", [
+                'trip_status' => 'completed',
+                'payment_status' => 'paid',
+                'fare_amount' => 2700,
+            ])
+            ->assertRedirect();
+
+        $fresh = $booking->fresh();
+        $this->assertSame('completed', $fresh->trip_status);
+        $this->assertSame('paid', $fresh->payment_status);
+        $this->assertSame(2700, $fresh->fare_amount);
+
+        // Admin adds new From -> To route fare
+        $this->actingAs($admin)
+            ->post('/admin/rent-bookings/routes', [
+                'rent_car_id' => $car->id,
+                'from_location' => 'Gazipur',
+                'to_location' => 'Chattogram',
+                'one_way_fare' => 14000,
+                'round_trip_fare' => 22000,
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue(RentCarRoute::where('to_location', 'Chattogram')->exists());
     }
 }

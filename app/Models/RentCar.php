@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RentCar extends Model
 {
@@ -28,6 +29,16 @@ class RentCar extends Model
             'sort_order' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function routes(): HasMany
+    {
+        return $this->hasMany(RentCarRoute::class);
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(RentCarBooking::class);
     }
 
     public function scopeActive(Builder $query): Builder

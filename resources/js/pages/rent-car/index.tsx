@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Head, Link, router } from '@inertiajs/react';
 import {
@@ -102,18 +103,92 @@ const RENTAL_VEHICLES: RentalVehicle[] = [
     },
 ];
 
+export interface RentCarRouteItem {
+    id: number;
+    rentCarId: number | null;
+    carName: string;
+    fromLocation: string;
+    toLocation: string;
+    oneWayFare: number;
+    roundTripFare: number | null;
+    estimatedDuration: string;
+    isActive: boolean;
+}
+
 type VehicleCategoryFilter = 'all' | RentalVehicle['category'];
 
-export default function RentCarIndex({ cars = RENTAL_VEHICLES }: { cars?: RentalVehicle[] }) {
+export default function RentCarIndex({
+    cars = RENTAL_VEHICLES,
+    routes = [],
+}: {
+    cars?: RentalVehicle[];
+    routes?: RentCarRouteItem[];
+}) {
     const [searchQuery, setSearchQuery] = useState('');
     const [category, setCategory] = useState<VehicleCategoryFilter>('all');
 
     const [bookingTarget, setBookingTarget] = useState<RentalVehicle | null>(null);
+    const [selectedRouteId, setSelectedRouteId] = useState<string>('custom');
+    const [fromLocation, setFromLocation] = useState('Porabari Bazar, Gazipur');
+    const [toLocation, setToLocation] = useState('');
+    const [tripType, setTripType] = useState<'one_way' | 'round_trip'>('one_way');
+    const [fareAmount, setFareAmount] = useState<number>(0);
     const [fullName, setFullName] = useState('');
     const [phone, setPhone] = useState('');
-    const [pickupLocation, setPickupLocation] = useState('Porabari Bazar, Gazipur');
     const [preferredDate, setPreferredDate] = useState('');
     const [submitting, setSubmitting] = useState(false);
+
+    const targetRoutes = useMemo(() => {
+        if (!bookingTarget) return [];
+        return routes.filter((r) => r.rentCarId === null || Number(r.rentCarId) === Number(bookingTarget.id));
+    }, [bookingTarget, routes]);
+
+    const openBookingDialog = (car: RentalVehicle) => {
+        setBookingTarget(car);
+        const carRoutes = routes.filter((r) => r.rentCarId === null || Number(r.rentCarId) === Number(car.id));
+        if (carRoutes.length > 0) {
+            const first = carRoutes[0];
+            setSelectedRouteId(String(first.id));
+            setFromLocation(first.fromLocation);
+            setToLocation(first.toLocation);
+            setTripType('one_way');
+            setFareAmount(first.oneWayFare);
+        } else {
+            setSelectedRouteId('custom');
+            setFromLocation('Porabari Bazar, Gazipur');
+            setToLocation('');
+            setTripType('one_way');
+            setFareAmount(0);
+        }
+    };
+
+    const handleRouteSelect = (routeId: string) => {
+        setSelectedRouteId(routeId);
+        if (routeId === 'custom') {
+            setFareAmount(0);
+            return;
+        }
+        const found = targetRoutes.find((r) => String(r.id) === routeId);
+        if (found) {
+            setFromLocation(found.fromLocation);
+            setToLocation(found.toLocation);
+            setFareAmount(
+                tripType === 'round_trip' ? (found.roundTripFare ?? found.oneWayFare * 2) : found.oneWayFare,
+            );
+        }
+    };
+
+    const handleTripTypeChange = (nextType: 'one_way' | 'round_trip') => {
+        setTripType(nextType);
+        if (selectedRouteId !== 'custom') {
+            const found = targetRoutes.find((r) => String(r.id) === selectedRouteId);
+            if (found) {
+                setFareAmount(
+                    nextType === 'round_trip' ? (found.roundTripFare ?? found.oneWayFare * 2) : found.oneWayFare,
+                );
+            }
+        }
+    };
 
     const handleSelectBookingMode = () => {
         router.visit('/#booking');
@@ -146,19 +221,21 @@ export default function RentCarIndex({ cars = RENTAL_VEHICLES }: { cars?: Rental
 
         setSubmitting(true);
         router.post(
-            '/bookings',
+            '/rent-car/bookings',
             {
-                division: 'rental',
-                service_or_vehicle: `${bookingTarget.category} — ${bookingTarget.models}`,
-                full_name: fullName,
-                phone,
-                vehicle_model_or_pickup: pickupLocation,
-                preferred_date: preferredDate || null,
+                rent_car_id: typeof bookingTarget.id === 'number' ? bookingTarget.id : null,
+                car_name: bookingTarget.models,
+                from_location: fromLocation,
+                to_location: toLocation,
+                trip_type: tripType,
+                fare_amount: fareAmount,
+                customer_name: fullName,
+                customer_phone: phone,
+                pickup_date: preferredDate || null,
             },
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    toast.success(`Booking request submitted for ${bookingTarget.models}.`);
                     setBookingTarget(null);
                     setFullName('');
                     setPhone('');
@@ -327,7 +404,7 @@ export default function RentCarIndex({ cars = RENTAL_VEHICLES }: { cars?: Rental
 
                                         <CardFooter className="flex items-center gap-2.5 pt-2 pb-6">
                                             <Button
-                                                onClick={() => setBookingTarget(car)}
+                                                onClick={() => openBookingDialog(car)}
                                                 className="h-10 flex-1 rounded-full font-semibold"
                                             >
                                                 <span>Book Now</span>
@@ -359,35 +436,95 @@ export default function RentCarIndex({ cars = RENTAL_VEHICLES }: { cars?: Rental
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitBooking} className="space-y-4">
-                        <div className="space-y-1.5">
-                            <label className="text-sm font-semibold">Full Name</label>
-                            <Input
-                                required
-                                value={fullName}
-                                onChange={(e) => setFullName(e.target.value)}
-                                placeholder="e.g. Md. Karim"
-                            />
+                        {targetRoutes.length > 0 && (
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-semibold">Select Route Package</label>
+                                <Select value={selectedRouteId} onValueChange={handleRouteSelect}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Choose route or custom" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {targetRoutes.map((r) => (
+                                            <SelectItem key={r.id} value={String(r.id)}>
+                                                {r.fromLocation} → {r.toLocation} (৳{r.oneWayFare.toLocaleString()})
+                                            </SelectItem>
+                                        ))}
+                                        <SelectItem value="custom">Custom Route (Enter From &amp; To)</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-2">
+                            <Button
+                                type="button"
+                                variant={tripType === 'one_way' ? 'default' : 'outline'}
+                                onClick={() => handleTripTypeChange('one_way')}
+                                className="h-9 rounded-full text-xs font-semibold"
+                            >
+                                One Way
+                            </Button>
+                            <Button
+                                type="button"
+                                variant={tripType === 'round_trip' ? 'default' : 'outline'}
+                                onClick={() => handleTripTypeChange('round_trip')}
+                                className="h-9 rounded-full text-xs font-semibold"
+                            >
+                                Round Trip
+                            </Button>
                         </div>
-                        <div className="space-y-1.5">
-                            <label className="text-sm font-semibold">Phone Number</label>
-                            <Input
-                                required
-                                value={phone}
-                                onChange={(e) => setPhone(e.target.value)}
-                                placeholder="+880 17..."
-                            />
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-semibold">From</label>
+                                <Input
+                                    required
+                                    value={fromLocation}
+                                    onChange={(e) => setFromLocation(e.target.value)}
+                                    placeholder="Porabari Bazar, Gazipur"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-semibold">To</label>
+                                <Input
+                                    required
+                                    value={toLocation}
+                                    onChange={(e) => setToLocation(e.target.value)}
+                                    placeholder="Dhaka Airport / Destination"
+                                />
+                            </div>
                         </div>
-                        <div className="space-y-1.5">
-                            <label className="text-sm font-semibold">Pickup Location</label>
-                            <Input
-                                required
-                                value={pickupLocation}
-                                onChange={(e) => setPickupLocation(e.target.value)}
-                                placeholder="Porabari Bazar, Gazipur"
-                            />
+
+                        <div className="flex items-center justify-between rounded-xl bg-muted/50 px-3.5 py-2.5 text-sm">
+                            <span className="font-medium text-muted-foreground">Estimated Fare</span>
+                            <span className="font-mono text-base font-extrabold text-primary">
+                                {fareAmount > 0 ? `৳ ${fareAmount.toLocaleString()}` : 'Quote on Call'}
+                            </span>
                         </div>
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-semibold">Full Name</label>
+                                <Input
+                                    required
+                                    value={fullName}
+                                    onChange={(e) => setFullName(e.target.value)}
+                                    placeholder="e.g. Md. Karim"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-semibold">Phone Number</label>
+                                <Input
+                                    required
+                                    value={phone}
+                                    onChange={(e) => setPhone(e.target.value)}
+                                    placeholder="+880 17..."
+                                />
+                            </div>
+                        </div>
+
                         <div className="space-y-1.5">
-                            <label className="text-sm font-semibold">Preferred Date (Optional)</label>
+                            <label className="text-sm font-semibold">Pickup Date (Optional)</label>
                             <Input
                                 type="date"
                                 value={preferredDate}
