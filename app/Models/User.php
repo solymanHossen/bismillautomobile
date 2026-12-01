@@ -84,4 +84,11 @@ class User extends Authenticatable
     {
         return $this->hasRole(UserRole::Customer);
     }
+
+    public function homeRoute(): string
+    {
+        return $this->isCustomer()
+            ? route('home', absolute: false)
+            : route('dashboard', absolute: false);
+    }
 }

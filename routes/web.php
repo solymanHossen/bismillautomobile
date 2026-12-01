@@ -128,6 +128,10 @@ Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.st
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', function () {
         $user = request()->user();
+        if ($user && $user->isCustomer()) {
+            return redirect()->route('home');
+        }
+
         $isStaffOrAdmin = $user && ($user->isSuperAdmin() || $user->isStaff());
 
         $bookingsQuery = $isStaffOrAdmin
