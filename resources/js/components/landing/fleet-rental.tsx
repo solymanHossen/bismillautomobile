@@ -97,12 +97,12 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                     </Button>
                 </div>
 
-                {/* 3-Column Premium Fleet Cards */}
-                <div className="grid grid-cols-1 gap-6 text-left md:grid-cols-3">
+                {/* 3-Column Borderless Shadow-Driven Premium Fleet Cards */}
+                <div className="grid grid-cols-1 gap-7 text-left md:grid-cols-3">
                     {fleet.map((item) => (
                         <Card
                             key={item.id}
-                            className="border-border/50 bg-card/95 hover:border-primary/35 group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl shadow-[0_4px_20px_-6px_rgba(0,0,0,0.07)] ring-1 ring-black/[0.03] backdrop-blur-xl transition-all duration-500 hover:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.13)] dark:ring-white/[0.06]"
+                            className="bg-card/95 group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border-0 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.08),0_2px_10px_-3px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-all duration-500 hover:shadow-[0_26px_56px_-14px_rgba(0,0,0,0.14),0_8px_20px_-6px_rgba(0,0,0,0.06)]"
                         >
                             <div>
                                 {/* Studio Image Showcase */}
@@ -115,10 +115,10 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10 opacity-65 transition-opacity duration-500 group-hover:opacity-80" />
 
                                     <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between gap-2">
-                                        <Badge className="bg-background/90 text-foreground border-border/50 hover:bg-background/95 border px-3 py-1 text-[11px] font-semibold tracking-wide shadow-2xs backdrop-blur-md">
+                                        <Badge className="bg-background/90 text-foreground hover:bg-background/95 border-0 px-3 py-1 text-[11px] font-semibold tracking-wide shadow-md backdrop-blur-md">
                                             {item.category}
                                         </Badge>
-                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/95 px-3 py-1 text-[11px] font-semibold text-emerald-700 shadow-2xs backdrop-blur-md dark:bg-emerald-950/80 dark:text-emerald-400">
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50/95 px-3 py-1 text-[11px] font-semibold text-emerald-700 shadow-md backdrop-blur-md dark:bg-emerald-950/85 dark:text-emerald-400">
                                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                             Ready Dispatch
                                         </span>
@@ -139,17 +139,17 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                                         {item.desc}
                                     </p>
 
-                                    {/* Architectural 3-Column Spec Bar */}
-                                    <div className="border-border/60 bg-muted/35 grid grid-cols-3 divide-x divide-border/60 rounded-2xl border py-2.5 text-center">
-                                        <div className="flex flex-col items-center justify-center gap-1 px-2">
+                                    {/* Borderless Soft-Shadow Spec Tiles */}
+                                    <div className="grid grid-cols-3 gap-2.5 text-center">
+                                        <div className="bg-muted/45 flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]">
                                             <Users className="text-primary h-4 w-4" />
                                             <span className="text-foreground text-xs font-semibold">{item.seats}</span>
                                         </div>
-                                        <div className="flex flex-col items-center justify-center gap-1 px-2">
+                                        <div className="bg-muted/45 flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]">
                                             <Luggage className="text-primary h-4 w-4" />
                                             <span className="text-foreground text-xs font-semibold">{item.luggage}</span>
                                         </div>
-                                        <div className="flex flex-col items-center justify-center gap-1 px-2">
+                                        <div className="bg-muted/45 flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]">
                                             <Snowflake className="text-primary h-4 w-4" />
                                             <span className="text-foreground text-xs font-semibold">{item.ac}</span>
                                         </div>
@@ -157,7 +157,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                                 </CardContent>
                             </div>
 
-                            <CardFooter className="border-border/40 bg-muted/[0.18] flex items-center justify-between gap-3 border-t px-5 py-4 sm:px-6">
+                            <CardFooter className="bg-muted/[0.22] flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
                                 <a
                                     href="tel:+8801946949100"
                                     className="group/phone flex flex-col text-left transition-colors"
@@ -175,7 +175,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                                     type="button"
                                     size="sm"
                                     onClick={() => handleSelect(item.category)}
-                                    className="bg-background text-foreground ring-border/70 hover:bg-primary hover:text-primary-foreground hover:ring-primary h-9.5 cursor-pointer rounded-full px-4.5 text-[13px] font-semibold shadow-2xs ring-1 transition-all duration-200"
+                                    className="bg-background text-foreground hover:bg-primary hover:text-primary-foreground h-9.5 cursor-pointer rounded-full border-0 px-4.5 text-[13px] font-semibold shadow-[0_4px_14px_-4px_rgba(0,0,0,0.12)] transition-all duration-300 hover:shadow-[0_10px_24px_-6px_color-mix(in_oklch,var(--primary)_40%,transparent)]"
                                 >
                                     <span>Book {item.category}</span>
                                     <ArrowRight className="ml-1.5 h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
