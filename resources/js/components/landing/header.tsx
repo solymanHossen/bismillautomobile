@@ -192,7 +192,14 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                     </DropdownMenuItem>
 
                                     <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-2.5">
-                                        <Link href={route('profile.edit')} className="flex w-full items-center gap-3">
+                                        <Link
+                                            href={
+                                                isStaffOrAdmin
+                                                    ? route('profile.edit')
+                                                    : route('customer.account', { tab: 'profile' })
+                                            }
+                                            className="flex w-full items-center gap-3"
+                                        >
                                             <div className="bg-muted text-foreground/80 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
                                                 <Settings className="h-4 w-4" />
                                             </div>
@@ -378,7 +385,14 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                                 asChild
                                                 className="border-border hover:bg-muted h-10 rounded-full text-xs font-semibold"
                                             >
-                                                <Link href={route('profile.edit')} onClick={() => setMobileOpen(false)}>
+                                                <Link
+                                                    href={
+                                                        isStaffOrAdmin
+                                                            ? route('profile.edit')
+                                                            : route('customer.account', { tab: 'profile' })
+                                                    }
+                                                    onClick={() => setMobileOpen(false)}
+                                                >
                                                     <Settings className="mr-1.5 h-3.5 w-3.5" />
                                                     Profile
                                                 </Link>

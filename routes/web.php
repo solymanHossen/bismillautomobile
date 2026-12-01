@@ -221,6 +221,9 @@ Route::middleware(['auth'])->group(function () {
             'bookings' => $bookings,
             'productOrders' => $productOrders,
             'rentBookings' => $rentBookings,
+            'mustVerifyEmail' => $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail,
+            'status' => session('status'),
+            'initialTab' => (string) request()->query('tab', 'all'),
         ]);
     })->name('customer.account');
 });

@@ -16,6 +16,10 @@ Route::middleware('auth')->group(function () {
     Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update');
 
     Route::get('settings/appearance', function () {
+        if (request()->user()?->isCustomer()) {
+            return redirect()->route('customer.account', ['tab' => 'appearance']);
+        }
+
         return Inertia::render('settings/appearance');
     })->name('appearance');
 });

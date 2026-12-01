@@ -1,4 +1,5 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Transition } from '@headlessui/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Calendar,
@@ -6,17 +7,21 @@ import {
     CheckCircle2,
     Clock,
     KeyRound,
+    LayoutGrid,
     Mail,
     MapPin,
     Package,
     Palette,
     Phone,
-    Settings,
     ShoppingBag,
+    User as UserIcon,
     Wrench,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type FormEventHandler, useMemo, useRef, useState } from 'react';
 import AppearanceTabs from '@/components/appearance-tabs';
+import DeleteUser from '@/components/delete-user';
+import HeadingSmall from '@/components/heading-small';
+import InputError from '@/components/input-error';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -31,6 +36,8 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { useInitials } from '@/hooks/use-initials';
 import { type SharedData } from '@/types';
@@ -91,13 +98,30 @@ interface CustomerAccountProps {
     bookings: CustomerBooking[];
     productOrders: CustomerProductOrder[];
     rentBookings: CustomerRentBooking[];
+    mustVerifyEmail?: boolean;
+    status?: string;
+    initialTab?: string;
 }
 
-type ActivityTab = 'all' | 'orders' | 'requests' | 'rentals' | 'appearance';
+type AccountTab = 'all' | 'orders' | 'requests' | 'rentals' | 'profile' | 'password' | 'appearance';
+
+const VALID_TABS: AccountTab[] = ['all', 'orders', 'requests', 'rentals', 'profile', 'password', 'appearance'];
+
+function resolveTab(tab?: string): AccountTab {
+    if (tab && VALID_TABS.includes(tab as AccountTab)) {
+        return tab as AccountTab;
+    }
+    return 'all';
+}
 
 function StatusBadge({ status }: { status: string }) {
     const normalized = status.toLowerCase();
-    if (normalized === 'completed' || normalized === 'confirmed' || normalized === 'paid' || normalized === 'delivered') {
+    if (
+        normalized === 'completed' ||
+        normalized === 'confirmed' ||
+        normalized === 'paid' ||
+        normalized === 'delivered'
+    ) {
         return (
             <Badge className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold capitalize text-emerald-700 dark:text-emerald-400">
                 {status}
@@ -136,30 +160,95 @@ export default function CustomerAccount({
     bookings = [],
     productOrders = [],
     rentBookings = [],
+    mustVerifyEmail = false,
+    status,
+    initialTab = 'all',
 }: CustomerAccountProps) {
     const { auth } = usePage<SharedData>().props;
     const user = auth?.user;
     const getInitials = useInitials();
 
-    const [activeTab, setActiveTab] = useState<ActivityTab>('all');
+    const [activeTab, setActiveTab] = useState<AccountTab>(() => resolveTab(initialTab));
+
+    const switchTab = (tab: AccountTab) => {
+        setActiveTab(tab);
+        if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            if (tab === 'all') {
+                url.searchParams.delete('tab');
+            } else {
+                url.searchParams.set('tab', tab);
+            }
+            window.history.replaceState({}, '', url.toString());
+        }
+    };
+
+    // Profile Update Form
+    const profileForm = useForm({
+        name: user?.name ?? '',
+        email: user?.email ?? '',
+        phone: user?.phone ?? '',
+    });
+
+    const submitProfile: FormEventHandler = (e) => {
+        e.preventDefault();
+        profileForm.patch(route('profile.update'), {
+            preserveScroll: true,
+        });
+    };
+
+    // Password Update Form
+    const passwordInput = useRef<HTMLInputElement>(null);
+    const currentPasswordInput = useRef<HTMLInputElement>(null);
+    const passwordForm = useForm({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+    });
+
+    const submitPassword: FormEventHandler = (e) => {
+        e.preventDefault();
+        passwordForm.put(route('password.update'), {
+            preserveScroll: true,
+            onSuccess: () => passwordForm.reset(),
+            onError: (errors) => {
+                if (errors.password) {
+                    passwordForm.reset('password', 'password_confirmation');
+                    passwordInput.current?.focus();
+                }
+                if (errors.current_password) {
+                    passwordForm.reset('current_password');
+                    currentPasswordInput.current?.focus();
+                }
+            },
+        });
+    };
 
     const totalActivity = productOrders.length + bookings.length + rentBookings.length;
 
-    const tabs = useMemo(
+    const activityNav = useMemo(
         () => [
-            { id: 'all' as const, label: 'All Activity', count: totalActivity },
-            { id: 'orders' as const, label: 'Product Orders', count: productOrders.length },
-            { id: 'requests' as const, label: 'Service Requests', count: bookings.length },
-            { id: 'rentals' as const, label: 'Car Rentals', count: rentBookings.length },
-            { id: 'appearance' as const, label: 'Appearance', count: null },
+            { id: 'all' as const, label: 'All Activity', icon: LayoutGrid, count: totalActivity },
+            { id: 'orders' as const, label: 'Product Orders', icon: Package, count: productOrders.length },
+            { id: 'requests' as const, label: 'Service Requests', icon: Wrench, count: bookings.length },
+            { id: 'rentals' as const, label: 'Car Rentals', icon: Car, count: rentBookings.length },
         ],
         [totalActivity, productOrders.length, bookings.length, rentBookings.length],
+    );
+
+    const accountNav = useMemo(
+        () => [
+            { id: 'profile' as const, label: 'Profile Info', icon: UserIcon },
+            { id: 'password' as const, label: 'Password & Security', icon: KeyRound },
+            { id: 'appearance' as const, label: 'Appearance', icon: Palette },
+        ],
+        [],
     );
 
     const showOrders = activeTab === 'all' || activeTab === 'orders';
     const showRequests = activeTab === 'all' || activeTab === 'requests';
     const showRentals = activeTab === 'all' || activeTab === 'rentals';
-    const showAppearance = activeTab === 'appearance';
+    const isActivityTab = showOrders || showRequests || showRentals;
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground font-sans">
@@ -175,7 +264,7 @@ export default function CustomerAccount({
                     }}
                 />
 
-                <div className="relative z-10 mx-auto max-w-7xl space-y-7 px-4 sm:px-6 lg:px-8">
+                <div className="relative z-10 mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
                     {/* Breadcrumb */}
                     <Breadcrumb>
                         <BreadcrumbList>
@@ -186,17 +275,17 @@ export default function CustomerAccount({
                             </BreadcrumbItem>
                             <BreadcrumbSeparator />
                             <BreadcrumbItem>
-                                <BreadcrumbPage className="font-semibold">My Account &amp; Orders</BreadcrumbPage>
+                                <BreadcrumbPage className="font-semibold">My Account</BreadcrumbPage>
                             </BreadcrumbItem>
                         </BreadcrumbList>
                     </Breadcrumb>
 
-                    {/* Customer Profile & Quick Actions Card */}
+                    {/* Compact Customer Identity Banner */}
                     <Card className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
-                        <CardContent className="p-6 sm:p-8">
-                            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                        <CardContent className="p-5 sm:p-7">
+                            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                                    <Avatar className="h-16 w-16 border-2 border-primary/20 shadow-xs sm:h-20 sm:w-20">
+                                    <Avatar className="h-16 w-16 border-2 border-primary/20 shadow-xs">
                                         <AvatarImage src={user?.avatar} alt={user?.name} />
                                         <AvatarFallback className="bg-primary/10 text-xl font-black text-primary">
                                             {user ? getInitials(user.name) : 'CU'}
@@ -209,7 +298,7 @@ export default function CustomerAccount({
                                                 {user?.name ?? 'Customer'}
                                             </h1>
                                             <Badge className="rounded-full bg-primary/10 px-3 py-0.5 text-xs font-bold text-primary">
-                                                Verified Member
+                                                Customer Account
                                             </Badge>
                                         </div>
 
@@ -226,13 +315,14 @@ export default function CustomerAccount({
                                                     {user.phone}
                                                 </span>
                                             ) : (
-                                                <Link
-                                                    href={route('profile.edit')}
-                                                    className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+                                                <button
+                                                    type="button"
+                                                    onClick={() => switchTab('profile')}
+                                                    className="inline-flex cursor-pointer items-center gap-1 text-primary underline-offset-4 hover:underline"
                                                 >
                                                     <Phone className="h-3.5 w-3.5" />
                                                     Add phone number to sync orders
-                                                </Link>
+                                                </button>
                                             )}
                                         </div>
                                     </div>
@@ -244,9 +334,9 @@ export default function CustomerAccount({
                                         asChild
                                         className="h-10 rounded-full border-border/80 px-5 text-sm font-semibold shadow-xs"
                                     >
-                                        <Link href={route('profile.edit')}>
-                                            <Settings className="mr-2 h-4 w-4 text-primary" />
-                                            Edit Profile
+                                        <Link href="/services">
+                                            <Wrench className="mr-2 h-4 w-4 text-primary" />
+                                            Book Service
                                         </Link>
                                     </Button>
 
@@ -262,431 +352,593 @@ export default function CustomerAccount({
                                     </Button>
                                 </div>
                             </div>
-
-                            <Separator className="my-6 bg-border/70" />
-
-                            {/* Clean Activity Summary Strip */}
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-muted/35 p-4">
-                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <Package className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-xl font-black leading-none text-foreground">
-                                            {productOrders.length}
-                                        </p>
-                                        <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                                            Parts &amp; Vehicle Orders
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-muted/35 p-4">
-                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <Wrench className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-xl font-black leading-none text-foreground">
-                                            {bookings.length}
-                                        </p>
-                                        <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                                            Workshop &amp; Service Requests
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-muted/35 p-4">
-                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <Car className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-xl font-black leading-none text-foreground">
-                                            {rentBookings.length}
-                                        </p>
-                                        <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                                            Rent Car Reservations
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
                         </CardContent>
                     </Card>
 
-                    {/* Tab Switcher */}
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-border/80 bg-card p-1.5 shadow-xs sm:rounded-full">
-                            {tabs.map((tab) => {
-                                const isActive = activeTab === tab.id;
-                                return (
-                                    <button
-                                        key={tab.id}
-                                        type="button"
-                                        onClick={() => setActiveTab(tab.id)}
-                                        className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
-                                            isActive
-                                                ? 'bg-primary text-primary-foreground shadow-xs'
-                                                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                                        }`}
-                                    >
-                                        <span>{tab.label}</span>
-                                        {tab.count !== null && (
-                                            <span
-                                                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
-                                                    isActive
-                                                        ? 'bg-primary-foreground/20 text-primary-foreground'
-                                                        : 'bg-muted text-muted-foreground'
-                                                }`}
-                                            >
-                                                {tab.count}
-                                            </span>
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Button variant="outline" size="sm" asChild className="h-9 rounded-full px-4 text-xs font-semibold">
-                                <Link href="/services">
-                                    <Wrench className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                                    Book Service
-                                </Link>
-                            </Button>
-                            <Button variant="outline" size="sm" asChild className="h-9 rounded-full px-4 text-xs font-semibold">
-                                <Link href="/rent-car">
-                                    <Car className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                                    Rent a Car
-                                </Link>
-                            </Button>
-                        </div>
+                    {/* Mobile Horizontal Tab Bar */}
+                    <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
+                        {[...activityNav, ...accountNav.map((a) => ({ ...a, count: null }))].map((item) => {
+                            const Icon = item.icon;
+                            const active = activeTab === item.id;
+                            return (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => switchTab(item.id)}
+                                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition-all ${
+                                        active
+                                            ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                                            : 'border-border/80 bg-card text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    <Icon className="h-3.5 w-3.5" />
+                                    <span>{item.label}</span>
+                                    {item.count !== null && (
+                                        <span
+                                            className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                                                active
+                                                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                                                    : 'bg-muted text-muted-foreground'
+                                            }`}
+                                        >
+                                            {item.count}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
                     </div>
 
-                    {/* Appearance Tab OR Activity Lists */}
-                    {showAppearance ? (
-                        <div className="grid gap-6 lg:grid-cols-2">
+                    {/* Unified 2-Column Account Workspace */}
+                    <div className="grid gap-7 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+                        {/* Desktop Sticky Account Sidebar */}
+                        <aside className="hidden lg:sticky lg:top-24 lg:block">
                             <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
-                                <CardContent className="space-y-4 p-6">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                            <Palette className="h-4 w-4" />
-                                        </div>
-                                        <div>
-                                            <h2 className="text-base font-extrabold text-foreground">
-                                                Theme &amp; Appearance
-                                            </h2>
-                                            <p className="text-xs text-muted-foreground">
-                                                Choose how Bismillah Automobile looks for you.
-                                            </p>
-                                        </div>
+                                <CardContent className="space-y-4 p-4">
+                                    <div className="space-y-1">
+                                        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                                            Orders &amp; Bookings
+                                        </p>
+                                        {activityNav.map((item) => {
+                                            const Icon = item.icon;
+                                            const active = activeTab === item.id;
+                                            return (
+                                                <button
+                                                    key={item.id}
+                                                    type="button"
+                                                    onClick={() => switchTab(item.id)}
+                                                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition-all ${
+                                                        active
+                                                            ? 'bg-primary text-primary-foreground font-bold shadow-xs'
+                                                            : 'text-foreground/85 hover:bg-muted font-medium'
+                                                    }`}
+                                                >
+                                                    <span className="flex items-center gap-2.5">
+                                                        <Icon className="h-4 w-4" />
+                                                        {item.label}
+                                                    </span>
+                                                    <span
+                                                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                                            active
+                                                                ? 'bg-primary-foreground/20 text-primary-foreground'
+                                                                : 'bg-muted text-muted-foreground'
+                                                        }`}
+                                                    >
+                                                        {item.count}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
-                                    <Separator className="bg-border/60" />
-                                    <AppearanceTabs />
+
+                                    <Separator className="bg-border/70" />
+
+                                    <div className="space-y-1">
+                                        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                                            Account &amp; Settings
+                                        </p>
+                                        {accountNav.map((item) => {
+                                            const Icon = item.icon;
+                                            const active = activeTab === item.id;
+                                            return (
+                                                <button
+                                                    key={item.id}
+                                                    type="button"
+                                                    onClick={() => switchTab(item.id)}
+                                                    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition-all ${
+                                                        active
+                                                            ? 'bg-primary text-primary-foreground font-bold shadow-xs'
+                                                            : 'text-foreground/85 hover:bg-muted font-medium'
+                                                    }`}
+                                                >
+                                                    <Icon className="h-4 w-4" />
+                                                    <span>{item.label}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
                                 </CardContent>
                             </Card>
+                        </aside>
 
-                            <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
-                                <CardContent className="space-y-4 p-6">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                            <Settings className="h-4 w-4" />
-                                        </div>
-                                        <div>
-                                            <h2 className="text-base font-extrabold text-foreground">
-                                                Account &amp; Security
-                                            </h2>
-                                            <p className="text-xs text-muted-foreground">
-                                                Manage your personal details and password.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <Separator className="bg-border/60" />
-                                    <div className="flex flex-wrap gap-3">
-                                        <Button variant="outline" asChild className="rounded-full px-5 text-xs font-semibold">
-                                            <Link href={route('profile.edit')}>
-                                                <Settings className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                                                Edit Profile Info
-                                            </Link>
-                                        </Button>
-                                        <Button variant="outline" asChild className="rounded-full px-5 text-xs font-semibold">
-                                            <Link href={route('password.edit')}>
-                                                <KeyRound className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                                                Change Password
-                                            </Link>
-                                        </Button>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    ) : totalActivity === 0 ? (
-                        <Card className="rounded-2xl border-dashed border-border bg-card">
-                            <CardContent className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                    <ShoppingBag className="h-7 w-7" />
-                                </div>
-                                <h2 className="text-xl font-extrabold tracking-tight text-foreground">
-                                    No orders or requests yet
-                                </h2>
-                                <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                                    When you order spare parts, book a workshop service, or reserve a rental car using
-                                    your email or phone number, everything will appear right here.
-                                </p>
-                                <div className="mt-6 flex flex-wrap justify-center gap-3">
-                                    <Button asChild className="rounded-full px-6 font-bold shadow-sm">
-                                        <Link href="/products">Explore Parts &amp; Cars</Link>
-                                    </Button>
-                                    <Button variant="outline" asChild className="rounded-full px-6 font-semibold">
-                                        <Link href="/services">Book Workshop Service</Link>
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ) : (
-                        <div className="space-y-8">
-                            {/* Product Orders Section */}
-                            {showOrders && (
-                                <section className="space-y-4">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="h-4 w-1 rounded-full bg-primary" />
-                                        <h2 className="text-lg font-black tracking-tight text-foreground">
-                                            Parts &amp; Vehicle Orders
-                                        </h2>
-                                        <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
-                                            {productOrders.length}
-                                        </Badge>
-                                    </div>
+                        {/* Right Main Content */}
+                        <div className="min-w-0 space-y-6">
+                            {/* PROFILE TAB */}
+                            {activeTab === 'profile' && (
+                                <div className="space-y-6">
+                                    <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                        <CardContent className="space-y-6 p-6">
+                                            <HeadingSmall
+                                                title="Profile information"
+                                                description="Update your name, email address, and phone number used to sync orders"
+                                            />
 
-                                    {productOrders.length === 0 ? (
-                                        <Card className="rounded-2xl border-dashed border-border bg-card/60">
-                                            <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
-                                                <p className="text-sm text-muted-foreground">
-                                                    You haven&apos;t placed any parts or vehicle orders yet.
-                                                </p>
-                                                <Button size="sm" asChild className="rounded-full px-5 font-bold">
-                                                    <Link href="/products">Browse Store</Link>
-                                                </Button>
-                                            </CardContent>
-                                        </Card>
-                                    ) : (
-                                        <div className="grid gap-4 md:grid-cols-2">
-                                            {productOrders.map((order) => (
-                                                <Card
-                                                    key={order.id}
-                                                    className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
-                                                >
-                                                    <CardContent className="space-y-3.5 p-5">
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
-                                                                {order.orderCode}
-                                                            </span>
-                                                            <div className="flex items-center gap-1.5">
-                                                                <StatusBadge status={order.orderStatus} />
-                                                                <StatusBadge status={order.paymentStatus} />
-                                                            </div>
-                                                        </div>
+                                            <form onSubmit={submitProfile} className="max-w-xl space-y-5">
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="profile-name">Full Name</Label>
+                                                    <Input
+                                                        id="profile-name"
+                                                        value={profileForm.data.name}
+                                                        onChange={(e) => profileForm.setData('name', e.target.value)}
+                                                        required
+                                                        autoComplete="name"
+                                                        placeholder="Your full name"
+                                                    />
+                                                    <InputError message={profileForm.errors.name} />
+                                                </div>
 
-                                                        <div>
-                                                            <h3 className="text-base font-extrabold text-foreground">
-                                                                {order.productName}
-                                                            </h3>
-                                                            <p className="mt-0.5 text-xs text-muted-foreground">
-                                                                SKU:{' '}
-                                                                <span className="font-mono font-semibold">
-                                                                    {order.productSku || 'N/A'}
-                                                                </span>{' '}
-                                                                · Qty: <strong className="text-foreground">{order.quantity}</strong>
-                                                            </p>
-                                                        </div>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="profile-email">Email Address</Label>
+                                                    <Input
+                                                        id="profile-email"
+                                                        type="email"
+                                                        value={profileForm.data.email}
+                                                        onChange={(e) => profileForm.setData('email', e.target.value)}
+                                                        required
+                                                        autoComplete="username"
+                                                        placeholder="Email address"
+                                                    />
+                                                    <InputError message={profileForm.errors.email} />
+                                                </div>
 
-                                                        {order.deliveryAddress && (
-                                                            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                                                                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                                                                <span>{order.deliveryAddress}</span>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="profile-phone">Phone Number</Label>
+                                                    <Input
+                                                        id="profile-phone"
+                                                        type="tel"
+                                                        value={profileForm.data.phone}
+                                                        onChange={(e) => profileForm.setData('phone', e.target.value)}
+                                                        autoComplete="tel"
+                                                        placeholder="+880 17XX-XXXXXX"
+                                                    />
+                                                    <InputError message={profileForm.errors.phone} />
+                                                </div>
+
+                                                {mustVerifyEmail && user?.email_verified_at === null && (
+                                                    <div>
+                                                        <p className="text-sm text-muted-foreground">
+                                                            Your email address is unverified.{' '}
+                                                            <Link
+                                                                href={route('verification.send')}
+                                                                method="post"
+                                                                as="button"
+                                                                className="text-primary underline underline-offset-4"
+                                                            >
+                                                                Click here to re-send the verification email.
+                                                            </Link>
+                                                        </p>
+                                                        {status === 'verification-link-sent' && (
+                                                            <p className="mt-2 text-sm font-medium text-emerald-600">
+                                                                A new verification link has been sent to your email address.
                                                             </p>
                                                         )}
+                                                    </div>
+                                                )}
 
-                                                        <Separator className="bg-border/60" />
+                                                <div className="flex items-center gap-4">
+                                                    <Button
+                                                        type="submit"
+                                                        disabled={profileForm.processing}
+                                                        className="rounded-full px-6 font-bold"
+                                                    >
+                                                        Save Changes
+                                                    </Button>
 
-                                                        <div className="flex items-center justify-between">
-                                                            <div>
-                                                                <p className="text-[11px] font-medium text-muted-foreground">
-                                                                    Total Amount
-                                                                </p>
-                                                                <p className="text-lg font-black text-primary">
-                                                                    ৳{order.totalAmount.toLocaleString()}
-                                                                </p>
-                                                            </div>
-                                                            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                                                                <Clock className="h-3.5 w-3.5" />
-                                                                {formatDate(order.createdAt)}
-                                                            </span>
-                                                        </div>
-                                                    </CardContent>
-                                                </Card>
-                                            ))}
-                                        </div>
-                                    )}
-                                </section>
+                                                    <Transition
+                                                        show={profileForm.recentlySuccessful}
+                                                        enter="transition ease-in-out"
+                                                        enterFrom="opacity-0"
+                                                        leave="transition ease-in-out"
+                                                        leaveTo="opacity-0"
+                                                    >
+                                                        <p className="text-sm font-semibold text-emerald-600">Saved</p>
+                                                    </Transition>
+                                                </div>
+                                            </form>
+                                        </CardContent>
+                                    </Card>
+
+                                    <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                        <CardContent className="p-6">
+                                            <DeleteUser />
+                                        </CardContent>
+                                    </Card>
+                                </div>
                             )}
 
-                            {/* Service & Booking Requests Section */}
-                            {showRequests && (
-                                <section className="space-y-4">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="h-4 w-1 rounded-full bg-primary" />
-                                        <h2 className="text-lg font-black tracking-tight text-foreground">
-                                            Workshop &amp; Service Requests
-                                        </h2>
-                                        <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
-                                            {bookings.length}
-                                        </Badge>
-                                    </div>
+                            {/* PASSWORD TAB */}
+                            {activeTab === 'password' && (
+                                <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                    <CardContent className="space-y-6 p-6">
+                                        <HeadingSmall
+                                            title="Update password"
+                                            description="Ensure your account is using a long, random password to stay secure"
+                                        />
 
-                                    {bookings.length === 0 ? (
-                                        <Card className="rounded-2xl border-dashed border-border bg-card/60">
-                                            <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
-                                                <p className="text-sm text-muted-foreground">
-                                                    No workshop or service requests found for your account.
-                                                </p>
-                                                <Button size="sm" asChild className="rounded-full px-5 font-bold">
-                                                    <Link href="/services">Book a Service</Link>
+                                        <form onSubmit={submitPassword} className="max-w-xl space-y-5">
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="current_password">Current Password</Label>
+                                                <Input
+                                                    id="current_password"
+                                                    ref={currentPasswordInput}
+                                                    type="password"
+                                                    value={passwordForm.data.current_password}
+                                                    onChange={(e) =>
+                                                        passwordForm.setData('current_password', e.target.value)
+                                                    }
+                                                    autoComplete="current-password"
+                                                    placeholder="Current password"
+                                                />
+                                                <InputError message={passwordForm.errors.current_password} />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="new_password">New Password</Label>
+                                                <Input
+                                                    id="new_password"
+                                                    ref={passwordInput}
+                                                    type="password"
+                                                    value={passwordForm.data.password}
+                                                    onChange={(e) => passwordForm.setData('password', e.target.value)}
+                                                    autoComplete="new-password"
+                                                    placeholder="New password"
+                                                />
+                                                <InputError message={passwordForm.errors.password} />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="password_confirmation">Confirm Password</Label>
+                                                <Input
+                                                    id="password_confirmation"
+                                                    type="password"
+                                                    value={passwordForm.data.password_confirmation}
+                                                    onChange={(e) =>
+                                                        passwordForm.setData('password_confirmation', e.target.value)
+                                                    }
+                                                    autoComplete="new-password"
+                                                    placeholder="Confirm new password"
+                                                />
+                                                <InputError message={passwordForm.errors.password_confirmation} />
+                                            </div>
+
+                                            <div className="flex items-center gap-4">
+                                                <Button
+                                                    type="submit"
+                                                    disabled={passwordForm.processing}
+                                                    className="rounded-full px-6 font-bold"
+                                                >
+                                                    Update Password
                                                 </Button>
+
+                                                <Transition
+                                                    show={passwordForm.recentlySuccessful}
+                                                    enter="transition ease-in-out"
+                                                    enterFrom="opacity-0"
+                                                    leave="transition ease-in-out"
+                                                    leaveTo="opacity-0"
+                                                >
+                                                    <p className="text-sm font-semibold text-emerald-600">Updated</p>
+                                                </Transition>
+                                            </div>
+                                        </form>
+                                    </CardContent>
+                                </Card>
+                            )}
+
+                            {/* APPEARANCE TAB */}
+                            {activeTab === 'appearance' && (
+                                <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                    <CardContent className="space-y-6 p-6">
+                                        <HeadingSmall
+                                            title="Appearance settings"
+                                            description="Choose Light, Dark, or System theme for your Bismillah Automobile experience"
+                                        />
+                                        <AppearanceTabs />
+                                    </CardContent>
+                                </Card>
+                            )}
+
+                            {/* ACTIVITY TABS */}
+                            {isActivityTab && (
+                                <>
+                                    {activeTab === 'all' && totalActivity === 0 ? (
+                                        <Card className="rounded-2xl border-dashed border-border bg-card">
+                                            <CardContent className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                                                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                                    <ShoppingBag className="h-7 w-7" />
+                                                </div>
+                                                <h2 className="text-xl font-extrabold tracking-tight text-foreground">
+                                                    No orders or requests yet
+                                                </h2>
+                                                <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+                                                    When you order spare parts, book a workshop service, or reserve a
+                                                    rental car using your email or phone number, everything will appear
+                                                    right here.
+                                                </p>
+                                                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                                                    <Button asChild className="rounded-full px-6 font-bold shadow-sm">
+                                                        <Link href="/products">Explore Parts &amp; Cars</Link>
+                                                    </Button>
+                                                    <Button variant="outline" asChild className="rounded-full px-6 font-semibold">
+                                                        <Link href="/services">Book Workshop Service</Link>
+                                                    </Button>
+                                                </div>
                                             </CardContent>
                                         </Card>
                                     ) : (
-                                        <div className="grid gap-4 md:grid-cols-2">
-                                            {bookings.map((booking) => (
-                                                <Card
-                                                    key={booking.id}
-                                                    className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
-                                                >
-                                                    <CardContent className="space-y-3 p-5">
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
-                                                                    {booking.reference_code}
-                                                                </span>
-                                                                <Badge variant="outline" className="rounded-full text-[10px] capitalize">
-                                                                    {booking.division}
-                                                                </Badge>
-                                                            </div>
-                                                            <StatusBadge status={booking.status} />
-                                                        </div>
+                                        <div className="space-y-8">
+                                            {/* Product Orders */}
+                                            {showOrders && (
+                                                <section className="space-y-4">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <div className="h-4 w-1 rounded-full bg-primary" />
+                                                        <h2 className="text-lg font-black tracking-tight text-foreground">
+                                                            Parts &amp; Vehicle Orders
+                                                        </h2>
+                                                        <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
+                                                            {productOrders.length}
+                                                        </Badge>
+                                                    </div>
 
-                                                        <div>
-                                                            <h3 className="text-base font-extrabold text-foreground">
-                                                                {booking.service_or_vehicle}
-                                                            </h3>
-                                                            {booking.vehicle_model_or_pickup && (
-                                                                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                                                                    {booking.vehicle_model_or_pickup}
+                                                    {productOrders.length === 0 ? (
+                                                        <Card className="rounded-2xl border-dashed border-border bg-card/60">
+                                                            <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    You haven&apos;t placed any parts or vehicle orders yet.
                                                                 </p>
-                                                            )}
+                                                                <Button size="sm" asChild className="rounded-full px-5 font-bold">
+                                                                    <Link href="/products">Browse Store</Link>
+                                                                </Button>
+                                                            </CardContent>
+                                                        </Card>
+                                                    ) : (
+                                                        <div className="grid gap-4 md:grid-cols-2">
+                                                            {productOrders.map((order) => (
+                                                                <Card
+                                                                    key={order.id}
+                                                                    className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
+                                                                >
+                                                                    <CardContent className="space-y-3.5 p-5">
+                                                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                            <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
+                                                                                {order.orderCode}
+                                                                            </span>
+                                                                            <div className="flex items-center gap-1.5">
+                                                                                <StatusBadge status={order.orderStatus} />
+                                                                                <StatusBadge status={order.paymentStatus} />
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div>
+                                                                            <h3 className="text-base font-extrabold text-foreground">
+                                                                                {order.productName}
+                                                                            </h3>
+                                                                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                                                                SKU:{' '}
+                                                                                <span className="font-mono font-semibold">
+                                                                                    {order.productSku || 'N/A'}
+                                                                                </span>{' '}
+                                                                                · Qty:{' '}
+                                                                                <strong className="text-foreground">
+                                                                                    {order.quantity}
+                                                                                </strong>
+                                                                            </p>
+                                                                        </div>
+
+                                                                        {order.deliveryAddress && (
+                                                                            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                                                                                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                                                                                <span>{order.deliveryAddress}</span>
+                                                                            </p>
+                                                                        )}
+
+                                                                        <Separator className="bg-border/60" />
+
+                                                                        <div className="flex items-center justify-between">
+                                                                            <div>
+                                                                                <p className="text-[11px] font-medium text-muted-foreground">
+                                                                                    Total Amount
+                                                                                </p>
+                                                                                <p className="text-lg font-black text-primary">
+                                                                                    ৳{order.totalAmount.toLocaleString()}
+                                                                                </p>
+                                                                            </div>
+                                                                            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                                                                <Clock className="h-3.5 w-3.5" />
+                                                                                {formatDate(order.createdAt)}
+                                                                            </span>
+                                                                        </div>
+                                                                    </CardContent>
+                                                                </Card>
+                                                            ))}
                                                         </div>
+                                                    )}
+                                                </section>
+                                            )}
 
-                                                        {booking.notes && (
-                                                            <p className="line-clamp-2 rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                                                                {booking.notes}
-                                                            </p>
-                                                        )}
+                                            {/* Service Requests */}
+                                            {showRequests && (
+                                                <section className="space-y-4">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <div className="h-4 w-1 rounded-full bg-primary" />
+                                                        <h2 className="text-lg font-black tracking-tight text-foreground">
+                                                            Workshop &amp; Service Requests
+                                                        </h2>
+                                                        <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
+                                                            {bookings.length}
+                                                        </Badge>
+                                                    </div>
 
-                                                        <Separator className="bg-border/60" />
+                                                    {bookings.length === 0 ? (
+                                                        <Card className="rounded-2xl border-dashed border-border bg-card/60">
+                                                            <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    No workshop or service requests found for your account.
+                                                                </p>
+                                                                <Button size="sm" asChild className="rounded-full px-5 font-bold">
+                                                                    <Link href="/services">Book a Service</Link>
+                                                                </Button>
+                                                            </CardContent>
+                                                        </Card>
+                                                    ) : (
+                                                        <div className="grid gap-4 md:grid-cols-2">
+                                                            {bookings.map((booking) => (
+                                                                <Card
+                                                                    key={booking.id}
+                                                                    className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
+                                                                >
+                                                                    <CardContent className="space-y-3 p-5">
+                                                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                            <div className="flex items-center gap-2">
+                                                                                <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
+                                                                                    {booking.reference_code}
+                                                                                </span>
+                                                                                <Badge variant="outline" className="rounded-full text-[10px] capitalize">
+                                                                                    {booking.division}
+                                                                                </Badge>
+                                                                            </div>
+                                                                            <StatusBadge status={booking.status} />
+                                                                        </div>
 
-                                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                                            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground/80">
-                                                                <Calendar className="h-3.5 w-3.5 text-primary" />
-                                                                Preferred: {formatDate(booking.preferred_date)}
-                                                            </span>
-                                                            <span className="inline-flex items-center gap-1">
-                                                                <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                                                                {formatDate(booking.created_at)}
-                                                            </span>
+                                                                        <div>
+                                                                            <h3 className="text-base font-extrabold text-foreground">
+                                                                                {booking.service_or_vehicle}
+                                                                            </h3>
+                                                                            {booking.vehicle_model_or_pickup && (
+                                                                                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+                                                                                    {booking.vehicle_model_or_pickup}
+                                                                                </p>
+                                                                            )}
+                                                                        </div>
+
+                                                                        {booking.notes && (
+                                                                            <p className="line-clamp-2 rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                                                                                {booking.notes}
+                                                                            </p>
+                                                                        )}
+
+                                                                        <Separator className="bg-border/60" />
+
+                                                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                                                            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground/80">
+                                                                                <Calendar className="h-3.5 w-3.5 text-primary" />
+                                                                                Preferred: {formatDate(booking.preferred_date)}
+                                                                            </span>
+                                                                            <span className="inline-flex items-center gap-1">
+                                                                                <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                                                                                {formatDate(booking.created_at)}
+                                                                            </span>
+                                                                        </div>
+                                                                    </CardContent>
+                                                                </Card>
+                                                            ))}
                                                         </div>
-                                                    </CardContent>
-                                                </Card>
-                                            ))}
+                                                    )}
+                                                </section>
+                                            )}
+
+                                            {/* Rent Car Trips */}
+                                            {showRentals && (
+                                                <section className="space-y-4">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <div className="h-4 w-1 rounded-full bg-primary" />
+                                                        <h2 className="text-lg font-black tracking-tight text-foreground">
+                                                            Rent Car Reservations
+                                                        </h2>
+                                                        <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
+                                                            {rentBookings.length}
+                                                        </Badge>
+                                                    </div>
+
+                                                    {rentBookings.length === 0 ? (
+                                                        <Card className="rounded-2xl border-dashed border-border bg-card/60">
+                                                            <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    You haven&apos;t reserved any rental cars yet.
+                                                                </p>
+                                                                <Button size="sm" asChild className="rounded-full px-5 font-bold">
+                                                                    <Link href="/rent-car">Explore Fleet</Link>
+                                                                </Button>
+                                                            </CardContent>
+                                                        </Card>
+                                                    ) : (
+                                                        <div className="grid gap-4 md:grid-cols-2">
+                                                            {rentBookings.map((trip) => (
+                                                                <Card
+                                                                    key={trip.id}
+                                                                    className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
+                                                                >
+                                                                    <CardContent className="space-y-3 p-5">
+                                                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                            <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
+                                                                                {trip.referenceCode}
+                                                                            </span>
+                                                                            <div className="flex items-center gap-1.5">
+                                                                                <StatusBadge status={trip.tripStatus} />
+                                                                                <StatusBadge status={trip.paymentStatus} />
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div>
+                                                                            <h3 className="text-base font-extrabold text-foreground">
+                                                                                {trip.carName}
+                                                                            </h3>
+                                                                            <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                                                                                <MapPin className="h-3.5 w-3.5 text-primary" />
+                                                                                {trip.fromLocation} → {trip.toLocation} ({trip.tripType})
+                                                                            </p>
+                                                                        </div>
+
+                                                                        <Separator className="bg-border/60" />
+
+                                                                        <div className="flex items-center justify-between">
+                                                                            <div>
+                                                                                <p className="text-[11px] font-medium text-muted-foreground">
+                                                                                    Estimated Fare
+                                                                                </p>
+                                                                                <p className="text-lg font-black text-primary">
+                                                                                    ৳{trip.fareAmount.toLocaleString()}
+                                                                                </p>
+                                                                            </div>
+                                                                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
+                                                                                <Calendar className="h-3.5 w-3.5 text-primary" />
+                                                                                {formatDate(trip.pickupDate)}
+                                                                                {trip.pickupTime ? ` · ${trip.pickupTime}` : ''}
+                                                                            </span>
+                                                                        </div>
+                                                                    </CardContent>
+                                                                </Card>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </section>
+                                            )}
                                         </div>
                                     )}
-                                </section>
-                            )}
-
-                            {/* Rent Car Trips Section */}
-                            {showRentals && (
-                                <section className="space-y-4">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="h-4 w-1 rounded-full bg-primary" />
-                                        <h2 className="text-lg font-black tracking-tight text-foreground">
-                                            Rent Car Reservations
-                                        </h2>
-                                        <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
-                                            {rentBookings.length}
-                                        </Badge>
-                                    </div>
-
-                                    {rentBookings.length === 0 ? (
-                                        <Card className="rounded-2xl border-dashed border-border bg-card/60">
-                                            <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
-                                                <p className="text-sm text-muted-foreground">
-                                                    You haven&apos;t reserved any rental cars yet.
-                                                </p>
-                                                <Button size="sm" asChild className="rounded-full px-5 font-bold">
-                                                    <Link href="/rent-car">Explore Fleet</Link>
-                                                </Button>
-                                            </CardContent>
-                                        </Card>
-                                    ) : (
-                                        <div className="grid gap-4 md:grid-cols-2">
-                                            {rentBookings.map((trip) => (
-                                                <Card
-                                                    key={trip.id}
-                                                    className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
-                                                >
-                                                    <CardContent className="space-y-3 p-5">
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
-                                                                {trip.referenceCode}
-                                                            </span>
-                                                            <div className="flex items-center gap-1.5">
-                                                                <StatusBadge status={trip.tripStatus} />
-                                                                <StatusBadge status={trip.paymentStatus} />
-                                                            </div>
-                                                        </div>
-
-                                                        <div>
-                                                            <h3 className="text-base font-extrabold text-foreground">
-                                                                {trip.carName}
-                                                            </h3>
-                                                            <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                                                <MapPin className="h-3.5 w-3.5 text-primary" />
-                                                                {trip.fromLocation} → {trip.toLocation} ({trip.tripType})
-                                                            </p>
-                                                        </div>
-
-                                                        <Separator className="bg-border/60" />
-
-                                                        <div className="flex items-center justify-between">
-                                                            <div>
-                                                                <p className="text-[11px] font-medium text-muted-foreground">
-                                                                    Estimated Fare
-                                                                </p>
-                                                                <p className="text-lg font-black text-primary">
-                                                                    ৳{trip.fareAmount.toLocaleString()}
-                                                                </p>
-                                                            </div>
-                                                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
-                                                                <Calendar className="h-3.5 w-3.5 text-primary" />
-                                                                {formatDate(trip.pickupDate)}
-                                                                {trip.pickupTime ? ` · ${trip.pickupTime}` : ''}
-                                                            </span>
-                                                        </div>
-                                                    </CardContent>
-                                                </Card>
-                                            ))}
-                                        </div>
-                                    )}
-                                </section>
+                                </>
                             )}
                         </div>
-                    )}
+                    </div>
                 </div>
             </main>
 
