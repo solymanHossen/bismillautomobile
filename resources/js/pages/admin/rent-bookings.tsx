@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -742,7 +743,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Pickup Date</label>
-                                <Input type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} />
+                                <DatePicker value={pickupDate} onChange={setPickupDate} placeholder="Select date" />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Payment</label>

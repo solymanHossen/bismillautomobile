@@ -3,6 +3,7 @@ import { Header } from '@/components/landing/header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -525,11 +526,7 @@ export default function RentCarIndex({
 
                         <div className="space-y-1.5">
                             <label className="text-sm font-semibold">Pickup Date (Optional)</label>
-                            <Input
-                                type="date"
-                                value={preferredDate}
-                                onChange={(e) => setPreferredDate(e.target.value)}
-                            />
+                            <DatePicker value={preferredDate} onChange={setPreferredDate} placeholder="Select pickup date" />
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setBookingTarget(null)}>
