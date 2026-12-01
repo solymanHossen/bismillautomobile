@@ -1,7 +1,7 @@
+import { Link } from '@inertiajs/react';
+import { Wrench, Car, ArrowRight, ArrowUpRight, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WORKSHOP_SERVICES } from '@/data/services';
-import { Link } from '@inertiajs/react';
-import { ArrowRight, ArrowUpRight, Car, MapPin, Wrench } from 'lucide-react';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
@@ -17,56 +17,61 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
     };
 
     return (
-        <section id="hero" className="bg-background text-foreground relative w-full overflow-hidden font-sans">
-            {/* Full-Bleed Split Hero Area starting flush below sticky header (0px gap) */}
-            <div className="relative flex w-full flex-col items-center overflow-hidden lg:h-[500px] lg:flex-row xl:h-[540px]">
-                {/* Desktop: Red Tapered Wedge + Full-View Mercedes Image */}
-                <div className="absolute top-0 right-0 bottom-0 z-0 hidden h-full w-[62%] overflow-hidden lg:block xl:w-[64%]">
-                    {/* Tapered Crimson Red Stripe: Wide (28px) at top, narrowing down to 2px at bottom to merge */}
-                    <div
-                        className="pointer-events-none absolute inset-0 z-10"
-                        style={{
-                            clipPath: 'polygon(14% 0, calc(14% + 28px) 0, 2px 100%, 0% 100%)',
-                            backgroundColor: 'var(--primary)',
-                        }}
-                    />
+        <section id="hero" className="relative w-full bg-background text-foreground font-sans overflow-hidden">
+            {/* Full-Width, Full-Background Responsive Hero */}
+            <div className="relative w-full min-h-[520px] sm:min-h-[580px] lg:min-h-[640px] flex items-center overflow-hidden">
+                {/* Full-Bleed Background Image */}
+                <img
+                    src="/images/hero-showroom-workshop.jpg"
+                    alt="Bismillah Automobile & Sky Net Rent A Car — Porabari Bazar, Gazipur"
+                    className="absolute inset-0 w-full h-full object-cover object-right lg:object-center"
+                />
 
-                    {/* Full-view Mercedes Image, clipped strictly along the inner red edge */}
-                    <div
-                        className="h-full w-full overflow-hidden"
-                        style={{
-                            clipPath: 'polygon(calc(14% + 28px) 0, 100% 0, 100% 100%, 2px 100%)',
-                        }}
-                    >
-                        <img
-                            src="/images/hero-mercedes-luxury.jpg"
-                            alt="Bismillah Automobile Luxury Servicing Center"
-                            className="h-full w-full scale-100 object-cover object-right transition-transform duration-1000 hover:scale-105"
-                        />
-                    </div>
-                </div>
+                {/* Mobile & Tablet Smooth Light Readability Scrim */}
+                <div
+                    className="absolute inset-0 lg:hidden pointer-events-none"
+                    style={{
+                        background:
+                            'linear-gradient(180deg, color-mix(in oklch, var(--background) 88%, transparent) 0%, color-mix(in oklch, var(--background) 78%, transparent) 55%, color-mix(in oklch, var(--background) 88%, transparent) 100%)'
+                    }}
+                />
 
-                {/* Left Side Content Container aligned with site width */}
-                <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-0">
-                    <div className="max-w-xl space-y-5 text-left lg:max-w-[42%]">
+                {/* Desktop & Large-Screen Subtle Left Readability Scrim (keeps full workshop & fleet crystal clear) */}
+                <div
+                    className="hidden lg:block absolute inset-0 pointer-events-none"
+                    style={{
+                        background:
+                            'linear-gradient(90deg, color-mix(in oklch, var(--background) 85%, transparent) 0%, color-mix(in oklch, var(--background) 60%, transparent) 24%, color-mix(in oklch, var(--background) 18%, transparent) 42%, transparent 60%)'
+                    }}
+                />
+
+                {/* Subtle Bottom Blend into Services Strip */}
+                <div
+                    className="absolute inset-x-0 bottom-0 h-16 pointer-events-none"
+                    style={{
+                        background: 'linear-gradient(to top, var(--background) 0%, transparent 100%)'
+                    }}
+                />
+
+                {/* Foreground Content Container (Aligned with Header & Page Grid on all screen sizes) */}
+                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-12 sm:py-16 lg:py-20">
+                    <div className="max-w-xl space-y-5 text-left">
                         {/* Eyebrow */}
                         <div className="flex items-center gap-2">
-                            <div className="bg-primary h-4 w-1 shrink-0 rounded-full" />
-                            <span className="text-foreground text-xs font-semibold tracking-widest uppercase">
+                            <div className="w-1 h-4 bg-primary rounded-full shrink-0" />
+                            <span className="text-xs font-semibold uppercase tracking-widest text-foreground">
                                 BISMILLAH AUTOMOBILE & SERVICING CENTER
                             </span>
                         </div>
 
                         {/* Grand Display Headline */}
-                        <div className="space-y-1">
-                            <h1 className="text-foreground text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-                                Expert care. <br />
-                                <span className="text-primary">Every mile.</span>
-                            </h1>
-                        </div>
+                        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] text-foreground">
+                            Expert care. <br />
+                            <span className="text-primary">Every mile.</span>
+                        </h1>
 
                         {/* Subtitle / Description */}
-                        <p className="text-muted-foreground max-w-md text-sm leading-relaxed font-normal sm:text-base">
+                        <p className="text-sm sm:text-base text-muted-foreground font-normal max-w-md leading-relaxed">
                             Professional vehicle servicing and car rental in Gazipur. Skilled technicians, computerized diagnostics and reliable care.
                         </p>
 
@@ -78,11 +83,11 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                     onSelectBookingMode('workshop');
                                     scrollTo('booking');
                                 }}
-                                className="bg-primary hover:bg-primary/90 text-primary-foreground flex h-11 cursor-pointer items-center gap-2 rounded-full px-6 text-sm font-semibold shadow-sm transition-all hover:scale-105"
+                                className="rounded-full px-6 h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-sm cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
                             >
-                                <Wrench className="h-4 w-4" />
+                                <Wrench className="w-4 h-4" />
                                 <span>Book a service</span>
-                                <ArrowRight className="ml-0.5 h-4 w-4" />
+                                <ArrowRight className="w-4 h-4 ml-0.5" />
                             </Button>
 
                             <Button
@@ -92,59 +97,50 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                     onSelectBookingMode('rental');
                                     scrollTo('fleet');
                                 }}
-                                className="bg-background hover:bg-muted text-foreground border-border flex h-11 cursor-pointer items-center gap-2 rounded-full px-6 text-sm font-semibold shadow-xs transition-all hover:scale-105"
+                                className="rounded-full px-6 h-11 bg-background/90 backdrop-blur-sm hover:bg-muted text-foreground border-border font-semibold text-sm shadow-xs cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
                             >
-                                <Car className="h-4 w-4" />
+                                <Car className="w-4 h-4" />
                                 <span>Explore rental fleet</span>
                             </Button>
                         </div>
 
                         {/* Location Pin */}
-                        <div className="text-foreground flex items-center gap-2 pt-1 text-sm font-semibold">
-                            <MapPin className="text-primary fill-primary h-4 w-4 shrink-0" />
+                        <div className="flex items-center gap-2 text-foreground font-semibold text-sm pt-1">
+                            <MapPin className="w-4 h-4 text-primary fill-primary shrink-0" />
                             <span>Porabari Bazar, Gazipur</span>
                         </div>
-                    </div>
-                </div>
-
-                {/* Mobile / Tablet Image: Displayed below text on small screens */}
-                <div className="w-full px-4 pt-2 pb-4 sm:px-6 lg:hidden">
-                    <div className="border-primary relative aspect-video w-full overflow-hidden rounded-2xl border-t-4 shadow-md">
-                        <img
-                            src="/images/hero-mercedes-luxury.jpg"
-                            alt="Bismillah Automobile Luxury Servicing Center"
-                            className="h-full w-full object-cover object-center"
-                        />
                     </div>
                 </div>
             </div>
 
             {/* Full-Width Modern Stylish 5-Pillar Strip (Directly below Hero, zero overlap) */}
-            <div className="border-border bg-muted/30 w-full border-y">
-                <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+            <div className="w-full border-y border-border bg-muted/30">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                         {WORKSHOP_SERVICES.map((item) => (
                             <Link
                                 key={item.slug}
                                 href={`/services/${item.slug}`}
-                                className="group bg-card border-border hover:border-primary/40 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-4"
+                                className="group flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-card border border-border hover:border-primary/40 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer"
                             >
-                                <div className="flex min-w-0 items-center gap-3">
-                                    <div className="bg-primary/8 border-primary/15 group-hover:bg-primary/15 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border p-1.5 transition-colors duration-200 sm:h-12 sm:w-12">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-primary/8 border border-primary/15 group-hover:bg-primary/15 flex items-center justify-center shrink-0 transition-colors duration-200 p-1.5">
                                         <img
                                             src={`/images/services/${item.slug}.png`}
                                             alt={item.title}
-                                            className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110"
+                                            className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-200"
                                         />
                                     </div>
                                     <div className="min-w-0">
-                                        <div className="text-foreground group-hover:text-primary truncate text-sm font-semibold transition-colors">
+                                        <div className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                                             {item.title}
                                         </div>
-                                        <div className="text-muted-foreground truncate text-xs">{item.subtitle}</div>
+                                        <div className="text-xs text-muted-foreground truncate">
+                                            {item.subtitle}
+                                        </div>
                                     </div>
                                 </div>
-                                <ArrowUpRight className="text-muted-foreground/60 group-hover:text-primary hidden h-4 w-4 shrink-0 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:block" />
+                                <ArrowUpRight className="w-4 h-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 hidden sm:block" />
                             </Link>
                         ))}
                     </div>
