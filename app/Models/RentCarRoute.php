@@ -2,12 +2,25 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RentCarRoute extends Model
 {
+    use Auditable;
+
+    public function auditModuleName(): string
+    {
+        return 'rent_routes';
+    }
+
+    /** @return list<string> */
+    public function auditWatchFields(): array
+    {
+        return ['from_location', 'to_location', 'one_way_fare', 'round_trip_fare'];
+    }
     protected $fillable = [
         'rent_car_id',
         'from_location',

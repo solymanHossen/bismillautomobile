@@ -3,10 +3,29 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 
 class RolePermission extends Model
 {
+    use Auditable;
+
+    public function auditModuleName(): string
+    {
+        return 'permissions';
+    }
+
+    /** @return list<string> */
+    public function auditEvents(): array
+    {
+        return ['updated', 'deleted'];
+    }
+
+    /** @return list<string> */
+    public function auditWatchFields(): array
+    {
+        return ['role', 'permission', 'granted'];
+    }
     protected $fillable = [
         'role',
         'permission',

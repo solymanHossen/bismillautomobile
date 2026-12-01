@@ -2,12 +2,25 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RentCar extends Model
 {
+    use Auditable;
+
+    public function auditModuleName(): string
+    {
+        return 'rent_cars';
+    }
+
+    /** @return list<string> */
+    public function auditWatchFields(): array
+    {
+        return ['models', 'category', 'is_active'];
+    }
     protected $fillable = [
         'slug',
         'category',

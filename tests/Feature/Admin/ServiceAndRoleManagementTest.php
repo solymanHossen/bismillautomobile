@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
@@ -376,5 +377,46 @@ class ServiceAndRoleManagementTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(0, RentCarBooking::whereIn('id', [$booking->id, $second->id])->count());
+    }
+
+    public function test_audit_report_is_super_admin_only_and_retention_prunes_old_logs(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $staff = User::factory()->create(['role' => UserRole::Staff->value]);
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
+
+        // Only super-admin may access audit reports
+        $this->actingAs($staff)->get('/admin/audit-reports')->assertForbidden();
+        $this->actingAs($customer)->get('/admin/audit-reports')->assertForbidden();
+        $this->actingAs($staff)->patch('/admin/audit-reports/retention', ['retention_days' => 15])->assertForbidden();
+
+        // Create an old log (45 days ago) and a recent log
+        $oldLog = AuditLog::create([
+            'actor_name' => 'Old Actor',
+            'event' => 'created',
+            'module' => 'services',
+            'description' => 'Old event to be pruned',
+            'created_at' => now()->subDays(45),
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/audit-reports')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/audit-reports', false)
+                ->where('retentionDays', 30)
+            );
+
+        // Update retention to 15 days with prune_now=true
+        $this->actingAs($admin)
+            ->patch('/admin/audit-reports/retention', [
+                'retention_days' => 15,
+                'prune_now' => true,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(15, AuditLog::retentionDays());
+        $this->assertDatabaseMissing('audit_logs', ['id' => $oldLog->id]);
+        $this->assertDatabaseHas('audit_logs', ['module' => 'audit', 'event' => 'updated']);
     }
 }

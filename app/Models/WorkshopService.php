@@ -2,11 +2,24 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class WorkshopService extends Model
 {
+    use Auditable;
+
+    public function auditModuleName(): string
+    {
+        return 'services';
+    }
+
+    /** @return list<string> */
+    public function auditWatchFields(): array
+    {
+        return ['title', 'slug', 'is_active'];
+    }
     protected $fillable = [
         'slug',
         'title',

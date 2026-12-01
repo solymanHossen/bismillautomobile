@@ -2,11 +2,30 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RentCarBooking extends Model
 {
+    use Auditable;
+
+    public function auditModuleName(): string
+    {
+        return 'rent_bookings';
+    }
+
+    /** @return list<string> */
+    public function auditEvents(): array
+    {
+        return ['updated', 'deleted'];
+    }
+
+    /** @return list<string> */
+    public function auditWatchFields(): array
+    {
+        return ['fare_amount', 'trip_status', 'payment_status'];
+    }
     protected $fillable = [
         'reference_code',
         'rent_car_id',

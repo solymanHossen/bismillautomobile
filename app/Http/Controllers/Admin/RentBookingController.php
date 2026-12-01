@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -145,6 +146,13 @@ class RentBookingController extends Controller
             'mark_unpaid' => 'marked as Unpaid',
             'delete' => 'deleted',
         };
+
+        AuditLogger::log(
+            event: 'bulk_action',
+            module: 'rent_bookings',
+            description: "Bulk action: {$count} trip(s) {$label}",
+            newValues: ['ids' => $ids, 'action' => $validated['action']],
+        );
 
         return back()->with('success', "{$count} trip(s) {$label}.");
     }

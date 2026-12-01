@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditReportController;
 use App\Http\Controllers\Admin\RentBookingController;
 use App\Http\Controllers\Admin\RentCarController;
 use App\Http\Controllers\Admin\RoleController;
@@ -174,6 +175,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::put('roles/users/{user}', [RoleController::class, 'updateUser'])->name('roles.users.update');
         Route::delete('roles/users/{user}', [RoleController::class, 'destroyUser'])->name('roles.users.destroy');
         Route::patch('roles/permissions', [RoleController::class, 'updatePermission'])->name('roles.permissions.update');
+
+        Route::get('audit-reports', [AuditReportController::class, 'index'])->name('audit-reports.index');
+        Route::patch('audit-reports/retention', [AuditReportController::class, 'updateRetention'])->name('audit-reports.retention');
+        Route::post('audit-reports/prune', [AuditReportController::class, 'pruneNow'])->name('audit-reports.prune');
     });
 });
 
