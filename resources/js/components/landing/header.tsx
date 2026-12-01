@@ -40,7 +40,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                     : 'bg-background border-border/80'
             }`}
         >
-            <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-8">
+            <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
                 <div onClick={() => scrollTo('hero')} className="cursor-pointer">
                     <BrandLogo />
                 </div>
