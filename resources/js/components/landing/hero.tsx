@@ -103,96 +103,110 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
 
     return (
         <section id="hero" className="relative w-full bg-background text-foreground font-sans overflow-hidden">
-            {/* Full-Width, Full-Background Responsive Hero */}
-            <div className="relative w-full min-h-[520px] sm:min-h-[580px] lg:min-h-[640px] flex items-center overflow-hidden">
-                {/* Full-Bleed WebP Background Image */}
-                <img
-                    src="/images/hero-showroom-workshop.webp"
-                    alt="Bismillah Automobile & Sky Net Rent A Car — Porabari Bazar, Gazipur"
-                    className="absolute inset-0 w-full h-full object-cover object-right lg:object-center"
-                />
-
-                {/* Mobile & Tablet Clean White Readability Scrim */}
+            {/* Hybrid Cinematic Hero: Full-Bleed on Desktop, Clean Showcase Card on Mobile/Tablet */}
+            <div className="relative w-full lg:min-h-[650px] flex items-center overflow-hidden">
+                {/* Subtle Ambient Top-Left Porcelain Glow (Mobile/Tablet & Desktop) */}
                 <div
-                    className="absolute inset-0 lg:hidden pointer-events-none"
+                    className="absolute inset-0 pointer-events-none"
                     style={{
                         background:
-                            'linear-gradient(180deg, color-mix(in oklch, var(--background) 92%, transparent) 0%, color-mix(in oklch, var(--background) 85%, transparent) 55%, color-mix(in oklch, var(--background) 92%, transparent) 100%)'
+                            'radial-gradient(circle at 12% 18%, color-mix(in oklch, var(--primary) 5%, transparent) 0%, transparent 45%)',
                     }}
                 />
 
-                {/* Desktop & Large-Screen Clean White Left Scrim for Crisp Text Contrast */}
+                {/* Desktop Full-Bleed WebP Background Image */}
+                <img
+                    src="/images/hero-showroom-workshop.webp"
+                    alt="Bismillah Automobile & Sky Net Rent A Car — Porabari Bazar, Gazipur"
+                    className="hidden lg:block absolute inset-0 w-full h-full object-cover object-right"
+                />
+
+                {/* Desktop Silky Porcelain Left-to-Right Fade (Matches Image 2) */}
                 <div
                     className="hidden lg:block absolute inset-0 pointer-events-none"
                     style={{
                         background:
-                            'linear-gradient(90deg, var(--background) 0%, color-mix(in oklch, var(--background) 92%, transparent) 26%, color-mix(in oklch, var(--background) 55%, transparent) 42%, transparent 62%)'
+                            'linear-gradient(90deg, var(--background) 0%, var(--background) 22%, color-mix(in oklch, var(--background) 92%, transparent) 35%, color-mix(in oklch, var(--background) 45%, transparent) 50%, transparent 66%)',
                     }}
                 />
 
-                {/* Subtle Bottom White Blend */}
+                {/* Subtle Bottom Blend into 5-Pillar Strip */}
                 <div
-                    className="absolute inset-x-0 bottom-0 h-16 pointer-events-none"
+                    className="hidden lg:block absolute inset-x-0 bottom-0 h-20 pointer-events-none"
                     style={{
-                        background: 'linear-gradient(to top, var(--background) 0%, transparent 100%)'
+                        background: 'linear-gradient(to top, var(--background) 0%, transparent 100%)',
                     }}
                 />
 
-                {/* Foreground Content Container (Aligned with Header & Page Grid on all screen sizes) */}
-                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-12 sm:py-16 lg:py-20">
-                    <div className="max-w-xl space-y-5 text-left">
-                        {/* Eyebrow */}
-                        <div className="flex items-center gap-2">
-                            <div className="w-1 h-4 bg-primary rounded-full shrink-0" />
-                            <span className="text-xs font-semibold uppercase tracking-widest text-foreground">
-                                BISMILLAH AUTOMOBILE & SERVICING CENTER
-                            </span>
+                {/* Foreground Content Container */}
+                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-10 sm:py-14 lg:py-20">
+                    <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+                        <div className="lg:col-span-6 max-w-xl space-y-5 text-left">
+                            {/* Eyebrow */}
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-1 h-4 bg-primary rounded-full shrink-0" />
+                                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-foreground/90">
+                                    BISMILLAH AUTOMOBILE &amp; SERVICING CENTER
+                                </span>
+                            </div>
+
+                            {/* Grand Display Headline */}
+                            <h1 className="text-4xl sm:text-5xl lg:text-[3.75rem] font-black tracking-tight leading-[1.05] text-foreground">
+                                Expert care. <br />
+                                <span className="text-primary">Every mile.</span>
+                            </h1>
+
+                            {/* Subtitle / Description */}
+                            <p className="text-sm sm:text-base text-muted-foreground font-medium max-w-md leading-relaxed">
+                                Professional vehicle servicing and reliable car rental in Gazipur. Skilled technicians, computerized diagnostics and trusted care for every journey.
+                            </p>
+
+                            {/* Action Buttons (Elevated Pill Style from Both References) */}
+                            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                                <Button
+                                    size="lg"
+                                    onClick={() => {
+                                        onSelectBookingMode('workshop');
+                                        scrollTo('booking');
+                                    }}
+                                    className="rounded-full px-7 h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm shadow-[0_12px_28px_-6px_color-mix(in_oklch,var(--primary)_45%,transparent)] cursor-pointer transition-all hover:-translate-y-0.5 flex items-center gap-2.5"
+                                >
+                                    <Wrench className="w-4 h-4" />
+                                    <span>Book a service</span>
+                                    <ArrowRight className="w-4 h-4" />
+                                </Button>
+
+                                <Button
+                                    size="lg"
+                                    variant="outline"
+                                    onClick={() => {
+                                        onSelectBookingMode('rental');
+                                        scrollTo('fleet');
+                                    }}
+                                    className="rounded-full px-7 h-12 bg-card/95 hover:bg-card text-foreground border-border/60 font-bold text-sm shadow-md hover:shadow-lg cursor-pointer transition-all hover:-translate-y-0.5 flex items-center gap-2.5"
+                                >
+                                    <Car className="w-4 h-4 text-primary" />
+                                    <span>Explore rental fleet</span>
+                                    <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                                </Button>
+                            </div>
+
+                            {/* Location Pin */}
+                            <div className="flex items-center gap-2 text-foreground/90 font-semibold text-sm pt-1">
+                                <MapPin className="w-4 h-4 text-primary fill-primary shrink-0" />
+                                <span>Porabari Bazar, Gazipur</span>
+                            </div>
                         </div>
 
-                        {/* Grand Display Headline */}
-                        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] text-foreground">
-                            Expert care. <br />
-                            <span className="text-primary">Every mile.</span>
-                        </h1>
-
-                        {/* Subtitle / Description with high readability contrast */}
-                        <p className="text-sm sm:text-base text-foreground/80 font-medium max-w-md leading-relaxed">
-                            Professional vehicle servicing and car rental in Gazipur. Skilled technicians, computerized diagnostics and reliable care.
-                        </p>
-
-                        {/* Action Buttons */}
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
-                            <Button
-                                size="lg"
-                                onClick={() => {
-                                    onSelectBookingMode('workshop');
-                                    scrollTo('booking');
-                                }}
-                                className="rounded-full px-6 h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-sm cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
-                            >
-                                <Wrench className="w-4 h-4" />
-                                <span>Book a service</span>
-                                <ArrowRight className="w-4 h-4 ml-0.5" />
-                            </Button>
-
-                            <Button
-                                size="lg"
-                                variant="outline"
-                                onClick={() => {
-                                    onSelectBookingMode('rental');
-                                    scrollTo('fleet');
-                                }}
-                                className="rounded-full px-6 h-11 bg-background/95 hover:bg-muted text-foreground border-border font-semibold text-sm shadow-xs cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
-                            >
-                                <Car className="w-4 h-4" />
-                                <span>Explore rental fleet</span>
-                            </Button>
-                        </div>
-
-                        {/* Location Pin */}
-                        <div className="flex items-center gap-2 text-foreground font-semibold text-sm pt-1">
-                            <MapPin className="w-4 h-4 text-primary fill-primary shrink-0" />
-                            <span>Porabari Bazar, Gazipur</span>
+                        {/* Mobile & Tablet Rounded Showcase Card (Matches Image 1 Framing) */}
+                        <div className="lg:hidden">
+                            <div className="relative overflow-hidden rounded-3xl shadow-xl aspect-[16/10] bg-muted">
+                                <img
+                                    src="/images/hero-showroom-workshop.webp"
+                                    alt="Bismillah Automobile & Sky Net Rent A Car — Porabari Bazar, Gazipur"
+                                    className="w-full h-full object-cover object-center"
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>
