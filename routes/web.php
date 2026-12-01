@@ -17,6 +17,7 @@ use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
 use App\Models\User;
 use App\Models\WorkshopService;
+use App\Services\PaymentSettings;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -120,6 +121,7 @@ Route::get('/products/{slug}', function (string $slug) {
         'slug' => $slug,
         'product' => $product->toFrontendArray(),
         'relatedProducts' => $relatedProducts,
+        'paymentConfig' => PaymentSettings::getPublicConfig(),
     ]);
 })->name('products.show');
 
@@ -263,6 +265,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::middleware('permission:manage_products')->group(function () {
         Route::get('products', [ProductController::class, 'index'])->name('products.index');
         Route::get('product-orders', [ProductController::class, 'ordersIndex'])->name('product-orders.index');
+        Route::patch('product-orders/payment-settings', [ProductController::class, 'updatePaymentSettings'])->name('product-orders.payment-settings');
         Route::get('stock', [ProductController::class, 'stockIndex'])->name('stock.index');
         Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('products', [ProductController::class, 'store'])->name('products.store');

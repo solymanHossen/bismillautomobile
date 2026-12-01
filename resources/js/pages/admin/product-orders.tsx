@@ -9,10 +9,31 @@ import { Separator } from '@/components/ui/separator';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router } from '@inertiajs/react';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Banknote, Plus, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { Label } from '@/components/ui/label';
+
+function PaymentToggle({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (checked: boolean) => void }) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            onClick={() => onCheckedChange(!checked)}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                checked ? 'bg-primary' : 'bg-input'
+            }`}
+        >
+            <span
+                className={`pointer-events-none block h-5 w-5 rounded-full bg-background shadow-sm ring-0 transition-transform ${
+                    checked ? 'translate-x-5' : 'translate-x-0'
+                }`}
+            />
+        </button>
+    );
+}
 
 interface ProductOrderItem {
     id: number;
@@ -22,14 +43,33 @@ interface ProductOrderItem {
     productSku: string;
     itemType: string;
     unitPrice: number;
+    deliveryFee?: number;
     quantity: number;
     totalAmount: number;
     customerName: string;
     customerPhone: string;
     deliveryAddress: string;
     orderStatus: 'pending' | 'confirmed' | 'delivered' | 'cancelled';
-    paymentStatus: 'unpaid' | 'paid';
+    paymentStatus: 'unpaid' | 'pending_verification' | 'paid';
+    paymentMethod?: 'cod' | 'bkash' | 'nagad';
+    paymentSenderNumber?: string;
+    paymentTrxId?: string;
     createdAt: string;
+}
+
+interface PaymentSettingsConfig {
+    codEnabled: boolean;
+    codLabel: string;
+    codInstructions: string;
+    bkashEnabled: boolean;
+    bkashNumber: string;
+    bkashAccountType: 'Merchant' | 'Personal' | 'Agent';
+    bkashInstructions: string;
+    nagadEnabled: boolean;
+    nagadNumber: string;
+    nagadAccountType: 'Merchant' | 'Personal' | 'Agent';
+    nagadInstructions: string;
+    deliveryFee: number;
 }
 
 interface AdminProductOrdersProps {
@@ -39,6 +79,7 @@ interface AdminProductOrdersProps {
         paidRevenue: number;
         pendingDue: number;
     };
+    paymentSettings: PaymentSettingsConfig;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -46,11 +87,42 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Product Orders', href: '/admin/product-orders' },
 ];
 
-export default function AdminProductOrders({ orders, products, stats }: AdminProductOrdersProps) {
+export default function AdminProductOrders({ orders, products, stats, paymentSettings }: AdminProductOrdersProps) {
     const [orderSearch, setOrderSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | ProductOrderItem['orderStatus']>('all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+    const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+
+    const paymentForm = useForm({
+        cod_enabled: paymentSettings?.codEnabled ?? true,
+        cod_label: paymentSettings?.codLabel ?? 'Cash on Delivery',
+        cod_instructions: paymentSettings?.codInstructions ?? '',
+        bkash_enabled: paymentSettings?.bkashEnabled ?? true,
+        bkash_number: paymentSettings?.bkashNumber ?? '',
+        bkash_account_type: paymentSettings?.bkashAccountType ?? 'Merchant',
+        bkash_instructions: paymentSettings?.bkashInstructions ?? '',
+        nagad_enabled: paymentSettings?.nagadEnabled ?? false,
+        nagad_number: paymentSettings?.nagadNumber ?? '',
+        nagad_account_type: paymentSettings?.nagadAccountType ?? 'Personal',
+        nagad_instructions: paymentSettings?.nagadInstructions ?? '',
+        delivery_fee: paymentSettings?.deliveryFee ?? 0,
+    });
+
+    const savePaymentSettings = (e: React.FormEvent) => {
+        e.preventDefault();
+        paymentForm.patch('/admin/product-orders/payment-settings', {
+            preserveScroll: true,
+            onSuccess: () => {
+                setPaymentDialogOpen(false);
+                toast.success('Payment settings updated.');
+            },
+            onError: (errors) => {
+                const first = Object.values(errors)[0];
+                if (first) toast.error(String(first));
+            },
+        });
+    };
 
     const [orderDialogOpen, setOrderDialogOpen] = useState(false);
     const [selectedProductId, setSelectedProductId] = useState<string>('');
@@ -162,13 +234,25 @@ export default function AdminProductOrders({ orders, products, stats }: AdminPro
                             </CardDescription>
                         </div>
 
-                        <Button
-                            onClick={openNewOrder}
-                            className="h-9 gap-1.5 self-start rounded-full px-4 text-xs font-semibold sm:self-center sm:text-sm"
-                        >
-                            <Plus className="h-4 w-4" />
-                            <span>New Order</span>
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setPaymentDialogOpen(true)}
+                                className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm"
+                            >
+                                <Settings2 className="h-4 w-4 text-primary" />
+                                <span>Payment Settings</span>
+                            </Button>
+
+                            <Button
+                                onClick={openNewOrder}
+                                className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm"
+                            >
+                                <Plus className="h-4 w-4" />
+                                <span>New Order</span>
+                            </Button>
+                        </div>
                     </CardHeader>
 
                     <Separator />
@@ -264,8 +348,20 @@ export default function AdminProductOrders({ orders, products, stats }: AdminPro
                                                         <Badge variant="outline" className="text-xs">
                                                             Qty: {order.quantity}
                                                         </Badge>
-                                                        <Badge variant={order.paymentStatus === 'paid' ? 'default' : 'outline'} className="text-xs capitalize">
-                                                            {order.paymentStatus}
+                                                        <Badge variant="secondary" className="text-xs uppercase">
+                                                            {order.paymentMethod === 'cod'
+                                                                ? 'COD'
+                                                                : order.paymentMethod || 'COD'}
+                                                        </Badge>
+                                                        <Badge
+                                                            variant={order.paymentStatus === 'paid' ? 'default' : 'outline'}
+                                                            className={`text-xs capitalize ${
+                                                                order.paymentStatus === 'pending_verification'
+                                                                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                                                    : ''
+                                                            }`}
+                                                        >
+                                                            {order.paymentStatus.replace('_', ' ')}
                                                         </Badge>
                                                     </div>
                                                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -275,6 +371,15 @@ export default function AdminProductOrders({ orders, products, stats }: AdminPro
                                                             <>
                                                                 <span>•</span>
                                                                 <span>{order.deliveryAddress}</span>
+                                                            </>
+                                                        )}
+                                                        {order.paymentTrxId && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span className="font-mono font-semibold text-foreground">
+                                                                    TrxID: {order.paymentTrxId}
+                                                                    {order.paymentSenderNumber ? ` (${order.paymentSenderNumber})` : ''}
+                                                                </span>
                                                             </>
                                                         )}
                                                         <span>•</span>
@@ -311,11 +416,12 @@ export default function AdminProductOrders({ orders, products, stats }: AdminPro
                                                         router.put(`/admin/products/orders/${order.id}`, { payment_status: val }, { preserveScroll: true })
                                                     }
                                                 >
-                                                    <SelectTrigger className="h-9 w-[105px] text-xs capitalize">
+                                                    <SelectTrigger className="h-9 w-[140px] text-xs capitalize">
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent>
                                                         <SelectItem value="unpaid">Unpaid</SelectItem>
+                                                        <SelectItem value="pending_verification">Pending Verify</SelectItem>
                                                         <SelectItem value="paid">Paid</SelectItem>
                                                     </SelectContent>
                                                 </Select>
@@ -435,6 +541,203 @@ export default function AdminProductOrders({ orders, products, stats }: AdminPro
                             Delete {selectedIds.length} Order(s)
                         </Button>
                     </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Admin Payment Settings Control Dialog */}
+            <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>Order Payment &amp; Delivery Settings</DialogTitle>
+                        <DialogDescription>
+                            Control which payment methods customers can use at checkout (COD, bKash, Nagad) and set delivery charges.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <form onSubmit={savePaymentSettings} className="space-y-5">
+                        {/* Cash on Delivery */}
+                        <div className="border-border bg-muted/25 space-y-3 rounded-2xl border p-4">
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="bg-primary/10 text-primary flex h-9 w-9 items-center justify-center rounded-xl">
+                                        <Banknote className="h-4 w-4" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-bold text-foreground">Cash on Delivery (COD)</p>
+                                        <p className="text-xs text-muted-foreground">Pay cash upon delivery or pickup</p>
+                                    </div>
+                                </div>
+                                <PaymentToggle
+                                    checked={paymentForm.data.cod_enabled}
+                                    onCheckedChange={(checked) => paymentForm.setData('cod_enabled', checked)}
+                                />
+                            </div>
+                            {paymentForm.data.cod_enabled && (
+                                <div className="space-y-2.5 pt-1">
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Display Label</Label>
+                                        <Input
+                                            value={paymentForm.data.cod_label}
+                                            onChange={(e) => paymentForm.setData('cod_label', e.target.value)}
+                                            className="h-9 text-xs"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Checkout Instructions</Label>
+                                        <Input
+                                            value={paymentForm.data.cod_instructions}
+                                            onChange={(e) => paymentForm.setData('cod_instructions', e.target.value)}
+                                            className="h-9 text-xs"
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* bKash */}
+                        <div className="border-border bg-muted/25 space-y-3 rounded-2xl border p-4">
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E2136E]/10 text-[#E2136E]">
+                                        <Smartphone className="h-4 w-4" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-bold text-foreground">bKash Payment</p>
+                                        <p className="text-xs text-muted-foreground">Collect TrxID &amp; sender number</p>
+                                    </div>
+                                </div>
+                                <PaymentToggle
+                                    checked={paymentForm.data.bkash_enabled}
+                                    onCheckedChange={(checked) => paymentForm.setData('bkash_enabled', checked)}
+                                />
+                            </div>
+                            {paymentForm.data.bkash_enabled && (
+                                <div className="space-y-2.5 pt-1">
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">bKash Number</Label>
+                                            <Input
+                                                value={paymentForm.data.bkash_number}
+                                                onChange={(e) => paymentForm.setData('bkash_number', e.target.value)}
+                                                placeholder="01XXXXXXXXX"
+                                                className="h-9 font-mono text-xs"
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Account Type</Label>
+                                            <Select
+                                                value={paymentForm.data.bkash_account_type}
+                                                onValueChange={(val: 'Merchant' | 'Personal' | 'Agent') =>
+                                                    paymentForm.setData('bkash_account_type', val)
+                                                }
+                                            >
+                                                <SelectTrigger className="h-9 text-xs">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="Merchant">Merchant</SelectItem>
+                                                    <SelectItem value="Personal">Personal</SelectItem>
+                                                    <SelectItem value="Agent">Agent</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">bKash Instructions</Label>
+                                        <Input
+                                            value={paymentForm.data.bkash_instructions}
+                                            onChange={(e) => paymentForm.setData('bkash_instructions', e.target.value)}
+                                            className="h-9 text-xs"
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Nagad */}
+                        <div className="border-border bg-muted/25 space-y-3 rounded-2xl border p-4">
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F6921E]/10 text-[#F6921E]">
+                                        <Smartphone className="h-4 w-4" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-bold text-foreground">Nagad Payment</p>
+                                        <p className="text-xs text-muted-foreground">Optional Nagad mobile banking</p>
+                                    </div>
+                                </div>
+                                <PaymentToggle
+                                    checked={paymentForm.data.nagad_enabled}
+                                    onCheckedChange={(checked) => paymentForm.setData('nagad_enabled', checked)}
+                                />
+                            </div>
+                            {paymentForm.data.nagad_enabled && (
+                                <div className="space-y-2.5 pt-1">
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Nagad Number</Label>
+                                            <Input
+                                                value={paymentForm.data.nagad_number}
+                                                onChange={(e) => paymentForm.setData('nagad_number', e.target.value)}
+                                                placeholder="01XXXXXXXXX"
+                                                className="h-9 font-mono text-xs"
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Account Type</Label>
+                                            <Select
+                                                value={paymentForm.data.nagad_account_type}
+                                                onValueChange={(val: 'Merchant' | 'Personal' | 'Agent') =>
+                                                    paymentForm.setData('nagad_account_type', val)
+                                                }
+                                            >
+                                                <SelectTrigger className="h-9 text-xs">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="Merchant">Merchant</SelectItem>
+                                                    <SelectItem value="Personal">Personal</SelectItem>
+                                                    <SelectItem value="Agent">Agent</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Nagad Instructions</Label>
+                                        <Input
+                                            value={paymentForm.data.nagad_instructions}
+                                            onChange={(e) => paymentForm.setData('nagad_instructions', e.target.value)}
+                                            className="h-9 text-xs"
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Standard Delivery Fee */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor="delivery-fee" className="text-xs font-semibold">
+                                Standard Delivery Fee (BDT)
+                            </Label>
+                            <Input
+                                id="delivery-fee"
+                                type="number"
+                                min={0}
+                                value={paymentForm.data.delivery_fee}
+                                onChange={(e) => paymentForm.setData('delivery_fee', Math.max(0, Number(e.target.value) || 0))}
+                                className="h-9 font-mono text-xs"
+                            />
+                        </div>
+
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setPaymentDialogOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={paymentForm.processing}>
+                                {paymentForm.processing ? 'Saving...' : 'Save Payment Settings'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
                 </DialogContent>
             </Dialog>
         </AppLayout>

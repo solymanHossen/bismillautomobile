@@ -71,6 +71,8 @@ interface CustomerProductOrder {
     deliveryAddress: string;
     orderStatus: string;
     paymentStatus: string;
+    paymentMethod?: string;
+    paymentTrxId?: string;
     notes?: string;
     createdAt?: string;
 }
@@ -724,6 +726,11 @@ export default function CustomerAccount({
                                                                                 {order.orderCode}
                                                                             </span>
                                                                             <div className="flex items-center gap-1.5">
+                                                                                <Badge variant="secondary" className="text-[11px] uppercase">
+                                                                                    {order.paymentMethod === 'cod'
+                                                                                        ? 'COD'
+                                                                                        : order.paymentMethod || 'COD'}
+                                                                                </Badge>
                                                                                 <StatusBadge status={order.orderStatus} />
                                                                                 <StatusBadge status={order.paymentStatus} />
                                                                             </div>
@@ -742,6 +749,15 @@ export default function CustomerAccount({
                                                                                 <strong className="text-foreground">
                                                                                     {order.quantity}
                                                                                 </strong>
+                                                                                {order.paymentTrxId && (
+                                                                                    <>
+                                                                                        {' '}
+                                                                                        · TrxID:{' '}
+                                                                                        <span className="font-mono font-semibold text-foreground">
+                                                                                            {order.paymentTrxId}
+                                                                                        </span>
+                                                                                    </>
+                                                                                )}
                                                                             </p>
                                                                         </div>
 

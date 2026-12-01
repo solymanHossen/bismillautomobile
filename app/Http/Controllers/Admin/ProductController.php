@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductOrder;
 use App\Models\StockMovement;
 use App\Services\AuditLogger;
+use App\Services\PaymentSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -42,7 +43,55 @@ class ProductController extends Controller
                 'paidRevenue' => $paidRevenue,
                 'pendingDue' => $pendingDue,
             ],
+            'paymentSettings' => PaymentSettings::getPublicConfig(),
         ]);
+    }
+
+    public function updatePaymentSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'cod_enabled' => ['required', 'boolean'],
+            'cod_label' => ['required', 'string', 'max:80'],
+            'cod_instructions' => ['nullable', 'string', 'max:300'],
+            'bkash_enabled' => ['required', 'boolean'],
+            'bkash_number' => ['nullable', 'string', 'max:30'],
+            'bkash_account_type' => ['required', Rule::in(['Merchant', 'Personal', 'Agent'])],
+            'bkash_instructions' => ['nullable', 'string', 'max:300'],
+            'nagad_enabled' => ['required', 'boolean'],
+            'nagad_number' => ['nullable', 'string', 'max:30'],
+            'nagad_account_type' => ['required', Rule::in(['Merchant', 'Personal', 'Agent'])],
+            'nagad_instructions' => ['nullable', 'string', 'max:300'],
+            'delivery_fee' => ['required', 'integer', 'min:0', 'max:50000'],
+        ]);
+
+        if (! $validated['cod_enabled'] && ! $validated['bkash_enabled'] && ! $validated['nagad_enabled']) {
+            return back()->withErrors([
+                'cod_enabled' => 'At least one payment method must remain enabled.',
+            ]);
+        }
+
+        if ($validated['bkash_enabled'] && trim((string) ($validated['bkash_number'] ?? '')) === '') {
+            return back()->withErrors([
+                'bkash_number' => 'Please enter your bKash number before enabling bKash.',
+            ]);
+        }
+
+        if ($validated['nagad_enabled'] && trim((string) ($validated['nagad_number'] ?? '')) === '') {
+            return back()->withErrors([
+                'nagad_number' => 'Please enter your Nagad number before enabling Nagad.',
+            ]);
+        }
+
+        PaymentSettings::saveFromValidated($validated);
+
+        AuditLogger::record('updated', 'payment_settings', null, 'Order Payment Settings', [
+            'cod_enabled' => $validated['cod_enabled'],
+            'bkash_enabled' => $validated['bkash_enabled'],
+            'nagad_enabled' => $validated['nagad_enabled'],
+            'delivery_fee' => $validated['delivery_fee'],
+        ]);
+
+        return back()->with('success', 'Payment settings updated successfully.');
     }
 
     public function stockIndex(): Response
@@ -274,7 +323,10 @@ class ProductController extends Controller
             'customer_phone' => ['required', 'string', 'max:30'],
             'delivery_address' => ['nullable', 'string', 'max:255'],
             'order_status' => ['required', Rule::in(['pending', 'confirmed', 'delivered', 'cancelled'])],
-            'payment_status' => ['required', Rule::in(['unpaid', 'paid'])],
+            'payment_status' => ['required', Rule::in(['unpaid', 'pending_verification', 'paid'])],
+            'payment_method' => ['sometimes', 'required', Rule::in(['cod', 'bkash', 'nagad'])],
+            'payment_sender_number' => ['nullable', 'string', 'max:30'],
+            'payment_trx_id' => ['nullable', 'string', 'max:80'],
         ]);
 
         $product = ! empty($validated['product_id']) ? Product::find($validated['product_id']) : null;
@@ -290,6 +342,7 @@ class ProductController extends Controller
                 'product_sku' => $product?->sku,
                 'item_type' => $product?->item_type ?? 'part',
                 'unit_price' => $unitPrice,
+                'delivery_fee' => 0,
                 'quantity' => $qty,
                 'total_amount' => $unitPrice * $qty,
                 'customer_name' => $validated['customer_name'],
@@ -297,6 +350,9 @@ class ProductController extends Controller
                 'delivery_address' => $validated['delivery_address'] ?? null,
                 'order_status' => $validated['order_status'],
                 'payment_status' => $validated['payment_status'],
+                'payment_method' => $validated['payment_method'] ?? 'cod',
+                'payment_sender_number' => $validated['payment_sender_number'] ?? null,
+                'payment_trx_id' => $validated['payment_trx_id'] ?? null,
             ]);
 
             if ($product && $validated['order_status'] !== 'cancelled' && $product->stock_qty > 0) {
@@ -316,7 +372,7 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'order_status' => ['sometimes', 'required', Rule::in(['pending', 'confirmed', 'delivered', 'cancelled'])],
-            'payment_status' => ['sometimes', 'required', Rule::in(['unpaid', 'paid'])],
+            'payment_status' => ['sometimes', 'required', Rule::in(['unpaid', 'pending_verification', 'paid'])],
             'total_amount' => ['sometimes', 'required', 'integer', 'min:0'],
         ]);
 
