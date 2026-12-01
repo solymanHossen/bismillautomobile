@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Models\Booking;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -47,7 +49,39 @@ Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.st
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
+        $user = request()->user();
+        $isStaffOrAdmin = $user && ($user->isSuperAdmin() || $user->isStaff());
+
+        $bookingsQuery = $isStaffOrAdmin
+            ? Booking::query()
+            : Booking::query()->where(function ($q) use ($user) {
+                if ($user?->email) {
+                    $q->where('email', $user->email);
+                }
+                if ($user?->phone) {
+                    $q->orWhere('phone', $user->phone);
+                }
+            });
+
+        return Inertia::render('dashboard', [
+            'stats' => [
+                'totalBookings' => (clone $bookingsQuery)->count(),
+                'workshopBookings' => (clone $bookingsQuery)->where('division', 'workshop')->count(),
+                'rentalBookings' => (clone $bookingsQuery)->where('division', 'rental')->count(),
+                'totalUsers' => $isStaffOrAdmin ? User::count() : null,
+            ],
+            'recentBookings' => (clone $bookingsQuery)->latest()->take(6)->get([
+                'id',
+                'reference_code',
+                'division',
+                'full_name',
+                'phone',
+                'service_or_vehicle',
+                'preferred_date',
+                'status',
+                'created_at',
+            ]),
+        ]);
     })->name('dashboard');
 });
 
