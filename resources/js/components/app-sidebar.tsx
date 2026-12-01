@@ -4,29 +4,8 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Globe, LayoutGrid, ShieldCheck, Wrench } from 'lucide-react';
+import { Car, Globe, LayoutGrid, ShieldCheck, Wrench } from 'lucide-react';
 import AppLogo from './app-logo';
-
-const baseNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        url: '/dashboard',
-        icon: LayoutGrid,
-    },
-];
-
-const superAdminNavItems: NavItem[] = [
-    {
-        title: 'Workshop Services',
-        url: '/admin/services',
-        icon: Wrench,
-    },
-    {
-        title: 'Role Management',
-        url: '/admin/roles',
-        icon: ShieldCheck,
-    },
-];
 
 const footerNavItems: NavItem[] = [
     {
@@ -39,7 +18,43 @@ const footerNavItems: NavItem[] = [
 export function AppSidebar() {
     const { auth } = usePage<SharedData>().props;
     const isSuperAdmin = auth?.user?.role === 'super-admin';
-    const navItems = isSuperAdmin ? [...baseNavItems, ...superAdminNavItems] : baseNavItems;
+    const permissions = auth?.permissions ?? {};
+
+    const navItems: NavItem[] = [
+        {
+            title: 'Dashboard',
+            url: '/dashboard',
+            icon: LayoutGrid,
+        },
+        ...((isSuperAdmin || permissions.manage_services)
+            ? [
+                  {
+                      title: 'Workshop Services',
+                      url: '/admin/services',
+                      icon: Wrench,
+                  },
+              ]
+            : []),
+        ...((isSuperAdmin || permissions.manage_rent_cars)
+            ? [
+                  {
+                      title: 'Rent Cars',
+                      url: '/admin/rent-cars',
+                      icon: Car,
+                  },
+              ]
+            : []),
+        ...(isSuperAdmin
+            ? [
+                  {
+                      title: 'Role Management',
+                      url: '/admin/roles',
+                      icon: ShieldCheck,
+                  },
+              ]
+            : []),
+    ];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>

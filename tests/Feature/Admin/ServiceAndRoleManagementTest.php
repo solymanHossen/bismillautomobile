@@ -3,9 +3,11 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\UserRole;
+use App\Models\RentCar;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Models\WorkshopService;
+use Database\Seeders\RentCarSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\WorkshopServiceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,6 +25,7 @@ class ServiceAndRoleManagementTest extends TestCase
         parent::setUp();
 
         $this->seed(WorkshopServiceSeeder::class);
+        $this->seed(RentCarSeeder::class);
         $this->seed(RolePermissionSeeder::class);
     }
 
@@ -48,6 +51,7 @@ class ServiceAndRoleManagementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('rent-car/index', false)
+                ->has('cars', 5)
             );
 
         $this->get('/services/dent-repair')
@@ -220,5 +224,59 @@ class ServiceAndRoleManagementTest extends TestCase
             ->assertRedirect();
 
         $this->assertTrue(RolePermission::hasPermission(UserRole::Staff, 'manage_services'));
+    }
+
+    public function test_rent_car_crud_and_role_permission_integration(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $staff = User::factory()->create(['role' => UserRole::Staff->value]);
+
+        // Staff is blocked from /admin/rent-cars by default
+        $this->actingAs($staff)->get('/admin/rent-cars')->assertForbidden();
+
+        // Grant manage_rent_cars to Staff via Role Management
+        $this->actingAs($admin)
+            ->patch('/admin/roles/permissions', [
+                'role' => UserRole::Staff->value,
+                'permission' => 'manage_rent_cars',
+                'granted' => true,
+            ])
+            ->assertRedirect();
+
+        // Now Staff can access /admin/rent-cars and create a Rent Car
+        $this->actingAs($staff)
+            ->get('/admin/rent-cars')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/rent-cars', false)
+                ->has('cars', 5)
+            );
+
+        $carImage = UploadedFile::fake()->image('corolla-cross.webp', 1200, 800);
+
+        $this->actingAs($staff)
+            ->post('/admin/rent-cars', [
+                'models' => 'Toyota Corolla Cross',
+                'slug' => 'toyota-corolla-cross',
+                'category' => 'SUV',
+                'seat_group' => '4',
+                'passengers' => '4 Passengers + Chauffeur',
+                'luggage' => '4 Suitcases',
+                'image_file' => $carImage,
+                'description' => 'Hybrid executive crossover SUV for comfortable highway and Dhaka airport travel.',
+                'is_active' => true,
+            ])
+            ->assertRedirect(route('admin.rent-cars.index'));
+
+        $createdCar = RentCar::where('slug', 'toyota-corolla-cross')->firstOrFail();
+        $this->assertStringStartsWith('/storage/rent-cars/toyota-corolla-cross/', (string) $createdCar->image);
+
+        // Toggle hidden & delete
+        $this->actingAs($staff)->patch("/admin/rent-cars/{$createdCar->id}/toggle")->assertRedirect();
+        $this->assertFalse($createdCar->fresh()->is_active);
+
+        $this->actingAs($staff)->delete("/admin/rent-cars/{$createdCar->id}")->assertRedirect();
+        $this->assertFalse(RentCar::where('slug', 'toyota-corolla-cross')->exists());
     }
 }

@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\RentCarController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\BookingController;
 use App\Models\Booking;
+use App\Models\RentCar;
 use App\Models\User;
 use App\Models\WorkshopService;
 use Illuminate\Support\Facades\Route;
@@ -57,7 +59,14 @@ Route::get('/services/{slug}', function (string $slug) {
 })->name('services.show');
 
 Route::get('/rent-car', function () {
-    return Inertia::render('rent-car/index');
+    return Inertia::render('rent-car/index', [
+        'cars' => RentCar::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+    ]);
 })->name('rent-car.index');
 
 Route::get('/products/{slug}', function (string $slug) {
@@ -117,21 +126,36 @@ Route::middleware(['auth'])->group(function () {
     })->name('dashboard');
 });
 
-Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('services', [ServiceController::class, 'index'])->name('services.index');
-    Route::get('services/create', [ServiceController::class, 'create'])->name('services.create');
-    Route::post('services', [ServiceController::class, 'store'])->name('services.store');
-    Route::get('services/{service}/edit', [ServiceController::class, 'edit'])->name('services.edit');
-    Route::put('services/{service}', [ServiceController::class, 'update'])->name('services.update');
-    Route::patch('services/{service}/toggle', [ServiceController::class, 'toggle'])->name('services.toggle');
-    Route::patch('services/{service}/move', [ServiceController::class, 'move'])->name('services.move');
-    Route::delete('services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware('permission:manage_services')->group(function () {
+        Route::get('services', [ServiceController::class, 'index'])->name('services.index');
+        Route::get('services/create', [ServiceController::class, 'create'])->name('services.create');
+        Route::post('services', [ServiceController::class, 'store'])->name('services.store');
+        Route::get('services/{service}/edit', [ServiceController::class, 'edit'])->name('services.edit');
+        Route::put('services/{service}', [ServiceController::class, 'update'])->name('services.update');
+        Route::patch('services/{service}/toggle', [ServiceController::class, 'toggle'])->name('services.toggle');
+        Route::patch('services/{service}/move', [ServiceController::class, 'move'])->name('services.move');
+        Route::delete('services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+    });
 
-    Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
-    Route::post('roles/users', [RoleController::class, 'storeUser'])->name('roles.users.store');
-    Route::put('roles/users/{user}', [RoleController::class, 'updateUser'])->name('roles.users.update');
-    Route::delete('roles/users/{user}', [RoleController::class, 'destroyUser'])->name('roles.users.destroy');
-    Route::patch('roles/permissions', [RoleController::class, 'updatePermission'])->name('roles.permissions.update');
+    Route::middleware('permission:manage_rent_cars')->group(function () {
+        Route::get('rent-cars', [RentCarController::class, 'index'])->name('rent-cars.index');
+        Route::get('rent-cars/create', [RentCarController::class, 'create'])->name('rent-cars.create');
+        Route::post('rent-cars', [RentCarController::class, 'store'])->name('rent-cars.store');
+        Route::get('rent-cars/{rentCar}/edit', [RentCarController::class, 'edit'])->name('rent-cars.edit');
+        Route::put('rent-cars/{rentCar}', [RentCarController::class, 'update'])->name('rent-cars.update');
+        Route::patch('rent-cars/{rentCar}/toggle', [RentCarController::class, 'toggle'])->name('rent-cars.toggle');
+        Route::patch('rent-cars/{rentCar}/move', [RentCarController::class, 'move'])->name('rent-cars.move');
+        Route::delete('rent-cars/{rentCar}', [RentCarController::class, 'destroy'])->name('rent-cars.destroy');
+    });
+
+    Route::middleware('role:super-admin')->group(function () {
+        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('roles/users', [RoleController::class, 'storeUser'])->name('roles.users.store');
+        Route::put('roles/users/{user}', [RoleController::class, 'updateUser'])->name('roles.users.update');
+        Route::delete('roles/users/{user}', [RoleController::class, 'destroyUser'])->name('roles.users.destroy');
+        Route::patch('roles/permissions', [RoleController::class, 'updatePermission'])->name('roles.permissions.update');
+    });
 });
 
 require __DIR__.'/settings.php';

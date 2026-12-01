@@ -23,8 +23,9 @@ import {
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-interface RentalVehicle {
-    id: string;
+export interface RentalVehicle {
+    id: number | string;
+    slug?: string;
     category: 'Private Car' | 'Noah Microbus' | 'HiAce Van' | 'SUV';
     seatGroup: '4' | '7-8' | '11-14';
     bengali: string;
@@ -34,6 +35,8 @@ interface RentalVehicle {
     image: string;
     desc: string;
     suitable: string;
+    sortOrder?: number;
+    isActive?: boolean;
 }
 
 const RENTAL_VEHICLES: RentalVehicle[] = [
@@ -101,7 +104,7 @@ const RENTAL_VEHICLES: RentalVehicle[] = [
 
 type VehicleCategoryFilter = 'all' | RentalVehicle['category'];
 
-export default function RentCarIndex() {
+export default function RentCarIndex({ cars = RENTAL_VEHICLES }: { cars?: RentalVehicle[] }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [category, setCategory] = useState<VehicleCategoryFilter>('all');
 
@@ -118,7 +121,7 @@ export default function RentCarIndex() {
 
     const filteredCars = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        return RENTAL_VEHICLES.filter((car) => {
+        return cars.filter((car) => {
             const matchesSearch =
                 !q ||
                 car.models.toLowerCase().includes(q) ||
@@ -128,7 +131,7 @@ export default function RentCarIndex() {
             const matchesCategory = category === 'all' || car.category === category;
             return matchesSearch && matchesCategory;
         });
-    }, [searchQuery, category]);
+    }, [cars, searchQuery, category]);
 
     const hasActiveFilters = searchQuery.trim() !== '' || category !== 'all';
 
@@ -258,7 +261,7 @@ export default function RentCarIndex() {
                         <div className="mb-5 flex items-center justify-between text-xs text-muted-foreground sm:text-sm">
                             <span>
                                 Showing <strong className="text-foreground">{filteredCars.length}</strong> of{' '}
-                                <strong className="text-foreground">{RENTAL_VEHICLES.length}</strong> vehicles
+                                <strong className="text-foreground">{cars.length}</strong> vehicles
                             </span>
                             <span className="inline-flex items-center gap-1.5 font-medium">
                                 <MapPin className="h-3.5 w-3.5 text-primary" />

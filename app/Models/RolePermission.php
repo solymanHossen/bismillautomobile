@@ -78,6 +78,16 @@ class RolePermission extends Model
                     UserRole::Customer->value => false,
                 ],
             ],
+            'manage_rent_cars' => [
+                'label' => 'Manage Rent Cars',
+                'description' => 'Create, edit, reorder, activate, or remove Sky Net rental vehicles.',
+                'group' => 'Administration',
+                'defaults' => [
+                    UserRole::SuperAdmin->value => true,
+                    UserRole::Staff->value => false,
+                    UserRole::Customer->value => false,
+                ],
+            ],
             'manage_users' => [
                 'label' => 'Manage User Accounts',
                 'description' => 'Create accounts, update profiles, and manage staff or customer users.',

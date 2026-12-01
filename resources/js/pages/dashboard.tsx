@@ -42,6 +42,7 @@ export default function Dashboard({
 }: DashboardProps) {
     const { auth } = usePage<SharedData>().props;
     const userRole = auth.user?.role ?? 'customer';
+    const permissions = auth.permissions ?? {};
     const isAdminOrStaff = userRole === 'super-admin' || userRole === 'staff';
 
     const statCards = [
@@ -89,21 +90,29 @@ export default function Dashboard({
                             <CardDescription className="text-sm sm:text-base">{auth.user?.email}</CardDescription>
                         </div>
                         <div className="flex flex-wrap items-center gap-2.5">
+                            {(userRole === 'super-admin' || permissions.manage_services) && (
+                                <Button variant="secondary" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
+                                    <Link href="/admin/services" className="flex items-center gap-2">
+                                        <Wrench className="h-4 w-4" />
+                                        <span>Manage Services</span>
+                                    </Link>
+                                </Button>
+                            )}
+                            {(userRole === 'super-admin' || permissions.manage_rent_cars) && (
+                                <Button variant="secondary" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
+                                    <Link href="/admin/rent-cars" className="flex items-center gap-2">
+                                        <Car className="h-4 w-4" />
+                                        <span>Manage Rent Cars</span>
+                                    </Link>
+                                </Button>
+                            )}
                             {userRole === 'super-admin' && (
-                                <>
-                                    <Button variant="secondary" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
-                                        <Link href="/admin/services" className="flex items-center gap-2">
-                                            <Wrench className="h-4 w-4" />
-                                            <span>Manage Services</span>
-                                        </Link>
-                                    </Button>
-                                    <Button variant="secondary" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
-                                        <Link href="/admin/roles" className="flex items-center gap-2">
-                                            <Users className="h-4 w-4" />
-                                            <span>Role Management</span>
-                                        </Link>
-                                    </Button>
-                                </>
+                                <Button variant="secondary" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
+                                    <Link href="/admin/roles" className="flex items-center gap-2">
+                                        <Users className="h-4 w-4" />
+                                        <span>Role Management</span>
+                                    </Link>
+                                </Button>
                             )}
                             <Button variant="outline" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
                                 <Link href="/" className="flex items-center gap-2">
