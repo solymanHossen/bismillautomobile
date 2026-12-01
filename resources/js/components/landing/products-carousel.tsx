@@ -30,7 +30,7 @@ function ProductImage({ src, alt }: { src: string; alt: string }) {
             src={src}
             alt={alt}
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06]"
         />
     );
 }
@@ -98,25 +98,38 @@ export function ProductsCarousel({ products }: ProductsCarouselProps) {
                     </div>
 
                     <CarouselContent className="-ml-4 -my-5 py-5">
-                        {items.map((product) => (
-                            <CarouselItem key={product.slug} className="basis-full pl-4 sm:basis-1/2 lg:basis-1/3 xl:basis-1/4">
-                                <Link href={`/products/${product.slug}`} className="group block h-full">
-                                    <Card className="border-border/50 bg-card/95 hover:border-primary/30 relative flex h-full flex-col justify-between overflow-hidden rounded-[22px] shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.03] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_44px_-15px_rgba(0,0,0,0.14)] dark:ring-white/[0.06]">
-                                        <div>
-                                            <div className="bg-muted/40 relative aspect-[4/3] overflow-hidden">
-                                                <ProductImage src={product.image} alt={product.name} />
-                                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/5 opacity-60 transition-opacity duration-300 group-hover:opacity-80" />
+                        {items.map((product) => {
+                            const isOutOfStock = product.stockStatus.toLowerCase().includes('out');
 
-                                                <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                                                    <Badge className="bg-background/90 text-foreground border-border/50 hover:bg-background/95 border px-2.5 py-0.5 text-[10.5px] font-semibold tracking-wide shadow-2xs backdrop-blur-md">
-                                                        {product.brand}
-                                                    </Badge>
-                                                    <span className="bg-background/90 text-foreground/90 border-border/50 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold shadow-2xs backdrop-blur-md">
-                                                        <span className="bg-primary h-1.5 w-1.5 rounded-full" />
-                                                        {product.stockStatus}
-                                                    </span>
+                            return (
+                                <CarouselItem key={product.slug} className="basis-full pl-4 sm:basis-1/2 lg:basis-1/3 xl:basis-1/4">
+                                    <Link href={`/products/${product.slug}`} className="group block h-full">
+                                        <Card className="border-border/50 bg-card/95 hover:border-primary/30 relative flex h-full flex-col justify-between overflow-hidden rounded-[22px] shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.03] backdrop-blur-xl transition-all duration-300 hover:shadow-[0_18px_38px_-14px_rgba(0,0,0,0.12)] dark:ring-white/[0.06]">
+                                            <div>
+                                                <div className="bg-muted/40 relative aspect-[4/3] overflow-hidden">
+                                                    <ProductImage src={product.image} alt={product.name} />
+                                                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/5 opacity-60 transition-opacity duration-500 group-hover:opacity-80" />
+
+                                                    <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                                                        <Badge className="bg-background/90 text-foreground border-border/50 hover:bg-background/95 border px-2.5 py-0.5 text-[10.5px] font-semibold tracking-wide shadow-2xs backdrop-blur-md">
+                                                            {product.brand}
+                                                        </Badge>
+                                                        <span
+                                                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold shadow-2xs backdrop-blur-md ${
+                                                                isOutOfStock
+                                                                    ? 'border-red-500/25 bg-red-50/90 text-red-700 dark:bg-red-950/75 dark:text-red-400'
+                                                                    : 'border-emerald-500/25 bg-emerald-50/90 text-emerald-700 dark:bg-emerald-950/75 dark:text-emerald-400'
+                                                            }`}
+                                                        >
+                                                            <span
+                                                                className={`h-1.5 w-1.5 rounded-full ${
+                                                                    isOutOfStock ? 'bg-red-500' : 'bg-emerald-500'
+                                                                }`}
+                                                            />
+                                                            {product.stockStatus}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                            </div>
 
                                             <CardHeader className="space-y-1.5 p-4 pb-3.5 text-left">
                                                 <span className="text-muted-foreground/80 truncate text-[10.5px] font-semibold tracking-wider uppercase">
@@ -145,7 +158,8 @@ export function ProductsCarousel({ products }: ProductsCarouselProps) {
                                     </Card>
                                 </Link>
                             </CarouselItem>
-                        ))}
+                            );
+                        })}
                     </CarouselContent>
                 </Carousel>
             </div>
