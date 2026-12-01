@@ -97,12 +97,12 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                     </Button>
                 </div>
 
-                {/* 3-Column Minimal Fleet Cards */}
-                <div className="grid grid-cols-1 gap-5 text-left md:grid-cols-3">
+                {/* 3-Column Premium Fleet Cards */}
+                <div className="grid grid-cols-1 gap-6 text-left md:grid-cols-3">
                     {fleet.map((item) => (
                         <Card
                             key={item.id}
-                            className="border-border/50 bg-card/95 hover:border-primary/30 group relative flex h-full flex-col justify-between overflow-hidden rounded-[22px] shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.03] backdrop-blur-xl transition-all duration-300 hover:shadow-[0_18px_38px_-14px_rgba(0,0,0,0.12)] dark:ring-white/[0.06]"
+                            className="border-border/50 bg-card/95 hover:border-primary/35 group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl shadow-[0_4px_20px_-6px_rgba(0,0,0,0.07)] ring-1 ring-black/[0.03] backdrop-blur-xl transition-all duration-500 hover:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.13)] dark:ring-white/[0.06]"
                         >
                             <div>
                                 {/* Studio Image Showcase */}
@@ -110,70 +110,75 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                                     <img
                                         src={item.image}
                                         alt={item.category}
-                                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
                                     />
-                                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/5 opacity-60 transition-opacity duration-500 group-hover:opacity-80" />
+                                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10 opacity-65 transition-opacity duration-500 group-hover:opacity-80" />
 
-                                    <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                                        <Badge className="bg-background/90 text-foreground border-border/50 hover:bg-background/95 border px-2.5 py-0.5 text-[10.5px] font-semibold tracking-wide shadow-2xs backdrop-blur-md">
+                                    <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between gap-2">
+                                        <Badge className="bg-background/90 text-foreground border-border/50 hover:bg-background/95 border px-3 py-1 text-[11px] font-semibold tracking-wide shadow-2xs backdrop-blur-md">
                                             {item.category}
                                         </Badge>
-                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/90 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 shadow-2xs backdrop-blur-md dark:bg-emerald-950/75 dark:text-emerald-400">
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/95 px-3 py-1 text-[11px] font-semibold text-emerald-700 shadow-2xs backdrop-blur-md dark:bg-emerald-950/80 dark:text-emerald-400">
                                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                             Ready Dispatch
                                         </span>
                                     </div>
                                 </div>
 
-                                <CardHeader className="space-y-1.5 p-5 pb-2.5">
-                                    <span className="text-muted-foreground/80 text-[10.5px] font-semibold tracking-wider uppercase">
+                                <CardHeader className="space-y-1.5 p-5 pb-3 sm:p-6 sm:pb-3">
+                                    <span className="text-primary/90 text-xs font-semibold tracking-wider uppercase">
                                         Chauffeur Included
                                     </span>
-                                    <h3 className="text-foreground group-hover:text-primary line-clamp-1 text-[17px] leading-snug font-bold tracking-tight transition-colors">
+                                    <h3 className="text-foreground group-hover:text-primary line-clamp-1 text-lg leading-snug font-extrabold tracking-tight transition-colors sm:text-[19px]">
                                         {item.models}
                                     </h3>
                                 </CardHeader>
 
-                                <CardContent className="space-y-4 px-5 pb-5">
-                                    <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed">
+                                <CardContent className="space-y-4 px-5 pb-5 sm:px-6 sm:pb-6">
+                                    <p className="text-muted-foreground line-clamp-2 text-[13.5px] leading-relaxed sm:text-sm">
                                         {item.desc}
                                     </p>
 
-                                    {/* Clean Compact Spec Pills */}
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="bg-muted/60 text-foreground/85 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium">
-                                            <Users className="text-primary h-3.5 w-3.5" />
-                                            {item.seats}
-                                        </span>
-                                        <span className="bg-muted/60 text-foreground/85 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium">
-                                            <Luggage className="text-primary h-3.5 w-3.5" />
-                                            {item.luggage}
-                                        </span>
-                                        <span className="bg-muted/60 text-foreground/85 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium">
-                                            <Snowflake className="text-primary h-3.5 w-3.5" />
-                                            {item.ac}
-                                        </span>
+                                    {/* Architectural 3-Column Spec Bar */}
+                                    <div className="border-border/60 bg-muted/35 grid grid-cols-3 divide-x divide-border/60 rounded-2xl border py-2.5 text-center">
+                                        <div className="flex flex-col items-center justify-center gap-1 px-2">
+                                            <Users className="text-primary h-4 w-4" />
+                                            <span className="text-foreground text-xs font-semibold">{item.seats}</span>
+                                        </div>
+                                        <div className="flex flex-col items-center justify-center gap-1 px-2">
+                                            <Luggage className="text-primary h-4 w-4" />
+                                            <span className="text-foreground text-xs font-semibold">{item.luggage}</span>
+                                        </div>
+                                        <div className="flex flex-col items-center justify-center gap-1 px-2">
+                                            <Snowflake className="text-primary h-4 w-4" />
+                                            <span className="text-foreground text-xs font-semibold">{item.ac}</span>
+                                        </div>
                                     </div>
                                 </CardContent>
                             </div>
 
-                            <CardFooter className="border-border/40 bg-muted/[0.18] flex items-center justify-between gap-3 border-t px-5 py-3.5">
+                            <CardFooter className="border-border/40 bg-muted/[0.18] flex items-center justify-between gap-3 border-t px-5 py-4 sm:px-6">
                                 <a
                                     href="tel:+8801946949100"
-                                    className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+                                    className="group/phone flex flex-col text-left transition-colors"
                                 >
-                                    <Phone className="text-primary h-3.5 w-3.5" />
-                                    <span className="font-mono font-semibold">01946-949100</span>
+                                    <span className="text-muted-foreground text-[10.5px] font-medium tracking-wider uppercase">
+                                        Hotline
+                                    </span>
+                                    <span className="text-foreground group-hover/phone:text-primary inline-flex items-center gap-1.5 font-mono text-sm font-bold transition-colors">
+                                        <Phone className="text-primary h-3.5 w-3.5" />
+                                        01946-949100
+                                    </span>
                                 </a>
 
                                 <Button
                                     type="button"
                                     size="sm"
                                     onClick={() => handleSelect(item.category)}
-                                    className="bg-background text-foreground ring-border/70 hover:bg-primary hover:text-primary-foreground hover:ring-primary h-8 cursor-pointer rounded-full px-4 text-xs font-semibold shadow-2xs ring-1 transition-all duration-200"
+                                    className="bg-background text-foreground ring-border/70 hover:bg-primary hover:text-primary-foreground hover:ring-primary h-9.5 cursor-pointer rounded-full px-4.5 text-[13px] font-semibold shadow-2xs ring-1 transition-all duration-200"
                                 >
                                     <span>Book {item.category}</span>
-                                    <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                                    <ArrowRight className="ml-1.5 h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                                 </Button>
                             </CardFooter>
                         </Card>
