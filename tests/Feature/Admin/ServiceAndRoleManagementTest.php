@@ -9,6 +9,8 @@ use App\Models\WorkshopService;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\WorkshopServiceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -59,6 +61,7 @@ class ServiceAndRoleManagementTest extends TestCase
 
     public function test_super_admin_can_create_update_toggle_and_delete_dynamic_workshop_services(): void
     {
+        Storage::fake('public');
         $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
 
         $this->actingAs($admin)
@@ -70,11 +73,26 @@ class ServiceAndRoleManagementTest extends TestCase
             );
 
         $this->actingAs($admin)
+            ->get('/admin/services/create')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/service-form', false)
+                ->where('service', null)
+            );
+
+        $iconUpload = UploadedFile::fake()->image('icon.webp', 128, 128);
+        $heroUpload = UploadedFile::fake()->image('hero.webp', 1200, 800);
+        $galleryUpload = UploadedFile::fake()->image('gallery.webp', 800, 600);
+
+        $this->actingAs($admin)
             ->post('/admin/services', [
                 'title' => 'AC & Cooling',
                 'slug' => 'ac-cooling',
                 'subtitle' => 'Gas Refill & Compressor',
                 'icon_name' => 'gauge',
+                'icon_image_file' => $iconUpload,
+                'hero_image_file' => $heroUpload,
+                'gallery_files' => [$galleryUpload],
                 'headline_main' => 'Ice cold.',
                 'headline_accent' => 'Zero leaks.',
                 'description' => 'Complete automotive AC gas recovery, compressor repair, and cabin cooling diagnostics.',
@@ -84,11 +102,22 @@ class ServiceAndRoleManagementTest extends TestCase
                 'vehicle_scope' => 'All Sedans & SUVs',
                 'is_active' => true,
             ])
-            ->assertRedirect();
+            ->assertRedirect(route('admin.services.index'));
 
         $created = WorkshopService::where('slug', 'ac-cooling')->firstOrFail();
         $this->assertSame('AC & Cooling', $created->title);
         $this->assertTrue($created->is_active);
+        $this->assertStringStartsWith('/storage/services/ac-cooling/icons/', (string) $created->icon_image);
+        $this->assertStringStartsWith('/storage/services/ac-cooling/hero/', (string) $created->hero_image);
+        $this->assertStringStartsWith('/storage/services/ac-cooling/gallery/', (string) ($created->gallery[0]['url'] ?? ''));
+
+        $this->actingAs($admin)
+            ->get("/admin/services/{$created->id}/edit")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/service-form', false)
+                ->where('service.slug', 'ac-cooling')
+            );
 
         $this->get('/services/ac-cooling')->assertOk();
 

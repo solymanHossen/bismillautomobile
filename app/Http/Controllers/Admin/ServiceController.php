@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\WorkshopService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -26,20 +27,53 @@ class ServiceController extends Controller
         ]);
     }
 
+    public function create(): Response
+    {
+        return Inertia::render('admin/service-form', [
+            'service' => null,
+        ]);
+    }
+
+    public function edit(WorkshopService $service): Response
+    {
+        return Inertia::render('admin/service-form', [
+            'service' => $service->toFrontendArray(),
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validateService($request);
+        $slug = $validated['slug'];
 
         $iconImage = $validated['icon_image'] ?? null;
         if ($request->hasFile('icon_image_file')) {
-            $path = $request->file('icon_image_file')->store('services', 'public');
-            $iconImage = '/storage/' . $path;
+            $iconImage = $this->storeInFolder($request->file('icon_image_file'), "services/{$slug}/icons");
+        }
+
+        $heroImage = ($validated['hero_image'] ?? null) ?: null;
+        if ($request->hasFile('hero_image_file')) {
+            $heroImage = $this->storeInFolder($request->file('hero_image_file'), "services/{$slug}/hero");
+        }
+
+        $gallery = $validated['gallery'] ?? [];
+        if ($request->hasFile('gallery_files')) {
+            foreach ($request->file('gallery_files') as $idx => $file) {
+                if ($file instanceof UploadedFile) {
+                    $storedUrl = $this->storeInFolder($file, "services/{$slug}/gallery");
+                    $caption = $request->input("gallery_captions.{$idx}") ?: "{$validated['title']} — Workshop Gallery";
+                    $gallery[] = [
+                        'url' => $storedUrl,
+                        'caption' => $caption,
+                    ];
+                }
+            }
         }
 
         $maxOrder = (int) WorkshopService::query()->max('sort_order');
 
         WorkshopService::create([
-            'slug' => $validated['slug'],
+            'slug' => $slug,
             'title' => $validated['title'],
             'subtitle' => $validated['subtitle'],
             'service_key' => ($validated['service_key'] ?? null) ?: $validated['title'],
@@ -48,8 +82,8 @@ class ServiceController extends Controller
             'headline_main' => $validated['headline_main'],
             'headline_accent' => $validated['headline_accent'],
             'description' => $validated['description'],
-            'hero_image' => ($validated['hero_image'] ?? null) ?: null,
-            'gallery' => $validated['gallery'] ?? [],
+            'hero_image' => $heroImage,
+            'gallery' => $gallery,
             'turnaround' => $validated['turnaround'],
             'warranty' => $validated['warranty'],
             'bay_spec' => $validated['bay_spec'],
@@ -61,24 +95,44 @@ class ServiceController extends Controller
             'is_active' => $validated['is_active'] ?? true,
         ]);
 
-        return back()->with('success', "Service \"{$validated['title']}\" created successfully.");
+        return redirect()
+            ->route('admin.services.index')
+            ->with('success', "Service \"{$validated['title']}\" created successfully.");
     }
 
     public function update(Request $request, WorkshopService $service): RedirectResponse
     {
         $validated = $this->validateService($request, $service->id);
+        $slug = $validated['slug'];
 
         $iconImage = $validated['icon_image'] ?? $service->icon_image;
         if ($request->hasFile('icon_image_file')) {
-            if ($service->icon_image && str_starts_with($service->icon_image, '/storage/')) {
-                Storage::disk('public')->delete(str_replace('/storage/', '', $service->icon_image));
+            $this->deleteLocalStorageFile($service->icon_image);
+            $iconImage = $this->storeInFolder($request->file('icon_image_file'), "services/{$slug}/icons");
+        }
+
+        $heroImage = ($validated['hero_image'] ?? null) ?: $service->hero_image;
+        if ($request->hasFile('hero_image_file')) {
+            $this->deleteLocalStorageFile($service->hero_image);
+            $heroImage = $this->storeInFolder($request->file('hero_image_file'), "services/{$slug}/hero");
+        }
+
+        $gallery = $validated['gallery'] ?? ($service->gallery ?? []);
+        if ($request->hasFile('gallery_files')) {
+            foreach ($request->file('gallery_files') as $idx => $file) {
+                if ($file instanceof UploadedFile) {
+                    $storedUrl = $this->storeInFolder($file, "services/{$slug}/gallery");
+                    $caption = $request->input("gallery_captions.{$idx}") ?: "{$validated['title']} — Workshop Gallery";
+                    $gallery[] = [
+                        'url' => $storedUrl,
+                        'caption' => $caption,
+                    ];
+                }
             }
-            $path = $request->file('icon_image_file')->store('services', 'public');
-            $iconImage = '/storage/' . $path;
         }
 
         $service->update([
-            'slug' => $validated['slug'],
+            'slug' => $slug,
             'title' => $validated['title'],
             'subtitle' => $validated['subtitle'],
             'service_key' => ($validated['service_key'] ?? null) ?: $validated['title'],
@@ -87,8 +141,8 @@ class ServiceController extends Controller
             'headline_main' => $validated['headline_main'],
             'headline_accent' => $validated['headline_accent'],
             'description' => $validated['description'],
-            'hero_image' => ($validated['hero_image'] ?? null) ?: null,
-            'gallery' => $validated['gallery'] ?? $service->gallery,
+            'hero_image' => $heroImage,
+            'gallery' => $gallery,
             'turnaround' => $validated['turnaround'],
             'warranty' => $validated['warranty'],
             'bay_spec' => $validated['bay_spec'],
@@ -100,7 +154,9 @@ class ServiceController extends Controller
             'is_active' => $validated['is_active'] ?? $service->is_active,
         ]);
 
-        return back()->with('success', "Service \"{$service->title}\" updated successfully.");
+        return redirect()
+            ->route('admin.services.index')
+            ->with('success', "Service \"{$service->title}\" updated successfully.");
     }
 
     public function toggle(WorkshopService $service): RedirectResponse
@@ -142,14 +198,33 @@ class ServiceController extends Controller
 
     public function destroy(WorkshopService $service): RedirectResponse
     {
-        if ($service->icon_image && str_starts_with($service->icon_image, '/storage/')) {
-            Storage::disk('public')->delete(str_replace('/storage/', '', $service->icon_image));
+        $this->deleteLocalStorageFile($service->icon_image);
+        $this->deleteLocalStorageFile($service->hero_image);
+
+        foreach ($service->gallery ?? [] as $item) {
+            $this->deleteLocalStorageFile($item['url'] ?? null);
         }
 
         $title = $service->title;
         $service->delete();
 
         return back()->with('success', "Service \"{$title}\" deleted.");
+    }
+
+    private function storeInFolder(UploadedFile $file, string $folder): string
+    {
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'webp');
+        $filename = Str::uuid()->toString() . '.' . $ext;
+        $path = $file->storeAs($folder, $filename, 'public');
+
+        return '/storage/' . $path;
+    }
+
+    private function deleteLocalStorageFile(?string $url): void
+    {
+        if ($url && str_starts_with($url, '/storage/')) {
+            Storage::disk('public')->delete(str_replace('/storage/', '', $url));
+        }
     }
 
     /**
@@ -186,11 +261,16 @@ class ServiceController extends Controller
                 'gauge',
             ])],
             'icon_image' => ['nullable', 'string', 'max:500'],
-            'icon_image_file' => ['nullable', 'image', 'max:2048'],
+            'icon_image_file' => ['nullable', 'image', 'max:4096'],
             'headline_main' => ['required', 'string', 'max:120'],
             'headline_accent' => ['required', 'string', 'max:120'],
             'description' => ['required', 'string', 'max:1000'],
             'hero_image' => ['nullable', 'string', 'max:500'],
+            'hero_image_file' => ['nullable', 'image', 'max:6144'],
+            'gallery_files' => ['nullable', 'array'],
+            'gallery_files.*' => ['image', 'max:6144'],
+            'gallery_captions' => ['nullable', 'array'],
+            'gallery_captions.*' => ['nullable', 'string', 'max:255'],
             'turnaround' => ['required', 'string', 'max:80'],
             'warranty' => ['required', 'string', 'max:80'],
             'bay_spec' => ['required', 'string', 'max:100'],

@@ -104,7 +104,9 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('services', [ServiceController::class, 'index'])->name('services.index');
+    Route::get('services/create', [ServiceController::class, 'create'])->name('services.create');
     Route::post('services', [ServiceController::class, 'store'])->name('services.store');
+    Route::get('services/{service}/edit', [ServiceController::class, 'edit'])->name('services.edit');
     Route::put('services/{service}', [ServiceController::class, 'update'])->name('services.update');
     Route::patch('services/{service}/toggle', [ServiceController::class, 'toggle'])->name('services.toggle');
     Route::patch('services/{service}/move', [ServiceController::class, 'move'])->name('services.move');

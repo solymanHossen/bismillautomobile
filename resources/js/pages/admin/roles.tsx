@@ -1,4 +1,3 @@
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,8 +12,6 @@ import { type BreadcrumbItem, type SharedData, type UserRole } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
-    AlertCircle,
-    CheckCircle2,
     Lock,
     Pencil,
     Plus,
@@ -22,8 +19,9 @@ import {
     Shield,
     Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { z } from 'zod';
 
 interface ManagedUser {
@@ -84,8 +82,8 @@ function roleLabel(role: UserRole): string {
 }
 
 export default function AdminRoles({ users, roles, permissionsCatalog, permissionMatrix }: AdminRolesProps) {
-    const { auth, flash, errors: pageErrors } = usePage<
-        SharedData & { flash?: { success?: string; error?: string }; errors?: Record<string, string> }
+    const { auth, errors: pageErrors } = usePage<
+        SharedData & { errors?: Record<string, string> }
     >().props;
 
     const [searchQuery, setSearchQuery] = useState('');
@@ -223,25 +221,17 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
 
     const errorBanner = pageErrors?.role || pageErrors?.user || pageErrors?.permission;
 
+    useEffect(() => {
+        if (errorBanner) {
+            toast.error(errorBanner);
+        }
+    }, [errorBanner]);
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Role Management — Super Admin" />
 
             <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-                {flash?.success && (
-                    <Alert className="border-primary/30 bg-primary/5">
-                        <CheckCircle2 className="h-4 w-4 text-primary" />
-                        <AlertDescription className="text-foreground font-medium">{flash.success}</AlertDescription>
-                    </Alert>
-                )}
-
-                {errorBanner && (
-                    <Alert variant="destructive">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertDescription>{errorBanner}</AlertDescription>
-                    </Alert>
-                )}
-
                 {/* User Accounts & Role Assignment */}
                 <Card className="border-border bg-card shadow-xs">
                     <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
