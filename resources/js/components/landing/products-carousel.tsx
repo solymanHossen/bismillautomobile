@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, PackageCheck, ShieldCheck } from 'lucide-react';
+import { ArrowRight, PackageCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardFooter, CardHeader } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { AUTO_PRODUCTS, type AutoProduct } from '@/data/products';
 
@@ -64,39 +64,35 @@ export function ProductsCarousel({ products }: ProductsCarouselProps) {
                     }}
                     className="w-full space-y-10"
                 >
-                    <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-                        <div className="max-w-2xl space-y-2.5 text-left">
-                            <div className="flex items-center gap-2">
-                                <div className="bg-primary h-4 w-1 rounded-full" />
-                                <span className="text-primary text-xs font-semibold tracking-widest uppercase">
-                                    Genuine Spare Parts &amp; Components
-                                </span>
-                            </div>
-                            <h2 className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                        <div className="space-y-1.5 text-left">
+                            <span className="text-primary text-[11px] font-bold tracking-[0.18em] uppercase">
+                                Genuine Parts
+                            </span>
+                            <h2 className="text-foreground text-2xl font-extrabold tracking-tight sm:text-3xl">
                                 Authentic Car Parts For Sale
                             </h2>
-                            <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
-                                Browse factory-sealed lubricants, brake pads, iridium plugs, shock absorbers, and OEM filters stocked at our
-                                Porabari Bazar, Gazipur counter.
+                            <p className="text-muted-foreground text-sm">
+                                Factory-sealed lubricants, brake pads, spark plugs &amp; OEM filters.
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3">
-                            <div className="text-muted-foreground bg-background/70 border-border/60 hidden items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur-sm sm:flex">
-                                <ShieldCheck className="text-primary h-4 w-4" />
-                                <span>100% Genuine &amp; Tested Parts</span>
-                            </div>
-
-                            <Button variant="outline" size="sm" asChild className="bg-background/80 rounded-full backdrop-blur-sm">
+                        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                asChild
+                                className="text-muted-foreground hover:text-foreground h-9 rounded-full px-3.5 text-xs font-semibold"
+                            >
                                 <Link href="/products" className="gap-1.5">
-                                    View All Products
+                                    View All
                                     <ArrowRight className="h-3.5 w-3.5" />
                                 </Link>
                             </Button>
 
-                            <div className="hidden items-center gap-1.5 sm:flex">
-                                <CarouselPrevious className="bg-card/90 border-border/80 text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary static h-9 w-9 translate-y-0 cursor-pointer shadow-xs backdrop-blur-sm" />
-                                <CarouselNext className="bg-card/90 border-border/80 text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary static h-9 w-9 translate-y-0 cursor-pointer shadow-xs backdrop-blur-sm" />
+                            <div className="bg-background/80 ring-border/60 hidden items-center gap-1 rounded-full p-1 ring-1 backdrop-blur-sm sm:flex">
+                                <CarouselPrevious className="text-muted-foreground hover:bg-primary hover:text-primary-foreground static h-7 w-7 translate-y-0 cursor-pointer border-0 bg-transparent shadow-none" />
+                                <CarouselNext className="text-muted-foreground hover:bg-primary hover:text-primary-foreground static h-7 w-7 translate-y-0 cursor-pointer border-0 bg-transparent shadow-none" />
                             </div>
                         </div>
                     </div>
@@ -104,54 +100,41 @@ export function ProductsCarousel({ products }: ProductsCarouselProps) {
                     <CarouselContent className="-ml-4">
                         {items.map((product) => (
                             <CarouselItem key={product.slug} className="basis-full pl-4 sm:basis-1/2 lg:basis-1/3 xl:basis-1/4">
-                                <Card className="border-border/70 bg-card/90 hover:border-primary/35 group flex h-full flex-col justify-between overflow-hidden rounded-2xl shadow-xs backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-                                    <div>
-                                        <Link href={`/products/${product.slug}`} className="block">
-                                            <div className="bg-muted/50 relative aspect-[4/3] overflow-hidden">
+                                <Link href={`/products/${product.slug}`} className="group block h-full">
+                                    <Card className="border-border/50 bg-card/85 hover:border-primary/30 flex h-full flex-col justify-between overflow-hidden rounded-2xl shadow-xs backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                                        <div>
+                                            <div className="bg-muted/40 relative aspect-[4/3] overflow-hidden">
                                                 <ProductImage src={product.image} alt={product.name} />
-                                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                                                 <div className="absolute top-3 left-3">
-                                                    <Badge className="bg-background/90 text-foreground border-border/70 hover:bg-background border text-[11px] font-semibold shadow-2xs backdrop-blur-md">
+                                                    <Badge className="bg-background/85 text-foreground border-border/60 border px-2.5 py-0.5 text-[10.5px] font-semibold shadow-2xs backdrop-blur-md">
                                                         {product.brand}
                                                     </Badge>
                                                 </div>
                                             </div>
-                                        </Link>
 
-                                        <CardHeader className="space-y-1.5 p-4 pb-2 text-left">
-                                            <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11px] font-medium">
-                                                <span className="truncate">{product.category}</span>
-                                                <span className="text-primary inline-flex shrink-0 items-center gap-1 font-semibold">
-                                                    <PackageCheck className="h-3.5 w-3.5" />
-                                                    {product.stockStatus}
-                                                </span>
-                                            </div>
-                                            <Link href={`/products/${product.slug}`} className="block">
-                                                <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-base leading-snug font-bold transition-colors">
+                                            <CardHeader className="space-y-1.5 p-4 pb-3 text-left">
+                                                <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11px] font-medium">
+                                                    <span className="truncate">{product.category}</span>
+                                                    <span className="text-primary/90 shrink-0 text-[10.5px] font-semibold">
+                                                        {product.stockStatus}
+                                                    </span>
+                                                </div>
+                                                <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-[15px] leading-snug font-bold tracking-tight transition-colors">
                                                     {product.name}
                                                 </h3>
-                                            </Link>
-                                        </CardHeader>
+                                            </CardHeader>
+                                        </div>
 
-                                        <CardContent className="px-4 pb-3 text-left">
-                                            <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed">{product.shortDesc}</p>
-                                        </CardContent>
-                                    </div>
-
-                                    <CardFooter className="border-border/60 flex items-center justify-between gap-2 border-t p-4 pt-3">
-                                        <div className="text-foreground font-mono text-base font-extrabold">{product.price}</div>
-                                        <Button
-                                            size="sm"
-                                            asChild
-                                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-9 cursor-pointer rounded-full px-4 text-xs font-semibold shadow-xs transition-transform duration-200 group-hover:scale-[1.02]"
-                                        >
-                                            <Link href={`/products/${product.slug}`} className="flex items-center gap-1.5">
-                                                <span>View Details</span>
-                                                <ArrowRight className="h-3.5 w-3.5" />
-                                            </Link>
-                                        </Button>
-                                    </CardFooter>
-                                </Card>
+                                        <CardFooter className="border-border/40 flex items-center justify-between gap-2 border-t px-4 py-3">
+                                            <span className="text-foreground font-mono text-base font-extrabold tracking-tight">
+                                                {product.price}
+                                            </span>
+                                            <span className="bg-muted/80 text-foreground group-hover:bg-primary group-hover:text-primary-foreground flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 group-hover:scale-105">
+                                                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                                            </span>
+                                        </CardFooter>
+                                    </Card>
+                                </Link>
                             </CarouselItem>
                         ))}
                     </CarouselContent>
