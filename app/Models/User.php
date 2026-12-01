@@ -88,7 +88,7 @@ class User extends Authenticatable
     public function homeRoute(): string
     {
         return $this->isCustomer()
-            ? route('home', absolute: false)
+            ? route('customer.account', absolute: false)
             : route('dashboard', absolute: false);
     }
 }

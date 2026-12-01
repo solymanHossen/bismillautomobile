@@ -5,15 +5,18 @@ import {
     Car,
     CheckCircle2,
     Clock,
+    KeyRound,
     Mail,
     MapPin,
     Package,
+    Palette,
     Phone,
     Settings,
     ShoppingBag,
     Wrench,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import AppearanceTabs from '@/components/appearance-tabs';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -90,7 +93,7 @@ interface CustomerAccountProps {
     rentBookings: CustomerRentBooking[];
 }
 
-type ActivityTab = 'all' | 'orders' | 'requests' | 'rentals';
+type ActivityTab = 'all' | 'orders' | 'requests' | 'rentals' | 'appearance';
 
 function StatusBadge({ status }: { status: string }) {
     const normalized = status.toLowerCase();
@@ -148,6 +151,7 @@ export default function CustomerAccount({
             { id: 'orders' as const, label: 'Product Orders', count: productOrders.length },
             { id: 'requests' as const, label: 'Service Requests', count: bookings.length },
             { id: 'rentals' as const, label: 'Car Rentals', count: rentBookings.length },
+            { id: 'appearance' as const, label: 'Appearance', count: null },
         ],
         [totalActivity, productOrders.length, bookings.length, rentBookings.length],
     );
@@ -155,6 +159,7 @@ export default function CustomerAccount({
     const showOrders = activeTab === 'all' || activeTab === 'orders';
     const showRequests = activeTab === 'all' || activeTab === 'requests';
     const showRentals = activeTab === 'all' || activeTab === 'rentals';
+    const showAppearance = activeTab === 'appearance';
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground font-sans">
@@ -324,15 +329,17 @@ export default function CustomerAccount({
                                         }`}
                                     >
                                         <span>{tab.label}</span>
-                                        <span
-                                            className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
-                                                isActive
-                                                    ? 'bg-primary-foreground/20 text-primary-foreground'
-                                                    : 'bg-muted text-muted-foreground'
-                                            }`}
-                                        >
-                                            {tab.count}
-                                        </span>
+                                        {tab.count !== null && (
+                                            <span
+                                                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                                    isActive
+                                                        ? 'bg-primary-foreground/20 text-primary-foreground'
+                                                        : 'bg-muted text-muted-foreground'
+                                                }`}
+                                            >
+                                                {tab.count}
+                                            </span>
+                                        )}
                                     </button>
                                 );
                             })}
@@ -354,8 +361,63 @@ export default function CustomerAccount({
                         </div>
                     </div>
 
-                    {/* Empty All-Activity State */}
-                    {totalActivity === 0 ? (
+                    {/* Appearance Tab OR Activity Lists */}
+                    {showAppearance ? (
+                        <div className="grid gap-6 lg:grid-cols-2">
+                            <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                <CardContent className="space-y-4 p-6">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                            <Palette className="h-4 w-4" />
+                                        </div>
+                                        <div>
+                                            <h2 className="text-base font-extrabold text-foreground">
+                                                Theme &amp; Appearance
+                                            </h2>
+                                            <p className="text-xs text-muted-foreground">
+                                                Choose how Bismillah Automobile looks for you.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <Separator className="bg-border/60" />
+                                    <AppearanceTabs />
+                                </CardContent>
+                            </Card>
+
+                            <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                <CardContent className="space-y-4 p-6">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                            <Settings className="h-4 w-4" />
+                                        </div>
+                                        <div>
+                                            <h2 className="text-base font-extrabold text-foreground">
+                                                Account &amp; Security
+                                            </h2>
+                                            <p className="text-xs text-muted-foreground">
+                                                Manage your personal details and password.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <Separator className="bg-border/60" />
+                                    <div className="flex flex-wrap gap-3">
+                                        <Button variant="outline" asChild className="rounded-full px-5 text-xs font-semibold">
+                                            <Link href={route('profile.edit')}>
+                                                <Settings className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                                                Edit Profile Info
+                                            </Link>
+                                        </Button>
+                                        <Button variant="outline" asChild className="rounded-full px-5 text-xs font-semibold">
+                                            <Link href={route('password.edit')}>
+                                                <KeyRound className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                                                Change Password
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </div>
+                    ) : totalActivity === 0 ? (
                         <Card className="rounded-2xl border-dashed border-border bg-card">
                             <CardContent className="flex flex-col items-center justify-center px-6 py-16 text-center">
                                 <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
