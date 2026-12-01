@@ -313,7 +313,7 @@ class ServiceAndRoleManagementTest extends TestCase
             ->get('/admin/rent-bookings')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('admin/rent-bookings', false)
+                ->component('admin/rent-cars', false)
                 ->has('bookings', 1)
                 ->has('routes', 6)
             );

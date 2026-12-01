@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { CalendarCheck, Car, FileClock, Globe, LayoutGrid, ShieldCheck, Wrench } from 'lucide-react';
+import { Car, FileClock, Globe, LayoutGrid, ShieldCheck, Wrench } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const footerNavItems: NavItem[] = [
@@ -38,14 +38,9 @@ export function AppSidebar() {
         ...((isSuperAdmin || permissions.manage_rent_cars)
             ? [
                   {
-                      title: 'Rent Cars',
+                      title: 'Rent Car',
                       url: '/admin/rent-cars',
                       icon: Car,
-                  },
-                  {
-                      title: 'Rent Bookings & Fares',
-                      url: '/admin/rent-bookings',
-                      icon: CalendarCheck,
                   },
               ]
             : []),

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\RentCar;
+use App\Models\RentCarBooking;
+use App\Models\RentCarRoute;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -15,8 +17,20 @@ use Inertia\Response;
 
 class RentCarController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $allBookings = RentCarBooking::query()->latest()->get();
+        $paidRevenue = (int) $allBookings->where('payment_status', 'paid')->sum('fare_amount');
+        $pendingCollection = (int) $allBookings
+            ->where('payment_status', '!=', 'paid')
+            ->where('trip_status', '!=', 'cancelled')
+            ->sum('fare_amount');
+
+        $tab = $request->query('tab', 'cars');
+        if (! in_array($tab, ['cars', 'trips', 'routes'], true)) {
+            $tab = 'cars';
+        }
+
         return Inertia::render('admin/rent-cars', [
             'cars' => RentCar::query()
                 ->ordered()
@@ -24,6 +38,16 @@ class RentCarController extends Controller
                 ->map
                 ->toFrontendArray()
                 ->values(),
+            'bookings' => $allBookings->map->toFrontendArray()->values(),
+            'routes' => RentCarRoute::query()->with('rentCar')->latest()->get()->map->toFrontendArray()->values(),
+            'stats' => [
+                'totalTrips' => $allBookings->count(),
+                'activeTrips' => $allBookings->whereIn('trip_status', ['pending', 'confirmed', 'on_trip'])->count(),
+                'completedTrips' => $allBookings->where('trip_status', 'completed')->count(),
+                'paidRevenue' => $paidRevenue,
+                'pendingCollection' => $pendingCollection,
+            ],
+            'initialTab' => $tab,
         ]);
     }
 

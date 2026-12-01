@@ -26,7 +26,7 @@ class RentBookingController extends Controller
             ->where('trip_status', '!=', 'cancelled')
             ->sum('fare_amount');
 
-        return Inertia::render('admin/rent-bookings', [
+        return Inertia::render('admin/rent-cars', [
             'bookings' => $allBookings->map->toFrontendArray()->values(),
             'cars' => RentCar::query()->ordered()->get()->map->toFrontendArray()->values(),
             'routes' => RentCarRoute::query()->with('rentCar')->latest()->get()->map->toFrontendArray()->values(),
@@ -37,6 +37,7 @@ class RentBookingController extends Controller
                 'paidRevenue' => $paidRevenue,
                 'pendingCollection' => $pendingCollection,
             ],
+            'initialTab' => 'trips',
         ]);
     }
 
