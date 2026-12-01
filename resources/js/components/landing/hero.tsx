@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { Wrench, Car, ArrowRight, ArrowUpRight, MapPin } from 'lucide-react';
+import { Wrench, Car, ArrowRight, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { WORKSHOP_SERVICES } from '@/data/services';
 
 interface HeroProps {
@@ -113,34 +114,46 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                 </div>
             </div>
 
-            {/* Full-Width Modern Stylish 5-Pillar Strip (Directly below Hero, zero overlap) */}
+            {/* Full-Width Modern Stylish 5-Pillar Strip matching exact reference */}
             <div className="w-full border-y border-border bg-muted/30">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                         {WORKSHOP_SERVICES.map((item) => (
-                            <Link
-                                key={item.slug}
-                                href={`/services/${item.slug}`}
-                                className="group flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-card border border-border hover:border-primary/40 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer"
-                            >
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-primary/8 border border-primary/15 group-hover:bg-primary/15 flex items-center justify-center shrink-0 transition-colors duration-200 p-1.5">
-                                        <img
-                                            src={`/images/services/${item.slug}.png`}
-                                            alt={item.title}
-                                            className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-200"
-                                        />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <div className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                                            {item.title}
+                            <Link key={item.slug} href={`/services/${item.slug}`} className="block group">
+                                <Card className="relative overflow-hidden flex flex-row items-center justify-between gap-2.5 p-3.5 sm:p-4 rounded-2xl bg-card border-border hover:border-primary/40 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-primary/15 p-2">
+                                            <img
+                                                src={`/images/services/${item.slug}.png`}
+                                                alt={item.title}
+                                                className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-200"
+                                            />
                                         </div>
-                                        <div className="text-xs text-muted-foreground truncate">
-                                            {item.subtitle}
+
+                                        <div className="w-px h-8 bg-border shrink-0" />
+
+                                        <div className="min-w-0">
+                                            <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                                                {item.title}
+                                            </div>
+                                            <div className="text-xs text-muted-foreground truncate">
+                                                {item.subtitle}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <ArrowUpRight className="w-4 h-4 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 hidden sm:block" />
+
+                                    <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-xs transition-transform duration-200 group-hover:translate-x-0.5">
+                                        <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+                                    </div>
+
+                                    {/* Bottom-center tapered primary accent bar */}
+                                    <div
+                                        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-primary"
+                                        style={{
+                                            clipPath: 'polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%)'
+                                        }}
+                                    />
+                                </Card>
                             </Link>
                         ))}
                     </div>
