@@ -316,8 +316,16 @@ class ServiceAndRoleManagementTest extends TestCase
             ->get('/admin/rent-bookings')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('admin/rent-cars', false)
+                ->component('admin/rent-bookings', false)
                 ->has('bookings', 1)
+                ->has('routes', 6)
+            );
+
+        $this->actingAs($admin)
+            ->get('/admin/rent-routes')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/rent-routes', false)
                 ->has('routes', 6)
             );
 
@@ -480,6 +488,20 @@ class ServiceAndRoleManagementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/products', false)
+            );
+
+        $this->actingAs($staff)
+            ->get('/admin/product-orders')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/product-orders', false)
+            );
+
+        $this->actingAs($staff)
+            ->get('/admin/stock')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/stock', false)
             );
 
         // Create a car listing with uploaded image

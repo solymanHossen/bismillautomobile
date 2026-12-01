@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Car, FileClock, Globe, LayoutGrid, ShieldCheck, ShoppingBag, Wrench } from 'lucide-react';
+import { Boxes, CalendarCheck, Car, ClipboardList, FileClock, Globe, LayoutGrid, Route, ShieldCheck, ShoppingBag, Wrench } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const footerNavItems: NavItem[] = [
@@ -38,18 +38,38 @@ export function AppSidebar() {
         ...((isSuperAdmin || permissions.manage_rent_cars)
             ? [
                   {
-                      title: 'Rent Car',
+                      title: 'Rent Cars',
                       url: '/admin/rent-cars',
                       icon: Car,
+                  },
+                  {
+                      title: 'Rent Bookings',
+                      url: '/admin/rent-bookings',
+                      icon: CalendarCheck,
+                  },
+                  {
+                      title: 'Routes & Fares',
+                      url: '/admin/rent-routes',
+                      icon: Route,
                   },
               ]
             : []),
         ...((isSuperAdmin || permissions.manage_products)
             ? [
                   {
-                      title: 'Products & Orders',
+                      title: 'Products',
                       url: '/admin/products',
                       icon: ShoppingBag,
+                  },
+                  {
+                      title: 'Product Orders',
+                      url: '/admin/product-orders',
+                      icon: ClipboardList,
+                  },
+                  {
+                      title: 'Stock Management',
+                      url: '/admin/stock',
+                      icon: Boxes,
                   },
               ]
             : []),

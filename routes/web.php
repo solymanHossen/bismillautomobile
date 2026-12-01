@@ -186,6 +186,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::delete('rent-cars/{rentCar}', [RentCarController::class, 'destroy'])->name('rent-cars.destroy');
 
         Route::get('rent-bookings', [RentBookingController::class, 'index'])->name('rent-bookings.index');
+        Route::get('rent-routes', [RentBookingController::class, 'routesIndex'])->name('rent-routes.index');
         Route::post('rent-bookings', [RentBookingController::class, 'store'])->name('rent-bookings.store');
         Route::post('rent-bookings/bulk', [RentBookingController::class, 'bulkAction'])->name('rent-bookings.bulk');
         Route::put('rent-bookings/{rentCarBooking}', [RentBookingController::class, 'update'])->name('rent-bookings.update');
@@ -196,6 +197,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::middleware('permission:manage_products')->group(function () {
         Route::get('products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('product-orders', [ProductController::class, 'ordersIndex'])->name('product-orders.index');
+        Route::get('stock', [ProductController::class, 'stockIndex'])->name('stock.index');
         Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('products', [ProductController::class, 'store'])->name('products.store');
         Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');

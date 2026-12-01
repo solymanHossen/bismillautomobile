@@ -19,9 +19,15 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(): Response
     {
-        $products = Product::query()->ordered()->get();
+        return Inertia::render('admin/products', [
+            'products' => Product::query()->ordered()->get()->map->toFrontendArray()->values(),
+        ]);
+    }
+
+    public function ordersIndex(): Response
+    {
         $orders = ProductOrder::query()->latest()->get();
         $paidRevenue = (int) $orders->where('payment_status', 'paid')->sum('total_amount');
         $pendingDue = (int) $orders
@@ -29,15 +35,24 @@ class ProductController extends Controller
             ->where('order_status', '!=', 'cancelled')
             ->sum('total_amount');
 
-        $tab = $request->query('tab', 'products');
-        if (! in_array($tab, ['products', 'orders', 'stock'], true)) {
-            $tab = 'products';
-        }
+        return Inertia::render('admin/product-orders', [
+            'orders' => $orders->map->toFrontendArray()->values(),
+            'products' => Product::query()->ordered()->get()->map->toFrontendArray()->values(),
+            'stats' => [
+                'paidRevenue' => $paidRevenue,
+                'pendingDue' => $pendingDue,
+            ],
+        ]);
+    }
+
+    public function stockIndex(): Response
+    {
+        $products = Product::query()->ordered()->get();
 
         $stockMovements = StockMovement::query()
             ->with('product:id,name,sku')
             ->latest()
-            ->limit(40)
+            ->limit(50)
             ->get()
             ->map->toFrontendArray()
             ->values();
@@ -49,16 +64,10 @@ class ProductController extends Controller
             'inventoryValue' => (int) $products->sum(fn (Product $p) => $p->price * max(0, $p->stock_qty)),
         ];
 
-        return Inertia::render('admin/products', [
+        return Inertia::render('admin/stock', [
             'products' => $products->map->toFrontendArray()->values(),
-            'orders' => $orders->map->toFrontendArray()->values(),
             'stockMovements' => $stockMovements,
             'stockSummary' => $stockSummary,
-            'stats' => [
-                'paidRevenue' => $paidRevenue,
-                'pendingDue' => $pendingDue,
-            ],
-            'initialTab' => $tab,
         ]);
     }
 

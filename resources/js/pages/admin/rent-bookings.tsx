@@ -264,7 +264,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Rent Bookings & Fares" />
+            <Head title="Rent Bookings" />
 
             <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
                 {/* Main Clean Card */}
@@ -272,22 +272,9 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                     <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
-                                <Button
-                                    size="sm"
-                                    variant={activeTab === 'trips' ? 'default' : 'outline'}
-                                    onClick={() => setActiveTab('trips')}
-                                    className="h-9 rounded-full px-4 text-xs font-semibold sm:text-sm"
-                                >
-                                    Bookings ({bookings.length})
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant={activeTab === 'routes' ? 'default' : 'outline'}
-                                    onClick={() => setActiveTab('routes')}
-                                    className="h-9 rounded-full px-4 text-xs font-semibold sm:text-sm"
-                                >
-                                    Routes &amp; Fares ({routes.length})
-                                </Button>
+                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                                    Rent Bookings ({bookings.length})
+                                </CardTitle>
                                 <Badge variant="secondary" className="font-mono text-xs">
                                     Paid ৳{stats.paidRevenue.toLocaleString()} • Due ৳{stats.pendingCollection.toLocaleString()}
                                 </Badge>
@@ -297,29 +284,16 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                             </CardDescription>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                            <Button variant="outline" asChild className="h-9 rounded-full px-4 text-xs font-semibold sm:text-sm">
-                                <Link href="/admin/rent-cars">All Cars</Link>
-                            </Button>
-                            {activeTab === 'trips' ? (
-                                <Button onClick={openNewTrip} className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm">
-                                    <Plus className="h-4 w-4" />
-                                    <span>New Booking</span>
-                                </Button>
-                            ) : (
-                                <Button onClick={() => setRouteDialogOpen(true)} className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm">
-                                    <Plus className="h-4 w-4" />
-                                    <span>Add Route</span>
-                                </Button>
-                            )}
-                        </div>
+                        <Button onClick={openNewTrip} className="h-9 gap-1.5 self-start rounded-full px-4 text-xs font-semibold sm:self-center sm:text-sm">
+                            <Plus className="h-4 w-4" />
+                            <span>New Booking</span>
+                        </Button>
                     </CardHeader>
 
                     <Separator />
 
                     <CardContent className="p-6">
-                        {activeTab === 'trips' ? (
-                            <div className="space-y-4">
+                        <div className="space-y-4">
                                 {/* Search & Status Filter */}
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="relative w-full sm:max-w-xs">
@@ -547,54 +521,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                         })}
                                     </div>
                                 )}
-                            </div>
-                        ) : (
-                            <div className="space-y-3">
-                                {routes.map((r) => (
-                                    <div
-                                        key={r.id}
-                                        className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
-                                    >
-                                        <div className="space-y-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <Badge variant="secondary">{r.carName}</Badge>
-                                                {r.estimatedDuration && (
-                                                    <span className="text-xs text-muted-foreground">{r.estimatedDuration}</span>
-                                                )}
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-1.5 text-base font-bold text-foreground">
-                                                <span>{r.fromLocation}</span>
-                                                <ArrowRight className="h-4 w-4 text-primary" />
-                                                <span>{r.toLocation}</span>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex flex-wrap items-center gap-3 shrink-0">
-                                            <div className="text-right">
-                                                <div className="font-mono text-sm font-extrabold text-primary">
-                                                    One Way: ৳ {r.oneWayFare.toLocaleString()}
-                                                </div>
-                                                {r.roundTripFare && (
-                                                    <div className="font-mono text-xs text-muted-foreground">
-                                                        Round Trip: ৳ {r.roundTripFare.toLocaleString()}
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <Button
-                                                variant="destructive"
-                                                size="icon"
-                                                className="h-9 w-9"
-                                                onClick={() =>
-                                                    router.delete(`/admin/rent-bookings/routes/${r.id}`, { preserveScroll: true })
-                                                }
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+                        </div>
                     </CardContent>
                 </Card>
             </div>
