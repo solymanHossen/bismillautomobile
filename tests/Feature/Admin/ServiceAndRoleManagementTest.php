@@ -571,4 +571,78 @@ class ServiceAndRoleManagementTest extends TestCase
             ->assertRedirect();
         $this->assertDatabaseMissing('products', ['id' => $product->id]);
     }
+
+    public function test_stock_management_adjustments_auto_deduction_and_cancellation_restore(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $product = Product::where('slug', 'toyota-genuine-engine-oil-0w20')->firstOrFail();
+
+        // Set exact stock to 4 -> Limited Stock
+        $this->actingAs($admin)
+            ->patch("/admin/products/{$product->id}/stock", [
+                'mode' => 'set',
+                'quantity' => 4,
+                'reason' => 'Physical count',
+            ])
+            ->assertRedirect();
+
+        $product->refresh();
+        $this->assertSame(4, $product->stock_qty);
+        $this->assertSame('Limited Stock', $product->stock_status);
+
+        // Ordering more than available stock fails validation
+        $this->post('/products/orders', [
+            'product_id' => $product->id,
+            'quantity' => 10,
+            'customer_name' => 'Over Buyer',
+            'customer_phone' => '01700000001',
+        ])->assertSessionHasErrors('quantity');
+
+        // Ordering 4 units exhausts stock -> Out of Stock
+        $this->post('/products/orders', [
+            'product_id' => $product->id,
+            'quantity' => 4,
+            'customer_name' => 'Exact Buyer',
+            'customer_phone' => '01700000002',
+        ])->assertRedirect();
+
+        $product->refresh();
+        $this->assertSame(0, $product->stock_qty);
+        $this->assertSame('Out of Stock', $product->stock_status);
+
+        $order = ProductOrder::where('product_id', $product->id)->latest('id')->firstOrFail();
+
+        // Cancelling the order restores 4 units -> Limited Stock
+        $this->actingAs($admin)
+            ->put("/admin/products/orders/{$order->id}", [
+                'order_status' => 'cancelled',
+            ])
+            ->assertRedirect();
+
+        $product->refresh();
+        $this->assertSame(4, $product->stock_qty);
+        $this->assertSame('Limited Stock', $product->stock_status);
+
+        // Adding 10 units -> 14 -> In Stock
+        $this->actingAs($admin)
+            ->patch("/admin/products/{$product->id}/stock", [
+                'mode' => 'add',
+                'quantity' => 10,
+                'reason' => 'Supplier restock',
+            ])
+            ->assertRedirect();
+
+        $product->refresh();
+        $this->assertSame(14, $product->stock_qty);
+        $this->assertSame('In Stock', $product->stock_status);
+
+        $this->assertDatabaseHas('stock_movements', [
+            'product_id' => $product->id,
+            'reason' => 'Supplier restock',
+            'quantity_change' => 10,
+            'new_qty' => 14,
+        ]);
+    }
 }

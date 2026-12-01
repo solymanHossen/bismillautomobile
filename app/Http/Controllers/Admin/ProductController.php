@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductOrder;
+use App\Models\StockMovement;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -19,6 +21,7 @@ class ProductController extends Controller
 {
     public function index(Request $request): Response
     {
+        $products = Product::query()->ordered()->get();
         $orders = ProductOrder::query()->latest()->get();
         $paidRevenue = (int) $orders->where('payment_status', 'paid')->sum('total_amount');
         $pendingDue = (int) $orders
@@ -27,13 +30,30 @@ class ProductController extends Controller
             ->sum('total_amount');
 
         $tab = $request->query('tab', 'products');
-        if (! in_array($tab, ['products', 'orders'], true)) {
+        if (! in_array($tab, ['products', 'orders', 'stock'], true)) {
             $tab = 'products';
         }
 
+        $stockMovements = StockMovement::query()
+            ->with('product:id,name,sku')
+            ->latest()
+            ->limit(40)
+            ->get()
+            ->map->toFrontendArray()
+            ->values();
+
+        $stockSummary = [
+            'totalUnits' => (int) $products->sum('stock_qty'),
+            'lowStockCount' => $products->filter(fn (Product $p) => $p->stock_qty > 0 && $p->stock_qty <= 5)->count(),
+            'outOfStockCount' => $products->filter(fn (Product $p) => $p->stock_qty <= 0 || $p->stock_status === 'Out of Stock')->count(),
+            'inventoryValue' => (int) $products->sum(fn (Product $p) => $p->price * max(0, $p->stock_qty)),
+        ];
+
         return Inertia::render('admin/products', [
-            'products' => Product::query()->ordered()->get()->map->toFrontendArray()->values(),
+            'products' => $products->map->toFrontendArray()->values(),
             'orders' => $orders->map->toFrontendArray()->values(),
+            'stockMovements' => $stockMovements,
+            'stockSummary' => $stockSummary,
             'stats' => [
                 'paidRevenue' => $paidRevenue,
                 'pendingDue' => $pendingDue,
@@ -188,6 +208,39 @@ class ProductController extends Controller
         return back()->with('success', 'Product order updated.');
     }
 
+    public function adjustStock(Request $request, Product $product): RedirectResponse
+    {
+        $validated = $request->validate([
+            'mode' => ['required', Rule::in(['add', 'reduce', 'set'])],
+            'quantity' => ['required', 'integer', 'min:0', 'max:100000'],
+            'reason' => ['nullable', 'string', 'max:160'],
+        ]);
+
+        $qty = (int) $validated['quantity'];
+        $delta = match ($validated['mode']) {
+            'add' => $qty,
+            'reduce' => -$qty,
+            'set' => $qty - (int) $product->stock_qty,
+        };
+
+        $defaultReason = match ($validated['mode']) {
+            'add' => 'Stock Replenishment',
+            'reduce' => 'Manual Stock Reduction',
+            'set' => 'Stock Count Correction',
+        };
+
+        $type = $validated['mode'] === 'add' ? 'in' : ($validated['mode'] === 'reduce' ? 'out' : 'adjustment');
+
+        $movement = $product->adjustStock(
+            delta: $delta,
+            reason: trim((string) ($validated['reason'] ?? '')) ?: $defaultReason,
+            actorName: $request->user()?->name,
+            type: $type,
+        );
+
+        return back()->with('success', "Stock updated for {$product->name}: {$movement->previous_qty} → {$movement->new_qty}.");
+    }
+
     public function destroy(Product $product): RedirectResponse
     {
         $this->deleteLocalStorageFile($product->image);
@@ -220,21 +273,32 @@ class ProductController extends Controller
         $unitPrice = (int) $validated['unit_price'];
         $qty = (int) $validated['quantity'];
 
-        ProductOrder::create([
-            'order_code' => $orderCode,
-            'product_id' => $product?->id,
-            'product_name' => $product?->name ?? ($validated['product_name'] ?: 'Custom Product'),
-            'product_sku' => $product?->sku,
-            'item_type' => $product?->item_type ?? 'part',
-            'unit_price' => $unitPrice,
-            'quantity' => $qty,
-            'total_amount' => $unitPrice * $qty,
-            'customer_name' => $validated['customer_name'],
-            'customer_phone' => $validated['customer_phone'],
-            'delivery_address' => $validated['delivery_address'] ?? null,
-            'order_status' => $validated['order_status'],
-            'payment_status' => $validated['payment_status'],
-        ]);
+        DB::transaction(function () use ($product, $orderCode, $unitPrice, $qty, $validated): void {
+            ProductOrder::create([
+                'order_code' => $orderCode,
+                'product_id' => $product?->id,
+                'product_name' => $product?->name ?? ($validated['product_name'] ?: 'Custom Product'),
+                'product_sku' => $product?->sku,
+                'item_type' => $product?->item_type ?? 'part',
+                'unit_price' => $unitPrice,
+                'quantity' => $qty,
+                'total_amount' => $unitPrice * $qty,
+                'customer_name' => $validated['customer_name'],
+                'customer_phone' => $validated['customer_phone'],
+                'delivery_address' => $validated['delivery_address'] ?? null,
+                'order_status' => $validated['order_status'],
+                'payment_status' => $validated['payment_status'],
+            ]);
+
+            if ($product && $validated['order_status'] !== 'cancelled' && $product->stock_qty > 0) {
+                $product->adjustStock(
+                    delta: -min($qty, (int) $product->stock_qty),
+                    reason: "Counter Order ({$validated['customer_name']})",
+                    referenceCode: $orderCode,
+                    type: 'out',
+                );
+            }
+        });
 
         return back()->with('success', "Order {$orderCode} recorded.");
     }
@@ -247,7 +311,12 @@ class ProductController extends Controller
             'total_amount' => ['sometimes', 'required', 'integer', 'min:0'],
         ]);
 
+        $previousStatus = $productOrder->order_status;
         $productOrder->update($validated);
+
+        if (isset($validated['order_status'])) {
+            $this->syncOrderStockOnStatusChange($productOrder, $previousStatus, $validated['order_status']);
+        }
 
         return back()->with('success', "Order {$productOrder->order_code} updated.");
     }
@@ -272,14 +341,27 @@ class ProductController extends Controller
         $count = count($ids);
         $query = ProductOrder::query()->whereIn('id', $ids);
 
-        match ($validated['action']) {
-            'confirm' => $query->update(['order_status' => 'confirmed']),
-            'deliver' => $query->update(['order_status' => 'delivered']),
-            'cancel' => $query->update(['order_status' => 'cancelled']),
-            'mark_paid' => $query->update(['payment_status' => 'paid']),
-            'mark_unpaid' => $query->update(['payment_status' => 'unpaid']),
-            'delete' => $query->delete(),
-        };
+        if (in_array($validated['action'], ['confirm', 'deliver', 'cancel'], true)) {
+            $newStatus = match ($validated['action']) {
+                'confirm' => 'confirmed',
+                'deliver' => 'delivered',
+                'cancel' => 'cancelled',
+            };
+            $orders = ProductOrder::query()->with('product')->whereIn('id', $ids)->get();
+            foreach ($orders as $order) {
+                $previousStatus = $order->order_status;
+                if ($previousStatus !== $newStatus) {
+                    $order->update(['order_status' => $newStatus]);
+                    $this->syncOrderStockOnStatusChange($order, $previousStatus, $newStatus);
+                }
+            }
+        } else {
+            match ($validated['action']) {
+                'mark_paid' => $query->update(['payment_status' => 'paid']),
+                'mark_unpaid' => $query->update(['payment_status' => 'unpaid']),
+                'delete' => $query->delete(),
+            };
+        }
 
         AuditLogger::log(
             event: 'bulk_action',
@@ -289,6 +371,30 @@ class ProductController extends Controller
         );
 
         return back()->with('success', "{$count} order(s) updated.");
+    }
+
+    private function syncOrderStockOnStatusChange(ProductOrder $order, string $previousStatus, string $newStatus): void
+    {
+        $product = $order->product;
+        if (! $product) {
+            return;
+        }
+
+        if ($previousStatus !== 'cancelled' && $newStatus === 'cancelled') {
+            $product->adjustStock(
+                delta: (int) $order->quantity,
+                reason: "Order Cancelled ({$order->order_code})",
+                referenceCode: $order->order_code,
+                type: 'in',
+            );
+        } elseif ($previousStatus === 'cancelled' && $newStatus !== 'cancelled' && $product->stock_qty > 0) {
+            $product->adjustStock(
+                delta: -min((int) $order->quantity, (int) $product->stock_qty),
+                reason: "Order Re-activated ({$order->order_code})",
+                referenceCode: $order->order_code,
+                type: 'out',
+            );
+        }
     }
 
     private function storeInFolder(UploadedFile $file, string $folder): string

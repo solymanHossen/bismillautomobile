@@ -353,15 +353,21 @@ export default function ProductShow({
                                     )}
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="order-qty">Qty</Label>
+                                    <Label htmlFor="order-qty">
+                                        Qty{product.stockQty !== undefined ? ` (Max ${product.stockQty})` : ''}
+                                    </Label>
                                     <Input
                                         id="order-qty"
                                         type="number"
                                         min={1}
-                                        max={100}
+                                        max={Math.max(1, product.stockQty ?? 100)}
                                         required
                                         value={orderForm.data.quantity}
-                                        onChange={(e) => orderForm.setData('quantity', Math.max(1, Number(e.target.value) || 1))}
+                                        onChange={(e) => {
+                                            const maxQty = product.stockQty ?? 100;
+                                            const val = Math.max(1, Math.min(maxQty, Number(e.target.value) || 1));
+                                            orderForm.setData('quantity', val);
+                                        }}
                                     />
                                     {orderForm.errors.quantity && (
                                         <p className="text-xs text-destructive">{orderForm.errors.quantity}</p>

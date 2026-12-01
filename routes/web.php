@@ -202,6 +202,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::patch('products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
         Route::patch('products/{product}/move', [ProductController::class, 'move'])->name('products.move');
+        Route::patch('products/{product}/stock', [ProductController::class, 'adjustStock'])->name('products.stock');
         Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
 
         Route::post('products/orders', [ProductController::class, 'storeOrder'])->name('products.orders.store');

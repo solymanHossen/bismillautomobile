@@ -55,12 +55,63 @@ class Product extends Model
     /** @return list<string> */
     public function auditWatchFields(): array
     {
-        return ['name', 'price', 'stock_status', 'is_active'];
+        return ['name', 'price', 'stock_qty', 'stock_status', 'is_active'];
     }
 
     public function orders(): HasMany
     {
         return $this->hasMany(ProductOrder::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class)->latest();
+    }
+
+    public static function resolveStockStatus(int $qty): string
+    {
+        if ($qty <= 0) {
+            return 'Out of Stock';
+        }
+
+        if ($qty <= 5) {
+            return 'Limited Stock';
+        }
+
+        return 'In Stock';
+    }
+
+    /**
+     * Adjust stock quantity safely, auto-sync stock_status, and log a StockMovement.
+     */
+    public function adjustStock(
+        int $delta,
+        string $reason,
+        ?string $referenceCode = null,
+        ?string $actorName = null,
+        ?string $type = null,
+    ): StockMovement {
+        $previousQty = max(0, (int) $this->stock_qty);
+        $newQty = max(0, $previousQty + $delta);
+        $actualDelta = $newQty - $previousQty;
+
+        $this->update([
+            'stock_qty' => $newQty,
+            'stock_status' => self::resolveStockStatus($newQty),
+        ]);
+
+        $movementType = $type ?? ($actualDelta > 0 ? 'in' : ($actualDelta < 0 ? 'out' : 'adjustment'));
+
+        return StockMovement::create([
+            'product_id' => $this->id,
+            'type' => $movementType,
+            'quantity_change' => $actualDelta,
+            'previous_qty' => $previousQty,
+            'new_qty' => $newQty,
+            'reason' => $reason,
+            'reference_code' => $referenceCode,
+            'actor_name' => $actorName ?? auth()->user()?->name ?? 'System',
+        ]);
     }
 
     public function scopeActive(Builder $query): Builder
