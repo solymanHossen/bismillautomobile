@@ -34,10 +34,10 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
 
     return (
         <header
-            className={`sticky top-0 right-0 left-0 z-50 w-full font-sans transition-all duration-300 ${
+            className={`sticky top-0 right-0 left-0 z-50 w-full border-b py-3.5 font-sans transition-shadow duration-300 ${
                 scrolled
-                    ? 'bg-background/95 border-border border-b py-3 shadow-xs backdrop-blur-md'
-                    : 'bg-background border-border/80 border-b py-3.5'
+                    ? 'bg-background/95 border-border shadow-xs backdrop-blur-md'
+                    : 'bg-background border-border/80'
             }`}
         >
             <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-8">

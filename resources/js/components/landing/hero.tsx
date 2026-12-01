@@ -20,32 +20,32 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
         <section id="hero" className="relative w-full bg-background text-foreground font-sans overflow-hidden">
             {/* Full-Width, Full-Background Responsive Hero */}
             <div className="relative w-full min-h-[520px] sm:min-h-[580px] lg:min-h-[640px] flex items-center overflow-hidden">
-                {/* Full-Bleed Background Image */}
+                {/* Full-Bleed WebP Background Image */}
                 <img
-                    src="/images/hero-showroom-workshop.jpg"
+                    src="/images/hero-showroom-workshop.webp"
                     alt="Bismillah Automobile & Sky Net Rent A Car — Porabari Bazar, Gazipur"
                     className="absolute inset-0 w-full h-full object-cover object-right lg:object-center"
                 />
 
-                {/* Mobile & Tablet Smooth Light Readability Scrim */}
+                {/* Mobile & Tablet Clean White Readability Scrim */}
                 <div
                     className="absolute inset-0 lg:hidden pointer-events-none"
                     style={{
                         background:
-                            'linear-gradient(180deg, color-mix(in oklch, var(--background) 88%, transparent) 0%, color-mix(in oklch, var(--background) 78%, transparent) 55%, color-mix(in oklch, var(--background) 88%, transparent) 100%)'
+                            'linear-gradient(180deg, color-mix(in oklch, var(--background) 92%, transparent) 0%, color-mix(in oklch, var(--background) 85%, transparent) 55%, color-mix(in oklch, var(--background) 92%, transparent) 100%)'
                     }}
                 />
 
-                {/* Desktop & Large-Screen Subtle Left Readability Scrim (keeps full workshop & fleet crystal clear) */}
+                {/* Desktop & Large-Screen Clean White Left Scrim for Crisp Text Contrast */}
                 <div
                     className="hidden lg:block absolute inset-0 pointer-events-none"
                     style={{
                         background:
-                            'linear-gradient(90deg, color-mix(in oklch, var(--background) 85%, transparent) 0%, color-mix(in oklch, var(--background) 60%, transparent) 24%, color-mix(in oklch, var(--background) 18%, transparent) 42%, transparent 60%)'
+                            'linear-gradient(90deg, var(--background) 0%, color-mix(in oklch, var(--background) 92%, transparent) 26%, color-mix(in oklch, var(--background) 55%, transparent) 42%, transparent 62%)'
                     }}
                 />
 
-                {/* Subtle Bottom Blend into Services Strip */}
+                {/* Subtle Bottom White Blend */}
                 <div
                     className="absolute inset-x-0 bottom-0 h-16 pointer-events-none"
                     style={{
@@ -70,8 +70,8 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                             <span className="text-primary">Every mile.</span>
                         </h1>
 
-                        {/* Subtitle / Description */}
-                        <p className="text-sm sm:text-base text-muted-foreground font-normal max-w-md leading-relaxed">
+                        {/* Subtitle / Description with high readability contrast */}
+                        <p className="text-sm sm:text-base text-foreground/80 font-medium max-w-md leading-relaxed">
                             Professional vehicle servicing and car rental in Gazipur. Skilled technicians, computerized diagnostics and reliable care.
                         </p>
 
@@ -97,7 +97,7 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                     onSelectBookingMode('rental');
                                     scrollTo('fleet');
                                 }}
-                                className="rounded-full px-6 h-11 bg-background/90 backdrop-blur-sm hover:bg-muted text-foreground border-border font-semibold text-sm shadow-xs cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
+                                className="rounded-full px-6 h-11 bg-background/95 hover:bg-muted text-foreground border-border font-semibold text-sm shadow-xs cursor-pointer transition-all hover:scale-105 flex items-center gap-2"
                             >
                                 <Car className="w-4 h-4" />
                                 <span>Explore rental fleet</span>
