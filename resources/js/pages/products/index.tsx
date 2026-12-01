@@ -1,16 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
-    ArrowLeft,
     ArrowUpDown,
-    Car,
-    CheckCircle2,
     LayoutGrid,
     List,
-    MapPin,
     Package,
     Search,
-    ShoppingBag,
-    Wrench,
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -27,10 +21,19 @@ import {
     type StockStatusValue,
 } from '@/components/products/product-filters-sidebar';
 import { Badge } from '@/components/ui/badge';
+import {
+    Breadcrumb,
+    BreadcrumbItem,
+    BreadcrumbLink,
+    BreadcrumbList,
+    BreadcrumbPage,
+    BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 import { AUTO_PRODUCTS, type AutoProduct } from '@/data/products';
 
 interface ProductsIndexProps {
@@ -264,123 +267,78 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
         setSearchQuery('');
     };
 
-    const inStockCount = useMemo(
-        () => items.filter((item) => item.stockStatus !== 'Out of Stock').length,
-        [items],
-    );
-
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground font-sans">
             <Head title="Auto Parts & Cars Marketplace | Bismillah Automobile" />
             <Header onSelectBookingMode={() => router.visit('/#booking')} />
 
-            {/* Store Page Header — Following Hero Design System */}
-            <section className="relative overflow-hidden border-b border-border/60 bg-background">
-                <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                        background:
-                            'radial-gradient(circle at 12% 18%, color-mix(in oklch, var(--primary) 6%, transparent) 0%, transparent 48%)',
-                    }}
-                />
-
-                <div className="relative z-10 mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-                    <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                        <div className="max-w-2xl space-y-3">
-                            <Link
-                                href="/"
-                                className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
-                            >
-                                <ArrowLeft className="h-3.5 w-3.5" />
-                                Back to Home
-                            </Link>
-
-                            {/* Signature Hero Eyebrow */}
-                            <div className="flex items-center gap-2.5">
-                                <div className="h-4 w-1 shrink-0 rounded-full bg-primary" />
-                                <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-foreground/90 sm:text-xs">
-                                    GENUINE PARTS &amp; VERIFIED VEHICLES
-                                </span>
-                            </div>
-
-                            <h1 className="text-3xl font-black tracking-tight leading-[1.08] text-foreground sm:text-4xl lg:text-[2.75rem]">
-                                Auto Parts &amp; <span className="text-primary">Vehicles Store.</span>
-                            </h1>
-
-                            <p className="max-w-xl text-sm font-medium leading-relaxed text-muted-foreground sm:text-base">
-                                Browse OEM spare parts, workshop-grade fluids, and inspected brand-new,
-                                reconditioned, or used vehicles with direct order support.
-                            </p>
-
-                            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold text-foreground/85 sm:text-sm">
-                                <span className="inline-flex items-center gap-1.5">
-                                    <MapPin className="h-4 w-4 text-primary" />
-                                    Porabari Bazar, Gazipur
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <CheckCircle2 className="h-4 w-4 text-primary" />
-                                    Workshop Fitting Available
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* Live Catalog KPI Strip */}
-                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:shrink-0">
-                            <Card className="rounded-2xl border border-border/60 bg-card shadow-xs">
-                                <CardContent className="flex items-center gap-2.5 p-3.5">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <ShoppingBag className="h-4 w-4" />
-                                    </div>
-                                    <div>
-                                        <p className="text-lg font-black leading-none text-foreground">{items.length}</p>
-                                        <p className="mt-1 text-[11px] font-medium text-muted-foreground">Total Items</p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card className="rounded-2xl border border-border/60 bg-card shadow-xs">
-                                <CardContent className="flex items-center gap-2.5 p-3.5">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <Wrench className="h-4 w-4" />
-                                    </div>
-                                    <div>
-                                        <p className="text-lg font-black leading-none text-primary">{facets.partCount}</p>
-                                        <p className="mt-1 text-[11px] font-medium text-muted-foreground">Parts &amp; Fluids</p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card className="rounded-2xl border border-border/60 bg-card shadow-xs">
-                                <CardContent className="flex items-center gap-2.5 p-3.5">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <Car className="h-4 w-4" />
-                                    </div>
-                                    <div>
-                                        <p className="text-lg font-black leading-none text-foreground">{facets.carCount}</p>
-                                        <p className="mt-1 text-[11px] font-medium text-muted-foreground">Vehicles</p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card className="rounded-2xl border border-border/60 bg-card shadow-xs">
-                                <CardContent className="flex items-center gap-2.5 p-3.5">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <Package className="h-4 w-4" />
-                                    </div>
-                                    <div>
-                                        <p className="text-lg font-black leading-none text-foreground">{inStockCount}</p>
-                                        <p className="mt-1 text-[11px] font-medium text-muted-foreground">Ready Stock</p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Main Catalog Workspace: Sticky Shadcn Sidebar + Responsive Grid */}
-            <main className="flex-1 py-8 sm:py-10">
+            {/* Main Catalog Workspace: Minimal Shadcn Header + Sticky Sidebar + Responsive Grid */}
+            <main className="flex-1 py-6 sm:py-8">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    {/* Compact Shadcn Breadcrumb & Catalog Title Bar */}
+                    <div className="mb-6 space-y-3">
+                        <Breadcrumb>
+                            <BreadcrumbList>
+                                <BreadcrumbItem>
+                                    <BreadcrumbLink asChild>
+                                        <Link href="/">Home</Link>
+                                    </BreadcrumbLink>
+                                </BreadcrumbItem>
+                                <BreadcrumbSeparator />
+                                <BreadcrumbItem>
+                                    <BreadcrumbPage className="font-semibold">
+                                        Auto Parts &amp; Vehicles
+                                    </BreadcrumbPage>
+                                </BreadcrumbItem>
+                            </BreadcrumbList>
+                        </Breadcrumb>
+
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="h-6 w-1 shrink-0 rounded-full bg-primary" />
+                                <div className="flex flex-wrap items-baseline gap-2.5">
+                                    <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
+                                        Auto Parts &amp; <span className="text-primary">Vehicles</span>
+                                    </h1>
+                                    <Badge
+                                        variant="secondary"
+                                        className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                    >
+                                        {items.length} listings
+                                    </Badge>
+                                </div>
+                            </div>
+
+                            {/* Quick Segment Switcher */}
+                            <div className="inline-flex w-fit items-center rounded-full border border-border/80 bg-muted/40 p-1">
+                                {(
+                                    [
+                                        { value: 'all', label: `All (${facets.totalCount})` },
+                                        { value: 'part', label: `Parts (${facets.partCount})` },
+                                        { value: 'car', label: `Cars (${facets.carCount})` },
+                                    ] as const
+                                ).map((tab) => {
+                                    const active = filters.itemType === tab.value;
+                                    return (
+                                        <button
+                                            key={tab.value}
+                                            type="button"
+                                            onClick={() => setFilters({ ...filters, itemType: tab.value })}
+                                            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                                                active
+                                                    ? 'bg-primary text-primary-foreground shadow-xs'
+                                                    : 'text-muted-foreground hover:text-foreground'
+                                            }`}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <Separator className="bg-border/70" />
+                    </div>
                     <div className="grid gap-7 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
                         {/* Desktop Sticky Sidebar */}
                         <aside className="hidden lg:sticky lg:top-24 lg:block">
