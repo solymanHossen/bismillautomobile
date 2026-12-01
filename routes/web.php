@@ -11,7 +11,9 @@ use App\Http\Controllers\ProductOrderPublicController;
 use App\Http\Controllers\RentBookingPublicController;
 use App\Models\Booking;
 use App\Models\Product;
+use App\Models\ProductOrder;
 use App\Models\RentCar;
+use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
 use App\Models\User;
 use App\Models\WorkshopService;
@@ -165,6 +167,62 @@ Route::middleware(['auth'])->group(function () {
             ]),
         ]);
     })->name('dashboard');
+
+    Route::get('my-account', function () {
+        $user = request()->user();
+        $phone = trim((string) ($user?->phone ?? ''));
+        $email = trim((string) ($user?->email ?? ''));
+
+        $bookings = Booking::query()
+            ->where(function ($q) use ($email, $phone) {
+                if ($email !== '') {
+                    $q->where('email', $email);
+                }
+                if ($phone !== '') {
+                    $q->orWhere('phone', $phone);
+                }
+            })
+            ->latest()
+            ->get([
+                'id',
+                'reference_code',
+                'division',
+                'service_or_vehicle',
+                'full_name',
+                'phone',
+                'vehicle_model_or_pickup',
+                'preferred_date',
+                'notes',
+                'status',
+                'created_at',
+            ]);
+
+        $productOrders = $phone !== ''
+            ? ProductOrder::query()
+                ->where('customer_phone', $phone)
+                ->latest()
+                ->get()
+                ->map
+                ->toFrontendArray()
+                ->values()
+            : collect();
+
+        $rentBookings = $phone !== ''
+            ? RentCarBooking::query()
+                ->where('customer_phone', $phone)
+                ->latest()
+                ->get()
+                ->map
+                ->toFrontendArray()
+                ->values()
+            : collect();
+
+        return Inertia::render('customer/account', [
+            'bookings' => $bookings,
+            'productOrders' => $productOrders,
+            'rentBookings' => $rentBookings,
+        ]);
+    })->name('customer.account');
 });
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {

@@ -5,6 +5,7 @@ import {
     LayoutDashboard,
     LogOut,
     Menu,
+    PackageCheck,
     Phone,
     Settings,
     ShoppingBag,
@@ -131,84 +132,117 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
 
                             <DropdownMenuContent
                                 align="end"
-                                sideOffset={8}
-                                className="border-border/70 w-64 rounded-2xl p-1.5 shadow-xl"
+                                sideOffset={10}
+                                className="border-border/70 bg-card w-80 rounded-2xl p-2.5 shadow-xl"
                             >
-                                <DropdownMenuLabel className="p-2 font-normal">
-                                    <div className="flex items-center gap-2.5">
-                                        <Avatar className="border-primary/20 h-9 w-9 border">
+                                <DropdownMenuLabel className="p-0 font-normal">
+                                    <div className="border-border/60 bg-muted/35 mb-1.5 flex items-center gap-3 rounded-xl border p-3">
+                                        <Avatar className="border-primary/25 h-11 w-11 border-2 shadow-xs">
                                             <AvatarImage src={user.avatar} alt={user.name} />
-                                            <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                                            <AvatarFallback className="bg-primary/10 text-primary text-sm font-black">
                                                 {getInitials(user.name)}
                                             </AvatarFallback>
                                         </Avatar>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center justify-between gap-1.5">
-                                                <p className="text-foreground truncate text-sm font-bold">{user.name}</p>
+                                        <div className="min-w-0 flex-1 space-y-0.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className="text-foreground truncate text-sm font-extrabold">{user.name}</p>
                                                 <Badge
                                                     variant="secondary"
-                                                    className="bg-primary/10 text-primary shrink-0 rounded-full px-2 py-0 text-[10px] font-bold"
+                                                    className="bg-primary/10 text-primary shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold"
                                                 >
                                                     {roleLabel}
                                                 </Badge>
                                             </div>
-                                            <p className="text-muted-foreground truncate text-xs">{user.email}</p>
+                                            <p className="text-muted-foreground truncate text-xs font-medium">{user.email}</p>
                                         </div>
                                     </div>
                                 </DropdownMenuLabel>
 
-                                <DropdownMenuSeparator />
-
-                                <DropdownMenuGroup>
+                                <DropdownMenuGroup className="space-y-0.5">
                                     {isStaffOrAdmin && (
-                                        <DropdownMenuItem asChild className="cursor-pointer rounded-xl">
-                                            <Link href={route('dashboard')} className="flex w-full items-center gap-2">
-                                                <LayoutDashboard className="text-primary h-4 w-4" />
-                                                <span className="font-semibold">Dashboard</span>
+                                        <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-2.5">
+                                            <Link href={route('dashboard')} className="flex w-full items-center gap-3">
+                                                <div className="bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
+                                                    <LayoutDashboard className="h-4 w-4" />
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-foreground text-sm font-bold leading-none">Admin Dashboard</p>
+                                                    <p className="text-muted-foreground mt-1 text-[11px]">
+                                                        Manage workshop, fleet &amp; orders
+                                                    </p>
+                                                </div>
                                             </Link>
                                         </DropdownMenuItem>
                                     )}
 
-                                    <DropdownMenuItem asChild className="cursor-pointer rounded-xl">
-                                        <Link href={route('profile.edit')} className="flex w-full items-center gap-2">
-                                            <Settings className="h-4 w-4" />
-                                            <span>Profile &amp; Account</span>
+                                    <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-2.5">
+                                        <Link href={route('customer.account')} className="flex w-full items-center gap-3">
+                                            <div className="bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
+                                                <PackageCheck className="h-4 w-4" />
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-foreground text-sm font-bold leading-none">
+                                                    My Requests &amp; Orders
+                                                </p>
+                                                <p className="text-muted-foreground mt-1 text-[11px]">
+                                                    Track orders, bookings &amp; rentals
+                                                </p>
+                                            </div>
+                                        </Link>
+                                    </DropdownMenuItem>
+
+                                    <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-2.5">
+                                        <Link href={route('profile.edit')} className="flex w-full items-center gap-3">
+                                            <div className="bg-muted text-foreground/80 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
+                                                <Settings className="h-4 w-4" />
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-foreground text-sm font-bold leading-none">
+                                                    Profile &amp; Account
+                                                </p>
+                                                <p className="text-muted-foreground mt-1 text-[11px]">
+                                                    Update name, phone &amp; password
+                                                </p>
+                                            </div>
                                         </Link>
                                     </DropdownMenuItem>
                                 </DropdownMenuGroup>
 
-                                <DropdownMenuSeparator />
+                                <DropdownMenuSeparator className="my-2" />
 
-                                <DropdownMenuGroup>
-                                    <DropdownMenuItem asChild className="cursor-pointer rounded-xl">
-                                        <Link href="/products" className="flex w-full items-center gap-2">
-                                            <ShoppingBag className="h-4 w-4" />
-                                            <span>Auto Parts &amp; Cars</span>
+                                <p className="text-muted-foreground px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em]">
+                                    Quick Explore
+                                </p>
+                                <DropdownMenuGroup className="space-y-0.5">
+                                    <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-2">
+                                        <Link href="/products" className="flex w-full items-center gap-2.5">
+                                            <ShoppingBag className="text-primary h-4 w-4" />
+                                            <span className="text-sm font-semibold">Auto Parts &amp; Cars</span>
                                         </Link>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem asChild className="cursor-pointer rounded-xl">
-                                        <Link href="/services" className="flex w-full items-center gap-2">
-                                            <Wrench className="h-4 w-4" />
-                                            <span>Workshop Services</span>
+                                    <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-2">
+                                        <Link href="/services" className="flex w-full items-center gap-2.5">
+                                            <Wrench className="text-primary h-4 w-4" />
+                                            <span className="text-sm font-semibold">Workshop Services</span>
                                         </Link>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem asChild className="cursor-pointer rounded-xl">
-                                        <Link href="/rent-car" className="flex w-full items-center gap-2">
-                                            <Car className="h-4 w-4" />
-                                            <span>Rent a Car</span>
+                                    <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-2">
+                                        <Link href="/rent-car" className="flex w-full items-center gap-2.5">
+                                            <Car className="text-primary h-4 w-4" />
+                                            <span className="text-sm font-semibold">Rent a Car</span>
                                         </Link>
                                     </DropdownMenuItem>
                                 </DropdownMenuGroup>
 
-                                <DropdownMenuSeparator />
+                                <DropdownMenuSeparator className="my-2" />
 
                                 <DropdownMenuItem
                                     asChild
-                                    className="text-destructive focus:bg-destructive/10 focus:text-destructive cursor-pointer rounded-xl"
+                                    className="text-destructive focus:bg-destructive/10 focus:text-destructive cursor-pointer rounded-xl px-3 py-2.5"
                                 >
-                                    <Link method="post" href={route('logout')} as="button" className="flex w-full items-center gap-2">
+                                    <Link method="post" href={route('logout')} as="button" className="flex w-full items-center gap-2.5">
                                         <LogOut className="h-4 w-4" />
-                                        <span className="font-semibold">Log out</span>
+                                        <span className="text-sm font-bold">Log out</span>
                                     </Link>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -324,10 +358,20 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                             >
                                                 <Link href={route('dashboard')} onClick={() => setMobileOpen(false)}>
                                                     <LayoutDashboard className="mr-2 h-4 w-4 text-primary" />
-                                                    Dashboard
+                                                    Admin Dashboard
                                                 </Link>
                                             </Button>
                                         )}
+                                        <Button
+                                            variant="outline"
+                                            asChild
+                                            className="border-border hover:bg-muted h-10 w-full rounded-full text-sm font-semibold"
+                                        >
+                                            <Link href={route('customer.account')} onClick={() => setMobileOpen(false)}>
+                                                <PackageCheck className="mr-2 h-4 w-4 text-primary" />
+                                                My Requests &amp; Orders
+                                            </Link>
+                                        </Button>
                                         <div className="grid grid-cols-2 gap-2">
                                             <Button
                                                 variant="outline"
