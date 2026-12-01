@@ -2,22 +2,50 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $defaultAccounts = [
+            [
+                'name' => 'Md. Arif Billah',
+                'email' => 'admin@bismillahauto.com',
+                'phone' => '+880 1723-955460',
+                'role' => UserRole::SuperAdmin->value,
+                'password' => Hash::make('password'),
+            ],
+            [
+                'name' => 'Md. Foysal Ahmed',
+                'email' => 'staff@bismillahauto.com',
+                'phone' => '+880 1946-949100',
+                'role' => UserRole::Staff->value,
+                'password' => Hash::make('password'),
+            ],
+            [
+                'name' => 'Customer Account',
+                'email' => 'customer@bismillahauto.com',
+                'phone' => '+880 1700-000000',
+                'role' => UserRole::Customer->value,
+                'password' => Hash::make('password'),
+            ],
+        ];
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        foreach ($defaultAccounts as $account) {
+            User::firstOrCreate(
+                ['email' => $account['email']],
+                [
+                    'name' => $account['name'],
+                    'phone' => $account['phone'],
+                    'role' => $account['role'],
+                    'password' => $account['password'],
+                    'email_verified_at' => now(),
+                ]
+            );
+        }
     }
 }

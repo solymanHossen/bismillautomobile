@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { router } from '@inertiajs/react';
+import { type SharedData } from '@/types';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Menu, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BrandLogo } from './brand-logo';
@@ -10,6 +11,7 @@ interface HeaderProps {
 }
 
 export function Header({ onSelectBookingMode }: HeaderProps) {
+    const { auth } = usePage<SharedData>().props;
     const [scrolled, setScrolled] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -72,6 +74,17 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
 
                     <Button
                         size="sm"
+                        variant="outline"
+                        asChild
+                        className="border-border hover:bg-muted h-10 rounded-full px-5 text-sm font-semibold shadow-xs"
+                    >
+                        <Link href={auth?.user ? route('dashboard') : route('login')}>
+                            {auth?.user ? 'Dashboard' : 'Sign in'}
+                        </Link>
+                    </Button>
+
+                    <Button
+                        size="sm"
                         onClick={() => {
                             onSelectBookingMode('workshop');
                             scrollTo('booking');
@@ -121,6 +134,15 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                     <Phone className="h-4 w-4" />
                                     <span>01723-955460</span>
                                 </a>
+                                <Button
+                                    variant="outline"
+                                    asChild
+                                    className="border-border hover:bg-muted h-11 w-full rounded-full text-sm font-semibold"
+                                >
+                                    <Link href={auth?.user ? route('dashboard') : route('login')}>
+                                        {auth?.user ? 'Dashboard' : 'Sign in'}
+                                    </Link>
+                                </Button>
                                 <Button
                                     onClick={() => {
                                         onSelectBookingMode('workshop');
