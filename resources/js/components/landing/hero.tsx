@@ -114,15 +114,15 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                 </div>
             </div>
 
-            {/* Full-Width Modern Stylish 5-Pillar Strip matching exact reference */}
-            <div className="w-full border-y border-border bg-muted/30">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            {/* Full-Width Modern Stylish 5-Pillar Strip (Borderless, Soft Shadow Elevation) */}
+            <div className="w-full bg-muted/40">
+                <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 sm:py-7">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
                         {WORKSHOP_SERVICES.map((item) => (
                             <Link key={item.slug} href={`/services/${item.slug}`} className="block group">
-                                <Card className="relative overflow-hidden flex flex-row items-center justify-between gap-2.5 p-3.5 sm:p-4 rounded-2xl bg-card border-border hover:border-primary/40 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 text-left cursor-pointer">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-primary/15 p-2">
+                                <Card className="relative overflow-hidden flex flex-row items-center justify-between gap-2 p-3.5 rounded-2xl bg-card border-0 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left cursor-pointer">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-primary/15 p-2">
                                             <img
                                                 src={`/images/services/${item.slug}.png`}
                                                 alt={item.title}
@@ -130,19 +130,17 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                             />
                                         </div>
 
-                                        <div className="w-px h-8 bg-border shrink-0" />
-
                                         <div className="min-w-0">
                                             <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
                                                 {item.title}
                                             </div>
-                                            <div className="text-xs text-muted-foreground truncate">
+                                            <div className="text-[11px] text-muted-foreground whitespace-nowrap">
                                                 {item.subtitle}
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-xs transition-transform duration-200 group-hover:translate-x-0.5">
+                                    <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm transition-transform duration-200 group-hover:translate-x-0.5">
                                         <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
                                     </div>
 
