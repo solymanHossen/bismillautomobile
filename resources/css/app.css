@@ -206,6 +206,25 @@
   * {
     @apply border-border outline-ring/50;
   }
+  *:not(input):not(textarea):not([contenteditable="true"]) {
+    caret-color: transparent;
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: auto;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled),
+  [type="checkbox"]:not(:disabled) {
+    cursor: pointer;
+  }
+  button,
+  [role="button"] {
+    user-select: none;
+  }
   body {
     @apply bg-background text-foreground antialiased;
     letter-spacing: var(--tracking-normal);

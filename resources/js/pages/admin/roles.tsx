@@ -20,10 +20,7 @@ import {
     Plus,
     Search,
     Shield,
-    ShieldCheck,
     Trash2,
-    UserCheck,
-    Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -216,13 +213,21 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
         });
     };
 
+    const roleCountsMap = useMemo(() => {
+        const counts: Record<string, number> = { all: users.length };
+        roles.forEach((r) => {
+            counts[r.value] = r.userCount;
+        });
+        return counts;
+    }, [roles, users.length]);
+
     const errorBanner = pageErrors?.role || pageErrors?.user || pageErrors?.permission;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Role Management — Super Admin" />
 
-            <div className="flex flex-1 flex-col gap-5 p-4 md:p-6">
+            <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
                 {flash?.success && (
                     <Alert className="border-primary/30 bg-primary/5">
                         <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -237,65 +242,44 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
                     </Alert>
                 )}
 
-                {/* Role Summary Cards */}
-                <div className="grid gap-4 md:grid-cols-3">
-                    {roles.map((role) => (
-                        <Card key={role.value}>
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <div className="flex items-center gap-2">
-                                    {role.value === 'super-admin' ? (
-                                        <ShieldCheck className="h-4 w-4 text-primary" />
-                                    ) : role.value === 'staff' ? (
-                                        <UserCheck className="h-4 w-4 text-primary" />
-                                    ) : (
-                                        <Users className="h-4 w-4 text-muted-foreground" />
-                                    )}
-                                    <CardTitle className="text-base font-bold">{role.label}</CardTitle>
-                                </div>
-                                <Badge variant={roleBadgeVariant(role.value)}>{role.userCount} users</Badge>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-xs leading-relaxed text-muted-foreground">{role.description}</p>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-
                 {/* User Accounts & Role Assignment */}
-                <Card>
-                    <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <CardTitle className="text-lg font-bold">User Accounts &amp; Role Assignment</CardTitle>
-                            <CardDescription>
-                                Create accounts, assign roles (`Super Admin`, `Staff`, `Customer`), and manage access safely.
+                <Card className="border-border bg-card shadow-xs">
+                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+                        <div className="space-y-1">
+                            <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                                User Accounts &amp; Role Assignment
+                            </CardTitle>
+                            <CardDescription className="text-sm sm:text-base">
+                                Create accounts, assign roles, and manage access cleanly across your organization.
                             </CardDescription>
                         </div>
-                        <Button onClick={openCreateUser} className="gap-2 self-start sm:self-auto">
+                        <Button onClick={openCreateUser} className="h-10 gap-2 self-start rounded-full px-5 text-sm font-semibold sm:self-auto">
                             <Plus className="h-4 w-4" />
                             <span>Add Account</span>
                         </Button>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-5 px-6 pb-6 sm:px-7 sm:pb-7">
                         {/* Search & Filter Bar */}
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                            <div className="relative w-full sm:max-w-sm">
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
                                 <Input
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Search name, email or phone..."
-                                    className="pl-9"
+                                    className="h-10 pl-10 text-sm"
                                 />
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
                                 {(['all', 'super-admin', 'staff', 'customer'] as const).map((filter) => (
                                     <Button
                                         key={filter}
                                         size="sm"
                                         variant={roleFilter === filter ? 'default' : 'outline'}
                                         onClick={() => setRoleFilter(filter)}
+                                        className="h-9 rounded-full px-4 text-xs font-semibold sm:text-sm"
                                     >
-                                        {filter === 'all' ? 'All Roles' : roleLabel(filter)}
+                                        {filter === 'all' ? 'All Roles' : roleLabel(filter)} ({roleCountsMap[filter] ?? 0})
                                     </Button>
                                 ))}
                             </div>
@@ -305,27 +289,27 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
 
                         {/* Users List */}
                         {filteredUsers.length === 0 ? (
-                            <p className="py-8 text-center text-sm text-muted-foreground">No matching user accounts found.</p>
+                            <p className="py-10 text-center text-base text-muted-foreground">No matching user accounts found.</p>
                         ) : (
-                            <div className="space-y-2.5">
+                            <div className="space-y-3">
                                 {filteredUsers.map((user) => {
                                     const isSelf = auth.user?.id === user.id;
                                     return (
                                         <div
                                             key={user.id}
-                                            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                                            className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted/20 sm:flex-row sm:items-center sm:justify-between"
                                         >
-                                            <div className="min-w-0 space-y-0.5">
+                                            <div className="min-w-0 space-y-1">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="font-semibold text-foreground">{user.name}</span>
+                                                    <span className="text-base font-bold text-foreground">{user.name}</span>
                                                     <Badge variant={roleBadgeVariant(user.role)}>{roleLabel(user.role)}</Badge>
                                                     {isSelf && (
-                                                        <Badge variant="outline" className="text-[11px]">
+                                                        <Badge variant="outline" className="text-xs">
                                                             You
                                                         </Badge>
                                                     )}
                                                 </div>
-                                                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                                                     <span>{user.email}</span>
                                                     {user.phone && (
                                                         <>
@@ -336,13 +320,13 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
                                                 </div>
                                             </div>
 
-                                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                                                 <Select
                                                     value={user.role}
                                                     disabled={isSelf}
                                                     onValueChange={(val) => handleQuickRoleChange(user, val as UserRole)}
                                                 >
-                                                    <SelectTrigger className="w-[145px]">
+                                                    <SelectTrigger className="h-9 w-[150px] text-sm">
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent>
@@ -352,7 +336,7 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
                                                     </SelectContent>
                                                 </Select>
 
-                                                <Button variant="secondary" size="sm" onClick={() => openEditUser(user)} className="gap-1.5">
+                                                <Button variant="secondary" size="sm" onClick={() => openEditUser(user)} className="h-9 gap-1.5 px-3.5 text-sm">
                                                     <Pencil className="h-3.5 w-3.5" />
                                                     <span>Edit</span>
                                                 </Button>
@@ -360,6 +344,7 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
                                                 <Button
                                                     variant="destructive"
                                                     size="icon"
+                                                    className="h-9 w-9"
                                                     disabled={isSelf}
                                                     onClick={() => setDeleteTarget(user)}
                                                     title={isSelf ? 'Cannot delete your own account' : 'Delete user'}
@@ -376,38 +361,39 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
                 </Card>
 
                 {/* Role Permissions Matrix */}
-                <Card>
-                    <CardHeader>
-                        <div className="flex items-center gap-2">
+                <Card className="border-border bg-card shadow-xs">
+                    <CardHeader className="p-6 sm:p-7">
+                        <div className="flex items-center gap-2.5">
                             <Shield className="h-5 w-5 text-primary" />
-                            <CardTitle className="text-lg font-bold">Role Permissions Matrix</CardTitle>
+                            <CardTitle className="text-xl font-bold">Role Permissions Matrix</CardTitle>
                         </div>
-                        <CardDescription>
+                        <CardDescription className="text-sm sm:text-base">
                             Configure capability boundaries for Staff and Customer roles. Super Admin retains full system access.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <Separator />
+                    <CardContent className="p-6 sm:p-7">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
                                 <thead>
-                                    <tr className="border-b border-border text-xs uppercase text-muted-foreground">
-                                        <th className="py-3 pr-4 font-semibold">Permission</th>
-                                        <th className="px-4 py-3 text-center font-semibold">
-                                            <span className="inline-flex items-center gap-1">
-                                                <Lock className="h-3 w-3 text-primary" />
+                                    <tr className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
+                                        <th className="py-3.5 pr-4 font-semibold">Permission</th>
+                                        <th className="px-4 py-3.5 text-center font-semibold">
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <Lock className="h-3.5 w-3.5 text-primary" />
                                                 Super Admin
                                             </span>
                                         </th>
-                                        <th className="px-4 py-3 text-center font-semibold">Staff</th>
-                                        <th className="px-4 py-3 text-center font-semibold">Customer</th>
+                                        <th className="px-4 py-3.5 text-center font-semibold">Staff</th>
+                                        <th className="px-4 py-3.5 text-center font-semibold">Customer</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
                                     {permissionsCatalog.map((perm) => (
                                         <tr key={perm.key} className="hover:bg-muted/20">
-                                            <td className="py-3 pr-4">
-                                                <div className="font-medium text-foreground">{perm.label}</div>
-                                                <div className="text-xs text-muted-foreground">{perm.description}</div>
+                                            <td className="py-4 pr-4">
+                                                <div className="text-sm font-semibold text-foreground">{perm.label}</div>
+                                                <div className="mt-0.5 text-xs sm:text-sm text-muted-foreground">{perm.description}</div>
                                             </td>
                                             <td className="px-4 py-3 text-center">
                                                 <div className="flex justify-center">
