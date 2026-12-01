@@ -94,7 +94,7 @@ jobs:
             cp -a public/. "$WEB_DIR"/
             cat > "$WEB_DIR/index.php" <<'PHP'
             <?php
-            use Illuminate\\Http\\Request;
+            use Illuminate\Http\Request;
             define('LARAVEL_START', microtime(true));
             if (file_exists($maintenance = '/home/u944229359/apps/bismillautomobile/storage/framework/maintenance.php')) {
                 require $maintenance;
