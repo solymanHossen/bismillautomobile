@@ -94,15 +94,22 @@ function ServicePillarCard({ item, hoverLift = false }: { item: ServiceDetail; h
 
 export function Hero({ onSelectBookingMode: _onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
     return (
-        <section id="hero" className="relative w-full bg-background text-foreground font-sans overflow-hidden">
+        <section
+            id="hero"
+            className="relative w-full text-foreground font-sans overflow-hidden"
+            style={{
+                background:
+                    'linear-gradient(135deg, color-mix(in oklch, var(--primary) 5.5%, var(--background)) 0%, var(--background) 50%, color-mix(in oklch, var(--primary) 4.5%, var(--background)) 100%)',
+            }}
+        >
             {/* Hybrid Cinematic Hero: Full-Bleed on Desktop, Clean Showcase Card on Mobile/Tablet */}
             <div className="relative w-full lg:min-h-[650px] flex items-center overflow-hidden">
-                {/* Subtle Ambient Top-Left Porcelain Glow (Mobile/Tablet & Desktop) */}
+                {/* Subtle Ambient Primary-Tinted Silk Glow */}
                 <div
                     className="absolute inset-0 pointer-events-none"
                     style={{
                         background:
-                            'radial-gradient(circle at 12% 18%, color-mix(in oklch, var(--primary) 5%, transparent) 0%, transparent 45%)',
+                            'radial-gradient(circle at 12% 18%, color-mix(in oklch, var(--primary) 8%, transparent) 0%, transparent 48%), radial-gradient(circle at 38% 85%, color-mix(in oklch, var(--primary) 5%, transparent) 0%, transparent 45%)',
                     }}
                 />
 
@@ -113,12 +120,12 @@ export function Hero({ onSelectBookingMode: _onSelectBookingMode, services = WOR
                     className="hidden lg:block absolute inset-0 w-full h-full object-cover object-right"
                 />
 
-                {/* Desktop Silky Porcelain Left-to-Right Fade (Matches Image 2) */}
+                {/* Desktop Silky Primary-Tinted Left-to-Right Fade */}
                 <div
                     className="hidden lg:block absolute inset-0 pointer-events-none"
                     style={{
                         background:
-                            'linear-gradient(90deg, var(--background) 0%, var(--background) 22%, color-mix(in oklch, var(--background) 92%, transparent) 35%, color-mix(in oklch, var(--background) 45%, transparent) 50%, transparent 66%)',
+                            'linear-gradient(90deg, color-mix(in oklch, var(--primary) 4.5%, var(--background)) 0%, color-mix(in oklch, var(--primary) 2.5%, var(--background)) 22%, color-mix(in oklch, var(--background) 90%, transparent) 36%, color-mix(in oklch, var(--background) 42%, transparent) 52%, transparent 68%)',
                     }}
                 />
 
@@ -126,7 +133,8 @@ export function Hero({ onSelectBookingMode: _onSelectBookingMode, services = WOR
                 <div
                     className="hidden lg:block absolute inset-x-0 bottom-0 h-20 pointer-events-none"
                     style={{
-                        background: 'linear-gradient(to top, var(--background) 0%, transparent 100%)',
+                        background:
+                            'linear-gradient(to top, color-mix(in oklch, var(--primary) 2.5%, var(--background)) 0%, transparent 100%)',
                     }}
                 />
 
