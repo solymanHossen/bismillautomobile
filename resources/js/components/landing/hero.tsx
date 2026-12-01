@@ -56,6 +56,42 @@ function ServiceIconBadge({ item }: { item: ServiceDetail }) {
     );
 }
 
+function ServicePillarCard({ item, hoverLift = false }: { item: ServiceDetail; hoverLift?: boolean }) {
+    return (
+        <Link href={`/services/${item.slug}`} className="block group">
+            <Card
+                className={`relative overflow-hidden flex flex-row items-center justify-between gap-2 p-3.5 rounded-2xl bg-card border-0 shadow-md hover:shadow-xl transition-all duration-300 text-left cursor-pointer ${
+                    hoverLift ? 'hover:-translate-y-1' : ''
+                }`}
+            >
+                <div className="flex items-center gap-2.5 min-w-0">
+                    <ServiceIconBadge item={item} />
+
+                    <div className="min-w-0">
+                        <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                            {item.title}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground truncate">
+                            {item.subtitle}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm transition-transform duration-200 group-hover:translate-x-0.5">
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+                </div>
+
+                <div
+                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-primary"
+                    style={{
+                        clipPath: 'polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%)',
+                    }}
+                />
+            </Card>
+        </Link>
+    );
+}
+
 export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
     const scrollTo = (id: string) => {
         const el = document.getElementById(id);
@@ -174,70 +210,32 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                                         key={item.slug}
                                         className="pl-3 basis-[76%] sm:basis-[44%] md:basis-[34%]"
                                     >
-                                        <Link href={`/services/${item.slug}`} className="block group">
-                                            <Card className="relative overflow-hidden flex flex-row items-center justify-between gap-2 p-3.5 rounded-2xl bg-card border-0 shadow-md hover:shadow-xl transition-all duration-300 text-left cursor-pointer">
-                                                <div className="flex items-center gap-2.5 min-w-0">
-                                                    <ServiceIconBadge item={item} />
-                                                    <div className="min-w-0">
-                                                        <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
-                                                            {item.title}
-                                                        </div>
-                                                        <div className="text-[11px] text-muted-foreground whitespace-nowrap">
-                                                            {item.subtitle}
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm">
-                                                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
-                                                </div>
-
-                                                <div
-                                                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-primary"
-                                                    style={{
-                                                        clipPath: 'polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%)'
-                                                    }}
-                                                />
-                                            </Card>
-                                        </Link>
+                                        <ServicePillarCard item={item} />
                                     </CarouselItem>
                                 ))}
                             </CarouselContent>
                         </Carousel>
                     </div>
 
-                    {/* Desktop 5-Column Grid */}
-                    <div className="hidden lg:grid lg:grid-cols-5 gap-4">
-                        {services.map((item) => (
-                            <Link key={item.slug} href={`/services/${item.slug}`} className="block group">
-                                <Card className="relative overflow-hidden flex flex-row items-center justify-between gap-2 p-3.5 rounded-2xl bg-card border-0 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left cursor-pointer">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                        <ServiceIconBadge item={item} />
-
-                                        <div className="min-w-0">
-                                            <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
-                                                {item.title}
-                                            </div>
-                                            <div className="text-[11px] text-muted-foreground whitespace-nowrap">
-                                                {item.subtitle}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm transition-transform duration-200 group-hover:translate-x-0.5">
-                                        <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
-                                    </div>
-
-                                    {/* Bottom-center tapered primary accent bar */}
-                                    <div
-                                        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-primary"
-                                        style={{
-                                            clipPath: 'polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%)'
-                                        }}
-                                    />
-                                </Card>
-                            </Link>
-                        ))}
+                    {/* Desktop: 5-Column Grid when <= 5 services, Carousel when > 5 services */}
+                    <div className="hidden lg:block">
+                        {services.length > 5 ? (
+                            <Carousel opts={{ align: 'start', dragFree: true }} className="w-full">
+                                <CarouselContent className="-ml-4 py-2">
+                                    {services.map((item) => (
+                                        <CarouselItem key={item.slug} className="pl-4 basis-1/5">
+                                            <ServicePillarCard item={item} hoverLift />
+                                        </CarouselItem>
+                                    ))}
+                                </CarouselContent>
+                            </Carousel>
+                        ) : (
+                            <div className="grid grid-cols-5 gap-4">
+                                {services.map((item) => (
+                                    <ServicePillarCard key={item.slug} item={item} hoverLift />
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
