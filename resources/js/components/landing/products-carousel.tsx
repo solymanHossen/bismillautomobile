@@ -97,39 +97,48 @@ export function ProductsCarousel({ products }: ProductsCarouselProps) {
                         </div>
                     </div>
 
-                    <CarouselContent className="-ml-4">
+                    <CarouselContent className="-ml-4 -my-5 py-5">
                         {items.map((product) => (
                             <CarouselItem key={product.slug} className="basis-full pl-4 sm:basis-1/2 lg:basis-1/3 xl:basis-1/4">
                                 <Link href={`/products/${product.slug}`} className="group block h-full">
-                                    <Card className="border-border/50 bg-card/85 hover:border-primary/30 flex h-full flex-col justify-between overflow-hidden rounded-2xl shadow-xs backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                                    <Card className="border-border/50 bg-card/95 hover:border-primary/30 relative flex h-full flex-col justify-between overflow-hidden rounded-[22px] shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.03] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_44px_-15px_rgba(0,0,0,0.14)] dark:ring-white/[0.06]">
                                         <div>
                                             <div className="bg-muted/40 relative aspect-[4/3] overflow-hidden">
                                                 <ProductImage src={product.image} alt={product.name} />
-                                                <div className="absolute top-3 left-3">
-                                                    <Badge className="bg-background/85 text-foreground border-border/60 border px-2.5 py-0.5 text-[10.5px] font-semibold shadow-2xs backdrop-blur-md">
+                                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/5 opacity-60 transition-opacity duration-300 group-hover:opacity-80" />
+
+                                                <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                                                    <Badge className="bg-background/90 text-foreground border-border/50 hover:bg-background/95 border px-2.5 py-0.5 text-[10.5px] font-semibold tracking-wide shadow-2xs backdrop-blur-md">
                                                         {product.brand}
                                                     </Badge>
-                                                </div>
-                                            </div>
-
-                                            <CardHeader className="space-y-1.5 p-4 pb-3 text-left">
-                                                <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11px] font-medium">
-                                                    <span className="truncate">{product.category}</span>
-                                                    <span className="text-primary/90 shrink-0 text-[10.5px] font-semibold">
+                                                    <span className="bg-background/90 text-foreground/90 border-border/50 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold shadow-2xs backdrop-blur-md">
+                                                        <span className="bg-primary h-1.5 w-1.5 rounded-full" />
                                                         {product.stockStatus}
                                                     </span>
                                                 </div>
-                                                <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-[15px] leading-snug font-bold tracking-tight transition-colors">
+                                            </div>
+
+                                            <CardHeader className="space-y-1.5 p-4 pb-3.5 text-left">
+                                                <span className="text-muted-foreground/80 truncate text-[10.5px] font-semibold tracking-wider uppercase">
+                                                    {product.category}
+                                                </span>
+                                                <h3 className="text-foreground group-hover:text-primary line-clamp-2 min-h-[2.7em] text-[15.5px] leading-[1.35] font-bold tracking-tight transition-colors">
                                                     {product.name}
                                                 </h3>
                                             </CardHeader>
                                         </div>
 
-                                        <CardFooter className="border-border/40 flex items-center justify-between gap-2 border-t px-4 py-3">
-                                            <span className="text-foreground font-mono text-base font-extrabold tracking-tight">
-                                                {product.price}
-                                            </span>
-                                            <span className="bg-muted/80 text-foreground group-hover:bg-primary group-hover:text-primary-foreground flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 group-hover:scale-105">
+                                        <CardFooter className="border-border/40 bg-muted/[0.18] flex items-center justify-between gap-2 border-t px-4 py-3">
+                                            <div className="flex flex-col">
+                                                <span className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">
+                                                    Price
+                                                </span>
+                                                <span className="text-foreground font-mono text-[17px] leading-tight font-extrabold tracking-tight">
+                                                    {product.price}
+                                                </span>
+                                            </div>
+                                            <span className="bg-background text-foreground ring-border/70 group-hover:bg-primary group-hover:text-primary-foreground group-hover:ring-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-2xs ring-1 transition-all duration-200">
+                                                <span>View</span>
                                                 <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                                             </span>
                                         </CardFooter>
