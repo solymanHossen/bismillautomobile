@@ -4,7 +4,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 import { Head, Link, router } from '@inertiajs/react';
@@ -32,7 +31,6 @@ interface ServicesIndexProps {
 }
 
 type CategoryFilter = 'all' | 'body-paint' | 'mechanical' | 'detailing';
-type TurnaroundFilter = 'all' | 'same-day' | 'multi-day';
 
 function renderServiceIcon(iconName: string) {
     const props = { className: 'h-5 w-5 text-primary', strokeWidth: 2 };
@@ -74,7 +72,6 @@ function getServiceCategory(service: ServiceDetail): Exclude<CategoryFilter, 'al
 export default function ServicesIndex({ services = WORKSHOP_SERVICES }: ServicesIndexProps) {
     const [searchQuery, setSearchQuery] = useState('');
     const [category, setCategory] = useState<CategoryFilter>('all');
-    const [turnaround, setTurnaround] = useState<TurnaroundFilter>('all');
 
     const handleSelectBookingMode = () => {
         router.visit('/#booking');
@@ -93,26 +90,15 @@ export default function ServicesIndex({ services = WORKSHOP_SERVICES }: Services
 
             const matchesCategory = category === 'all' || getServiceCategory(service) === category;
 
-            const isSameDay =
-                service.turnaround.toLowerCase().includes('same day') ||
-                service.turnaround.toLowerCase().includes('minute') ||
-                service.turnaround.toLowerCase().includes('hour');
-
-            const matchesTurnaround =
-                turnaround === 'all' ||
-                (turnaround === 'same-day' && isSameDay) ||
-                (turnaround === 'multi-day' && !isSameDay);
-
-            return matchesSearch && matchesCategory && matchesTurnaround;
+            return matchesSearch && matchesCategory;
         });
-    }, [services, searchQuery, category, turnaround]);
+    }, [services, searchQuery, category]);
 
-    const hasActiveFilters = searchQuery.trim() !== '' || category !== 'all' || turnaround !== 'all';
+    const hasActiveFilters = searchQuery.trim() !== '' || category !== 'all';
 
     const resetFilters = () => {
         setSearchQuery('');
         setCategory('all');
-        setTurnaround('all');
     };
 
     return (
@@ -153,78 +139,56 @@ export default function ServicesIndex({ services = WORKSHOP_SERVICES }: Services
                         </div>
                     </div>
 
-                    {/* Hero Header */}
-                    <section className="mx-auto max-w-7xl px-4 pt-10 pb-8 sm:px-6 lg:px-8 lg:pt-14">
-                        <div className="max-w-2xl space-y-3">
-                            <div className="flex items-center gap-2">
-                                <div className="bg-primary h-4 w-1 rounded-full" />
-                                <span className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                                    BISMILLAH AUTOMOBILE WORKSHOP
-                                </span>
+                    {/* Compact Header & Filter Strip */}
+                    <section className="mx-auto max-w-7xl px-4 pt-6 pb-5 sm:px-6 lg:px-8">
+                        <div className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
+                            <div>
+                                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                                    Workshop <span className="text-primary">Services</span>
+                                </h1>
+                                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                    Bismillah Automobile • Specialized servicing bays in Gazipur
+                                </p>
                             </div>
-                            <h1 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
-                                All Workshop <span className="text-primary">Services.</span>
-                            </h1>
-                            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                                Browse our specialized servicing bays in Porabari Bazar, Gazipur. Filter by division or turnaround time to find the exact care your vehicle needs.
-                            </p>
-                        </div>
 
-                        {/* Clean shadcn/ui Filter Bar */}
-                        <Card className="mt-8 border-border bg-card shadow-xs">
-                            <CardContent className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-                                <div className="relative w-full lg:max-w-sm">
-                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <div className="relative w-full sm:w-56">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2" />
                                     <Input
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder="Search dent repair, paint, ECU, CVT..."
-                                        className="h-10 pl-10 text-sm"
+                                        placeholder="Search service..."
+                                        className="h-9 pl-8 text-xs sm:text-sm"
                                     />
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-2">
-                                    {(
-                                        [
-                                            { id: 'all', label: 'All Services' },
-                                            { id: 'body-paint', label: 'Body & Paint' },
-                                            { id: 'mechanical', label: 'Engine & Gearbox' },
-                                            { id: 'detailing', label: 'Wash & Detailing' },
-                                        ] as const
-                                    ).map((tab) => (
-                                        <Button
-                                            key={tab.id}
-                                            size="sm"
-                                            variant={category === tab.id ? 'default' : 'outline'}
-                                            onClick={() => setCategory(tab.id)}
-                                            className="h-9 rounded-full px-4 text-xs font-semibold sm:text-sm"
-                                        >
-                                            {tab.label}
-                                        </Button>
-                                    ))}
-                                </div>
+                                {(
+                                    [
+                                        { id: 'all', label: 'All' },
+                                        { id: 'body-paint', label: 'Body & Paint' },
+                                        { id: 'mechanical', label: 'Engine & Gearbox' },
+                                        { id: 'detailing', label: 'Wash & Detailing' },
+                                    ] as const
+                                ).map((tab) => (
+                                    <Button
+                                        key={tab.id}
+                                        size="sm"
+                                        variant={category === tab.id ? 'default' : 'outline'}
+                                        onClick={() => setCategory(tab.id)}
+                                        className="h-8 rounded-full px-3.5 text-xs font-semibold"
+                                    >
+                                        {tab.label}
+                                    </Button>
+                                ))}
 
-                                <div className="flex items-center gap-2">
-                                    <Select value={turnaround} onValueChange={(v) => setTurnaround(v as TurnaroundFilter)}>
-                                        <SelectTrigger className="h-9 w-[165px] text-xs sm:text-sm">
-                                            <SelectValue placeholder="Turnaround" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">All Turnarounds</SelectItem>
-                                            <SelectItem value="same-day">Same Day / Express</SelectItem>
-                                            <SelectItem value="multi-day">Multi-Day Overhaul</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-
-                                    {hasActiveFilters && (
-                                        <Button variant="ghost" size="sm" onClick={resetFilters} className="h-9 gap-1.5 text-xs">
-                                            <RotateCcw className="h-3.5 w-3.5" />
-                                            <span>Reset</span>
-                                        </Button>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Card>
+                                {hasActiveFilters && (
+                                    <Button variant="ghost" size="sm" onClick={resetFilters} className="h-8 gap-1 px-2.5 text-xs">
+                                        <RotateCcw className="h-3 w-3" />
+                                        <span>Reset</span>
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
                     </section>
 
                     {/* Services Grid */}

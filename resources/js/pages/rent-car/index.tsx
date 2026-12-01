@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Head, Link, router } from '@inertiajs/react';
 import {
@@ -101,12 +100,10 @@ const RENTAL_VEHICLES: RentalVehicle[] = [
 ];
 
 type VehicleCategoryFilter = 'all' | RentalVehicle['category'];
-type SeatFilter = 'all' | RentalVehicle['seatGroup'];
 
 export default function RentCarIndex() {
     const [searchQuery, setSearchQuery] = useState('');
     const [category, setCategory] = useState<VehicleCategoryFilter>('all');
-    const [seatFilter, setSeatFilter] = useState<SeatFilter>('all');
 
     const [bookingTarget, setBookingTarget] = useState<RentalVehicle | null>(null);
     const [fullName, setFullName] = useState('');
@@ -129,17 +126,15 @@ export default function RentCarIndex() {
                 car.desc.toLowerCase().includes(q) ||
                 car.suitable.toLowerCase().includes(q);
             const matchesCategory = category === 'all' || car.category === category;
-            const matchesSeats = seatFilter === 'all' || car.seatGroup === seatFilter;
-            return matchesSearch && matchesCategory && matchesSeats;
+            return matchesSearch && matchesCategory;
         });
-    }, [searchQuery, category, seatFilter]);
+    }, [searchQuery, category]);
 
-    const hasActiveFilters = searchQuery.trim() !== '' || category !== 'all' || seatFilter !== 'all';
+    const hasActiveFilters = searchQuery.trim() !== '' || category !== 'all';
 
     const resetFilters = () => {
         setSearchQuery('');
         setCategory('all');
-        setSeatFilter('all');
     };
 
     const submitBooking = (e: React.FormEvent) => {
@@ -213,72 +208,49 @@ export default function RentCarIndex() {
                         </div>
                     </div>
 
-                    {/* Hero Header */}
-                    <section className="mx-auto max-w-7xl px-4 pt-10 pb-8 sm:px-6 lg:px-8 lg:pt-14">
-                        <div className="max-w-2xl space-y-3">
-                            <div className="flex items-center gap-2">
-                                <div className="bg-primary h-4 w-1 rounded-full" />
-                                <span className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                                    SKY NET RENT A CAR — PORABARI BAZAR, GAZIPUR
-                                </span>
+                    {/* Compact Header & Filter Strip */}
+                    <section className="mx-auto max-w-7xl px-4 pt-6 pb-5 sm:px-6 lg:px-8">
+                        <div className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
+                            <div>
+                                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                                    Rent <span className="text-primary">Car</span>
+                                </h1>
+                                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                                    Sky Net Rent A Car • Chauffeur-driven fleet in Gazipur
+                                </p>
                             </div>
-                            <h1 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
-                                Available <span className="text-primary">Rent Car</span> List.
-                            </h1>
-                            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                                Chauffeur-driven sedans, family Noah microbuses, corporate HiAce vans, and VIP SUVs — every car is mechanically inspected at Bismillah Automobile before dispatch.
-                            </p>
-                        </div>
 
-                        {/* Clean shadcn/ui Filter Bar */}
-                        <Card className="mt-8 border-border bg-card shadow-xs">
-                            <CardContent className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-                                <div className="relative w-full lg:max-w-sm">
-                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <div className="relative w-full sm:w-56">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2" />
                                     <Input
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder="Search Premio, Noah, HiAce, airport..."
-                                        className="h-10 pl-10 text-sm"
+                                        placeholder="Search car..."
+                                        className="h-9 pl-8 text-xs sm:text-sm"
                                     />
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-2">
-                                    {(['all', 'Private Car', 'Noah Microbus', 'HiAce Van', 'SUV'] as const).map((tab) => (
-                                        <Button
-                                            key={tab}
-                                            size="sm"
-                                            variant={category === tab ? 'default' : 'outline'}
-                                            onClick={() => setCategory(tab)}
-                                            className="h-9 rounded-full px-4 text-xs font-semibold sm:text-sm"
-                                        >
-                                            {tab === 'all' ? 'All Cars' : tab}
-                                        </Button>
-                                    ))}
-                                </div>
+                                {(['all', 'Private Car', 'Noah Microbus', 'HiAce Van', 'SUV'] as const).map((tab) => (
+                                    <Button
+                                        key={tab}
+                                        size="sm"
+                                        variant={category === tab ? 'default' : 'outline'}
+                                        onClick={() => setCategory(tab)}
+                                        className="h-8 rounded-full px-3.5 text-xs font-semibold"
+                                    >
+                                        {tab === 'all' ? 'All' : tab}
+                                    </Button>
+                                ))}
 
-                                <div className="flex items-center gap-2">
-                                    <Select value={seatFilter} onValueChange={(v) => setSeatFilter(v as SeatFilter)}>
-                                        <SelectTrigger className="h-9 w-[160px] text-xs sm:text-sm">
-                                            <SelectValue placeholder="Seating" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">All Capacities</SelectItem>
-                                            <SelectItem value="4">4–6 Passengers</SelectItem>
-                                            <SelectItem value="7-8">7–8 Passengers</SelectItem>
-                                            <SelectItem value="11-14">11–14 Passengers</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-
-                                    {hasActiveFilters && (
-                                        <Button variant="ghost" size="sm" onClick={resetFilters} className="h-9 gap-1.5 text-xs">
-                                            <RotateCcw className="h-3.5 w-3.5" />
-                                            <span>Reset</span>
-                                        </Button>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Card>
+                                {hasActiveFilters && (
+                                    <Button variant="ghost" size="sm" onClick={resetFilters} className="h-8 gap-1 px-2.5 text-xs">
+                                        <RotateCcw className="h-3 w-3" />
+                                        <span>Reset</span>
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
                     </section>
 
                     {/* Cars Grid */}
