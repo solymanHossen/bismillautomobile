@@ -11,7 +11,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowRight, Banknote, CalendarCheck, Car, MapPin, Pencil, Plus, Route as RouteIcon, Search, Trash2 } from 'lucide-react';
+import { ArrowRight, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -264,108 +264,52 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Rent Bookings & Fares — Management" />
+            <Head title="Rent Bookings & Fares" />
 
-            <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-                {/* Summary Stat Cards */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                Total Trips
-                            </CardTitle>
-                            <CalendarCheck className="h-4 w-4 text-primary" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="font-mono text-3xl font-extrabold">{stats.totalTrips}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">{stats.activeTrips} active / upcoming</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                Completed Trips
-                            </CardTitle>
-                            <Car className="h-4 w-4 text-primary" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="font-mono text-3xl font-extrabold">{stats.completedTrips}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Successfully delivered</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                Paid Revenue
-                            </CardTitle>
-                            <Banknote className="h-4 w-4 text-primary" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="font-mono text-3xl font-extrabold text-primary">
-                                ৳ {stats.paidRevenue.toLocaleString()}
-                            </div>
-                            <p className="mt-1 text-xs text-muted-foreground">Collected rental fares</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                Pending Due
-                            </CardTitle>
-                            <RouteIcon className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="font-mono text-3xl font-extrabold">
-                                ৳ {stats.pendingCollection.toLocaleString()}
-                            </div>
-                            <p className="mt-1 text-xs text-muted-foreground">Unpaid / partial trips</p>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Main Management Card */}
+            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
+                {/* Main Clean Card */}
                 <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-                        <div className="space-y-1">
+                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
                                 <Button
                                     size="sm"
                                     variant={activeTab === 'trips' ? 'default' : 'outline'}
                                     onClick={() => setActiveTab('trips')}
-                                    className="rounded-full px-4"
+                                    className="h-9 rounded-full px-4 text-xs font-semibold sm:text-sm"
                                 >
-                                    Rental Trips ({bookings.length})
+                                    Bookings ({bookings.length})
                                 </Button>
                                 <Button
                                     size="sm"
                                     variant={activeTab === 'routes' ? 'default' : 'outline'}
                                     onClick={() => setActiveTab('routes')}
-                                    className="rounded-full px-4"
+                                    className="h-9 rounded-full px-4 text-xs font-semibold sm:text-sm"
                                 >
-                                    Route &amp; Fare Rates ({routes.length})
+                                    Routes &amp; Fares ({routes.length})
                                 </Button>
+                                <Badge variant="secondary" className="font-mono text-xs">
+                                    Paid ৳{stats.paidRevenue.toLocaleString()} • Due ৳{stats.pendingCollection.toLocaleString()}
+                                </Badge>
                             </div>
-                            <CardDescription className="pt-1 text-sm">
-                                Manage which car is rented, From → To destination, exact fare (৳), trip status, and payment collection.
+                            <CardDescription className="text-sm">
+                                Track booked cars, From → To routes, fares (৳), and payment status.
                             </CardDescription>
                         </div>
 
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" asChild className="h-10 rounded-full px-4 text-sm">
-                                <Link href="/admin/rent-cars">Manage Fleet</Link>
+                            <Button variant="outline" asChild className="h-9 rounded-full px-4 text-xs font-semibold sm:text-sm">
+                                <Link href="/admin/rent-cars">All Cars</Link>
                             </Button>
                             {activeTab === 'trips' ? (
-                                <Button onClick={openNewTrip} className="h-10 gap-2 rounded-full px-5 text-sm font-semibold">
+                                <Button onClick={openNewTrip} className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm">
                                     <Plus className="h-4 w-4" />
-                                    <span>New Trip</span>
+                                    <span>New Booking</span>
                                 </Button>
                             ) : (
-                                <Button onClick={() => setRouteDialogOpen(true)} className="h-10 gap-2 rounded-full px-5 text-sm font-semibold">
+                                <Button onClick={() => setRouteDialogOpen(true)} className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm">
                                     <Plus className="h-4 w-4" />
-                                    <span>Add Route Fare</span>
+                                    <span>Add Route</span>
                                 </Button>
                             )}
                         </div>
@@ -373,18 +317,18 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
 
                     <Separator />
 
-                    <CardContent className="p-6 sm:p-7">
+                    <CardContent className="p-6">
                         {activeTab === 'trips' ? (
-                            <div className="space-y-5">
+                            <div className="space-y-4">
                                 {/* Search & Status Filter */}
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="relative w-full sm:max-w-sm">
-                                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
+                                    <div className="relative w-full sm:max-w-xs">
+                                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                                         <Input
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
-                                            placeholder="Search car, route, customer, phone..."
-                                            className="h-10 pl-10 text-sm"
+                                            placeholder="Search car, route, name, phone..."
+                                            className="h-9 pl-9 text-sm"
                                         />
                                     </div>
                                     <div className="flex flex-wrap items-center gap-1.5">
@@ -403,8 +347,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                 </div>
 
                                 {filteredBookings.length === 0 ? (
-                                    <div className="py-12 text-center text-sm text-muted-foreground">
-                                        No rental trips found. Click <strong>New Trip</strong> to record a booking or wait for customer requests from `/rent-car`.
+                                    <div className="py-14 text-center text-sm text-muted-foreground">
+                                        No bookings yet. Click <strong>New Booking</strong> to add one, or customer requests from Rent Car will appear here.
                                     </div>
                                 ) : (
                                     <div className="space-y-3">
