@@ -92,15 +92,7 @@ function ServicePillarCard({ item, hoverLift = false }: { item: ServiceDetail; h
     );
 }
 
-export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
-    const scrollTo = (id: string) => {
-        const el = document.getElementById(id);
-        if (el) {
-            const y = el.getBoundingClientRect().top + window.pageYOffset - 80;
-            window.scrollTo({ top: y, behavior: 'smooth' });
-        }
-    };
-
+export function Hero({ onSelectBookingMode: _onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
     return (
         <section id="hero" className="relative w-full bg-background text-foreground font-sans overflow-hidden">
             {/* Hybrid Cinematic Hero: Full-Bleed on Desktop, Clean Showcase Card on Mobile/Tablet */}
@@ -165,29 +157,27 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                             <div className="flex flex-wrap items-center gap-3.5 pt-1">
                                 <Button
                                     size="lg"
-                                    onClick={() => {
-                                        onSelectBookingMode('workshop');
-                                        scrollTo('booking');
-                                    }}
+                                    asChild
                                     className="rounded-full px-7 h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm shadow-[0_12px_28px_-6px_color-mix(in_oklch,var(--primary)_45%,transparent)] cursor-pointer transition-all hover:-translate-y-0.5 flex items-center gap-2.5"
                                 >
-                                    <Wrench className="w-4 h-4" />
-                                    <span>Book a service</span>
-                                    <ArrowRight className="w-4 h-4" />
+                                    <Link href="/services">
+                                        <Wrench className="w-4 h-4" />
+                                        <span>Book a service</span>
+                                        <ArrowRight className="w-4 h-4" />
+                                    </Link>
                                 </Button>
 
                                 <Button
                                     size="lg"
                                     variant="outline"
-                                    onClick={() => {
-                                        onSelectBookingMode('rental');
-                                        scrollTo('fleet');
-                                    }}
+                                    asChild
                                     className="rounded-full px-7 h-12 bg-card/95 hover:bg-card text-foreground border-border/60 font-bold text-sm shadow-md hover:shadow-lg cursor-pointer transition-all hover:-translate-y-0.5 flex items-center gap-2.5"
                                 >
-                                    <Car className="w-4 h-4 text-primary" />
-                                    <span>Explore rental fleet</span>
-                                    <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                                    <Link href="/rent-car">
+                                        <Car className="w-4 h-4 text-primary" />
+                                        <span>Explore Rent Car</span>
+                                        <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                                    </Link>
                                 </Button>
                             </div>
 

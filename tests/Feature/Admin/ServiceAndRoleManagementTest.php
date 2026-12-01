@@ -37,6 +37,19 @@ class ServiceAndRoleManagementTest extends TestCase
                 ->where('services.4.slug', 'car-wash')
             );
 
+        $this->get('/services')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('services/index', false)
+                ->has('services', 5)
+            );
+
+        $this->get('/rent-car')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('rent-car/index', false)
+            );
+
         $this->get('/services/dent-repair')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page

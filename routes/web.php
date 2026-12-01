@@ -24,6 +24,17 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
+Route::get('/services', function () {
+    return Inertia::render('services/index', [
+        'services' => WorkshopService::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+    ]);
+})->name('services.index');
+
 Route::get('/services/{slug}', function (string $slug) {
     $service = WorkshopService::active()
         ->where('slug', $slug)
@@ -44,6 +55,10 @@ Route::get('/services/{slug}', function (string $slug) {
         ],
     ]);
 })->name('services.show');
+
+Route::get('/rent-car', function () {
+    return Inertia::render('rent-car/index');
+})->name('rent-car.index');
 
 Route::get('/products/{slug}', function (string $slug) {
     $allowed = [
