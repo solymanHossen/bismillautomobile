@@ -54,6 +54,9 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                     <Link href="/rent-car" className="hover:text-primary cursor-pointer py-1 transition-colors">
                         Rent Car
                     </Link>
+                    <Link href="/products" className="hover:text-primary cursor-pointer py-1 transition-colors">
+                        Products
+                    </Link>
                     <button onClick={() => scrollTo('about')} className="hover:text-primary cursor-pointer py-1 transition-colors">
                         About Us
                     </button>
@@ -124,6 +127,13 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                         className="hover:text-primary py-2 text-left transition-colors"
                                     >
                                         Rent Car
+                                    </Link>
+                                    <Link
+                                        href="/products"
+                                        onClick={() => setMobileOpen(false)}
+                                        className="hover:text-primary py-2 text-left transition-colors"
+                                    >
+                                        Products
                                     </Link>
                                     <button onClick={() => scrollTo('about')} className="hover:text-primary py-2 text-left transition-colors">
                                         About Us

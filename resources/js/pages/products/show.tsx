@@ -4,20 +4,71 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { AUTO_PRODUCTS, getProductBySlug } from '@/data/products';
-import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Car, CheckCircle2, MapPin, PackageCheck, Phone, ShieldCheck, Tag, Wrench } from 'lucide-react';
-import { useState } from 'react';
+import { AUTO_PRODUCTS, type AutoProduct, getProductBySlug } from '@/data/products';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowLeft, ArrowRight, Car, CheckCircle2, MapPin, PackageCheck, Phone, ShieldCheck, ShoppingCart, Tag, Wrench } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 
 interface ProductShowProps {
-    slug: string;
+    slug?: string;
+    product?: AutoProduct;
+    relatedProducts?: AutoProduct[];
 }
 
-export default function ProductShow({ slug }: ProductShowProps) {
-    const product = getProductBySlug(slug);
+export default function ProductShow({
+    slug,
+    product: initialProduct,
+    relatedProducts: initialRelated,
+}: ProductShowProps) {
+    const product = initialProduct ?? getProductBySlug(slug ?? '');
     const [activeImgIdx, setActiveImgIdx] = useState(0);
-    const relatedProducts = AUTO_PRODUCTS.filter((p) => p.slug !== product.slug);
+    const [orderDialogOpen, setOrderDialogOpen] = useState(false);
+
+    const relatedProducts =
+        initialRelated && initialRelated.length > 0
+            ? initialRelated
+            : AUTO_PRODUCTS.filter((p) => p.slug !== product.slug);
+
+    const orderForm = useForm({
+        product_id: product.id ?? 0,
+        quantity: 1,
+        customer_name: '',
+        customer_phone: '',
+        delivery_address: '',
+        notes: '',
+    });
+
+    const handleOrderSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        orderForm.transform((data) => ({
+            ...data,
+            product_id: product.id ?? 0,
+        }));
+        orderForm.post('/products/orders', {
+            preserveScroll: true,
+            onSuccess: () => {
+                setOrderDialogOpen(false);
+                orderForm.reset('customer_name', 'customer_phone', 'delivery_address', 'notes');
+                orderForm.setData('quantity', 1);
+                toast.success('Order placed successfully! Our team will contact you shortly.');
+            },
+            onError: () => {
+                toast.error('Please check the order form details and try again.');
+            },
+        });
+    };
 
     const handleSelectBookingMode = () => {
         router.visit('/#booking');
@@ -150,14 +201,27 @@ export default function ProductShow({ slug }: ProductShowProps) {
 
                                     {/* Action Buttons */}
                                     <div className="flex flex-col gap-3 pt-1 sm:flex-row">
+                                        {product.id && product.stockStatus !== 'Out of Stock' && (
+                                            <Button
+                                                size="lg"
+                                                type="button"
+                                                onClick={() => setOrderDialogOpen(true)}
+                                                className="bg-primary hover:bg-primary/90 text-primary-foreground h-12 flex-1 cursor-pointer rounded-full text-sm font-semibold shadow-sm"
+                                            >
+                                                <ShoppingCart className="mr-2 h-4 w-4" />
+                                                <span>Order / Buy Now</span>
+                                            </Button>
+                                        )}
+
                                         <Button
                                             size="lg"
+                                            variant={product.id && product.stockStatus !== 'Out of Stock' ? 'outline' : 'default'}
                                             asChild
-                                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-12 flex-1 cursor-pointer rounded-full text-sm font-semibold shadow-sm"
+                                            className="h-12 flex-1 cursor-pointer rounded-full text-sm font-semibold shadow-sm"
                                         >
                                             <a href="tel:+8801723955460" className="flex items-center justify-center gap-2">
                                                 <Phone className="h-4 w-4" />
-                                                <span>Order / Confirm Stock: 01723-955460</span>
+                                                <span>Call: 01723-955460</span>
                                             </a>
                                         </Button>
 
@@ -264,6 +328,94 @@ export default function ProductShow({ slug }: ProductShowProps) {
                 </main>
 
                 <Footer />
+
+                <Dialog open={orderDialogOpen} onOpenChange={setOrderDialogOpen}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Order / Buy Now</DialogTitle>
+                            <DialogDescription>
+                                Place an order for <span className="font-semibold text-foreground">{product.name}</span> ({product.price}).
+                            </DialogDescription>
+                        </DialogHeader>
+                        <form onSubmit={handleOrderSubmit} className="space-y-4">
+                            <div className="grid grid-cols-3 gap-3">
+                                <div className="col-span-2 space-y-1.5">
+                                    <Label htmlFor="order-customer-name">Full Name</Label>
+                                    <Input
+                                        id="order-customer-name"
+                                        required
+                                        value={orderForm.data.customer_name}
+                                        onChange={(e) => orderForm.setData('customer_name', e.target.value)}
+                                        placeholder="e.g. Md. Rahim"
+                                    />
+                                    {orderForm.errors.customer_name && (
+                                        <p className="text-xs text-destructive">{orderForm.errors.customer_name}</p>
+                                    )}
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="order-qty">Qty</Label>
+                                    <Input
+                                        id="order-qty"
+                                        type="number"
+                                        min={1}
+                                        max={100}
+                                        required
+                                        value={orderForm.data.quantity}
+                                        onChange={(e) => orderForm.setData('quantity', Math.max(1, Number(e.target.value) || 1))}
+                                    />
+                                    {orderForm.errors.quantity && (
+                                        <p className="text-xs text-destructive">{orderForm.errors.quantity}</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="order-phone">Phone Number</Label>
+                                <Input
+                                    id="order-phone"
+                                    required
+                                    value={orderForm.data.customer_phone}
+                                    onChange={(e) => orderForm.setData('customer_phone', e.target.value)}
+                                    placeholder="01XXXXXXXXX"
+                                />
+                                {orderForm.errors.customer_phone && (
+                                    <p className="text-xs text-destructive">{orderForm.errors.customer_phone}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="order-address">Delivery Address / Pickup Note</Label>
+                                <textarea
+                                    id="order-address"
+                                    rows={2}
+                                    value={orderForm.data.delivery_address}
+                                    onChange={(e) => orderForm.setData('delivery_address', e.target.value)}
+                                    placeholder="Delivery location or workshop pickup"
+                                    className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex min-h-[70px] w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50"
+                                />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="order-notes">Vehicle Model / Notes (Optional)</Label>
+                                <Input
+                                    id="order-notes"
+                                    value={orderForm.data.notes}
+                                    onChange={(e) => orderForm.setData('notes', e.target.value)}
+                                    placeholder="e.g. Toyota Axio 2018"
+                                />
+                            </div>
+
+                            <DialogFooter>
+                                <Button type="button" variant="outline" onClick={() => setOrderDialogOpen(false)}>
+                                    Cancel
+                                </Button>
+                                <Button type="submit" disabled={orderForm.processing}>
+                                    {orderForm.processing ? 'Placing Order...' : 'Confirm Order'}
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </DialogContent>
+                </Dialog>
             </div>
         </>
     );

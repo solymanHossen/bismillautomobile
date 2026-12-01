@@ -1,13 +1,16 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditReportController;
+use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RentBookingController;
 use App\Http\Controllers\Admin\RentCarController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ProductOrderPublicController;
 use App\Http\Controllers\RentBookingPublicController;
 use App\Models\Booking;
+use App\Models\Product;
 use App\Models\RentCar;
 use App\Models\RentCarRoute;
 use App\Models\User;
@@ -18,6 +21,12 @@ use Inertia\Inertia;
 Route::get('/', function () {
     return Inertia::render('welcome', [
         'services' => WorkshopService::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+        'products' => Product::active()
             ->ordered()
             ->get()
             ->map
@@ -81,22 +90,38 @@ Route::get('/rent-car', function () {
 
 Route::post('/rent-car/bookings', [RentBookingPublicController::class, 'store'])->name('rent-car.bookings.store');
 
+Route::get('/products', function () {
+    return Inertia::render('products/index', [
+        'products' => Product::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+    ]);
+})->name('products.index');
+
 Route::get('/products/{slug}', function (string $slug) {
-    $allowed = [
-        'toyota-genuine-engine-oil-0w20',
-        'akebono-ceramic-brake-pads',
-        'denso-iridium-spark-plugs',
-        'kyb-excel-g-shock-absorber',
-        'vic-oil-air-filter-kit',
-        'hamko-sealed-maintenance-free-battery',
-        'toyota-super-cvt-fe-fluid',
-    ];
-    abort_unless(in_array($slug, $allowed, true), 404);
+    $product = Product::active()
+        ->where('slug', $slug)
+        ->firstOrFail();
+
+    $relatedProducts = Product::active()
+        ->ordered()
+        ->where('id', '!=', $product->id)
+        ->get()
+        ->map
+        ->toFrontendArray()
+        ->values();
 
     return Inertia::render('products/show', [
         'slug' => $slug,
+        'product' => $product->toFrontendArray(),
+        'relatedProducts' => $relatedProducts,
     ]);
 })->name('products.show');
+
+Route::post('/products/orders', [ProductOrderPublicController::class, 'store'])->name('products.orders.store');
 
 Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
 
@@ -167,6 +192,22 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::delete('rent-bookings/{rentCarBooking}', [RentBookingController::class, 'destroy'])->name('rent-bookings.destroy');
         Route::post('rent-bookings/routes', [RentBookingController::class, 'storeRoute'])->name('rent-bookings.routes.store');
         Route::delete('rent-bookings/routes/{rentCarRoute}', [RentBookingController::class, 'destroyRoute'])->name('rent-bookings.routes.destroy');
+    });
+
+    Route::middleware('permission:manage_products')->group(function () {
+        Route::get('products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::patch('products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
+        Route::patch('products/{product}/move', [ProductController::class, 'move'])->name('products.move');
+        Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+
+        Route::post('products/orders', [ProductController::class, 'storeOrder'])->name('products.orders.store');
+        Route::post('products/orders/bulk', [ProductController::class, 'bulkOrderAction'])->name('products.orders.bulk');
+        Route::put('products/orders/{productOrder}', [ProductController::class, 'updateOrder'])->name('products.orders.update');
+        Route::delete('products/orders/{productOrder}', [ProductController::class, 'destroyOrder'])->name('products.orders.destroy');
     });
 
     Route::middleware('role:super-admin')->group(function () {

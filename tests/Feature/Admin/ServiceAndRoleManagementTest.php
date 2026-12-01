@@ -4,12 +4,15 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\UserRole;
 use App\Models\AuditLog;
+use App\Models\Product;
+use App\Models\ProductOrder;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Models\WorkshopService;
+use Database\Seeders\ProductSeeder;
 use Database\Seeders\RentCarRouteSeeder;
 use Database\Seeders\RentCarSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -418,5 +421,154 @@ class ServiceAndRoleManagementTest extends TestCase
         $this->assertSame(15, AuditLog::retentionDays());
         $this->assertDatabaseMissing('audit_logs', ['id' => $oldLog->id]);
         $this->assertDatabaseHas('audit_logs', ['module' => 'audit', 'event' => 'updated']);
+    }
+
+    public function test_public_products_storefront_detail_and_order_submission(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $this->get('/products')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('products/index', false)
+                ->has('products', 7)
+            );
+
+        $product = Product::where('slug', 'toyota-genuine-engine-oil-0w20')->firstOrFail();
+
+        $this->get("/products/{$product->slug}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('products/show', false)
+                ->where('product.slug', $product->slug)
+                ->has('relatedProducts')
+            );
+
+        $this->post('/products/orders', [
+            'product_id' => $product->id,
+            'quantity' => 2,
+            'customer_name' => 'Karim Uddin',
+            'customer_phone' => '01711223344',
+            'delivery_address' => 'Gazipur Chowrasta',
+            'notes' => 'Toyota Axio 2018',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('product_orders', [
+            'product_id' => $product->id,
+            'customer_name' => 'Karim Uddin',
+            'quantity' => 2,
+            'total_amount' => $product->price * 2,
+            'order_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+    }
+
+    public function test_manage_products_permission_crud_and_bulk_order_actions(): void
+    {
+        Storage::fake('public');
+
+        $staff = User::factory()->create(['role' => UserRole::Staff->value]);
+        $this->actingAs($staff)->get('/admin/products')->assertForbidden();
+
+        // Grant manage_products to staff
+        RolePermission::where('role', UserRole::Staff->value)
+            ->where('permission', 'manage_products')
+            ->update(['granted' => true]);
+
+        $this->actingAs($staff)
+            ->get('/admin/products')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/products', false)
+            );
+
+        // Create a car listing with uploaded image
+        $this->actingAs($staff)
+            ->post('/admin/products', [
+                'name' => 'Toyota Premio F EX 2019',
+                'slug' => 'toyota-premio-f-ex-2019',
+                'item_type' => 'car',
+                'condition' => 'reconditioned',
+                'category' => 'Reconditioned Sedan',
+                'brand' => 'Toyota',
+                'sku' => 'CAR-PREMIO-2019',
+                'price' => 3450000,
+                'stock_qty' => 1,
+                'stock_status' => 'In Stock',
+                'warranty' => '1-Year Engine & Hybrid Support',
+                'compatibility' => '1500cc Petrol • Pearl White • Auction Grade 4.5',
+                'short_desc' => 'Fresh import Toyota Premio F EX 2019.',
+                'description' => 'Fully inspected reconditioned Toyota Premio with push start and alloy wheels.',
+                'image_file' => UploadedFile::fake()->image('premio.webp', 800, 600),
+                'is_active' => true,
+            ])
+            ->assertRedirect(route('admin.products.index'));
+
+        $product = Product::where('slug', 'toyota-premio-f-ex-2019')->firstOrFail();
+        $this->assertStringStartsWith('/storage/products/toyota-premio-f-ex-2019/main/', (string) $product->image);
+
+        // Toggle active status
+        $this->actingAs($staff)
+            ->patch("/admin/products/{$product->id}/toggle")
+            ->assertRedirect();
+        $this->assertFalse($product->fresh()->is_active);
+
+        // Create two orders & run bulk confirm + mark_paid + delete
+        $this->actingAs($staff)
+            ->post('/admin/products/orders', [
+                'product_id' => $product->id,
+                'unit_price' => 3450000,
+                'quantity' => 1,
+                'customer_name' => 'Buyer One',
+                'customer_phone' => '01811000001',
+                'order_status' => 'pending',
+                'payment_status' => 'unpaid',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($staff)
+            ->post('/admin/products/orders', [
+                'product_id' => $product->id,
+                'unit_price' => 3450000,
+                'quantity' => 1,
+                'customer_name' => 'Buyer Two',
+                'customer_phone' => '01811000002',
+                'order_status' => 'pending',
+                'payment_status' => 'unpaid',
+            ])
+            ->assertRedirect();
+
+        $orderIds = ProductOrder::where('product_id', $product->id)->pluck('id')->all();
+        $this->assertCount(2, $orderIds);
+
+        $this->actingAs($staff)
+            ->post('/admin/products/orders/bulk', [
+                'ids' => $orderIds,
+                'action' => 'confirm',
+            ])
+            ->assertRedirect();
+        $this->assertSame(2, ProductOrder::whereIn('id', $orderIds)->where('order_status', 'confirmed')->count());
+
+        $this->actingAs($staff)
+            ->post('/admin/products/orders/bulk', [
+                'ids' => $orderIds,
+                'action' => 'mark_paid',
+            ])
+            ->assertRedirect();
+        $this->assertSame(2, ProductOrder::whereIn('id', $orderIds)->where('payment_status', 'paid')->count());
+
+        $this->actingAs($staff)
+            ->post('/admin/products/orders/bulk', [
+                'ids' => $orderIds,
+                'action' => 'delete',
+            ])
+            ->assertRedirect();
+        $this->assertSame(0, ProductOrder::whereIn('id', $orderIds)->count());
+
+        // Delete product
+        $this->actingAs($staff)
+            ->delete("/admin/products/{$product->id}")
+            ->assertRedirect();
+        $this->assertDatabaseMissing('products', ['id' => $product->id]);
     }
 }

@@ -52,6 +52,7 @@ class DatabaseSeeder extends Seeder
             WorkshopServiceSeeder::class,
             RentCarSeeder::class,
             RentCarRouteSeeder::class,
+            ProductSeeder::class,
             RolePermissionSeeder::class,
         ]);
     }

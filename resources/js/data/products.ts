@@ -1,11 +1,16 @@
 export interface AutoProduct {
+    id?: number;
     slug: string;
     name: string;
+    itemType?: 'part' | 'car';
+    condition?: 'new' | 'reconditioned' | 'used';
     category: string;
     brand: string;
     sku: string;
     price: string;
-    stockStatus: 'In Stock' | 'Limited Stock';
+    priceNumeric?: number;
+    stockQty?: number;
+    stockStatus: 'In Stock' | 'Limited Stock' | 'Out of Stock';
     warranty: string;
     compatibility: string;
     shortDesc: string;
@@ -17,6 +22,8 @@ export interface AutoProduct {
         value: string;
     }[];
     highlights: string[];
+    sortOrder?: number;
+    isActive?: boolean;
 }
 
 export const AUTO_PRODUCTS: AutoProduct[] = [

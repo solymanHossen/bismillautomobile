@@ -107,6 +107,16 @@ class RolePermission extends Model
                     UserRole::Customer->value => false,
                 ],
             ],
+            'manage_products' => [
+                'label' => 'Manage Products & Orders',
+                'description' => 'Buy/sell car parts & vehicles, manage inventory, and process customer orders.',
+                'group' => 'Administration',
+                'defaults' => [
+                    UserRole::SuperAdmin->value => true,
+                    UserRole::Staff->value => false,
+                    UserRole::Customer->value => false,
+                ],
+            ],
             'manage_users' => [
                 'label' => 'Manage User Accounts',
                 'description' => 'Create accounts, update profiles, and manage staff or customer users.',
