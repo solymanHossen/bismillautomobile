@@ -28,6 +28,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { useInitials } from '@/hooks/use-initials';
 import { type SharedData, type UserRole } from '@/types';
 import { BrandLogo } from './brand-logo';
+import { FloatingContactWidget } from './floating-contact-widget';
 
 interface HeaderProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
@@ -69,6 +70,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
     };
 
     return (
+        <>
         <header
             className={`sticky top-0 right-0 left-0 z-50 w-full border-b py-3.5 font-sans transition-shadow duration-300 ${
                 scrolled
@@ -264,17 +266,6 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                             <Link href={route('login')}>Sign in</Link>
                         </Button>
                     )}
-
-                    <Button
-                        size="sm"
-                        onClick={() => {
-                            onSelectBookingMode('workshop');
-                            scrollTo('booking');
-                        }}
-                        className="bg-primary hover:bg-primary/90 text-primary-foreground h-10 cursor-pointer rounded-full px-6 text-sm font-semibold tracking-normal shadow-xs transition-all hover:scale-105"
-                    >
-                        Get in Touch
-                    </Button>
                 </div>
 
                 <div className="md:hidden">
@@ -425,21 +416,13 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                         </Link>
                                     </Button>
                                 )}
-
-                                <Button
-                                    onClick={() => {
-                                        onSelectBookingMode('workshop');
-                                        scrollTo('booking');
-                                    }}
-                                    className="bg-primary hover:bg-primary/90 text-primary-foreground h-11 w-full rounded-full text-sm font-bold shadow-xs"
-                                >
-                                    Get in Touch
-                                </Button>
                             </div>
                         </SheetContent>
                     </Sheet>
                 </div>
             </div>
         </header>
+        <FloatingContactWidget onSelectBookingMode={onSelectBookingMode} />
+        </>
     );
 }
