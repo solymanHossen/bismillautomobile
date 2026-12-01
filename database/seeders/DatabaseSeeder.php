@@ -17,26 +17,26 @@ class DatabaseSeeder extends Seeder
                 'email' => 'admin@bismillahauto.com',
                 'phone' => '+880 1723-955460',
                 'role' => UserRole::SuperAdmin->value,
-                'password' => Hash::make('password'),
+                'password' => Hash::make('12345678'),
             ],
             [
                 'name' => 'Md. Foysal Ahmed',
                 'email' => 'staff@bismillahauto.com',
                 'phone' => '+880 1946-949100',
                 'role' => UserRole::Staff->value,
-                'password' => Hash::make('password'),
+                'password' => Hash::make('12345678'),
             ],
             [
                 'name' => 'Customer Account',
                 'email' => 'customer@bismillahauto.com',
                 'phone' => '+880 1700-000000',
                 'role' => UserRole::Customer->value,
-                'password' => Hash::make('password'),
+                'password' => Hash::make('12345678'),
             ],
         ];
 
         foreach ($defaultAccounts as $account) {
-            User::firstOrCreate(
+            User::updateOrCreate(
                 ['email' => $account['email']],
                 [
                     'name' => $account['name'],

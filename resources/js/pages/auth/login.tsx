@@ -24,9 +24,15 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 interface LoginProps {
     status?: string;
     canResetPassword: boolean;
+    isDev?: boolean;
 }
 
-export default function Login({ status, canResetPassword }: LoginProps) {
+const DEV_ACCOUNTS = [
+    { label: 'Super Admin', email: 'admin@bismillahauto.com', role: 'super-admin' },
+    { label: 'Customer', email: 'customer@bismillahauto.com', role: 'customer' }
+] as const;
+
+export default function Login({ status, canResetPassword, isDev = false }: LoginProps) {
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
@@ -54,6 +60,12 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                 form.setValue('password', '');
             }
         });
+    };
+
+    const handleQuickLogin = (email: string) => {
+        form.setValue('email', email);
+        form.setValue('password', '12345678');
+        onSubmit({ email, password: '12345678', remember: true });
     };
 
     return (
@@ -239,6 +251,35 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             </CardContent>
 
                             <Separator />
+
+                            {isDev && (
+                                <div className="px-6 py-4 bg-muted/40 border-b border-border space-y-2.5">
+                                    <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                        <span>Dev Quick Login (1-Click)</span>
+                                        <span className="font-mono text-primary">APP_ENV=local</span>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        {DEV_ACCOUNTS.map((account) => (
+                                            <Button
+                                                key={account.email}
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={submitting}
+                                                onClick={() => handleQuickLogin(account.email)}
+                                                className="h-auto py-2 px-3 flex flex-col items-start text-left bg-card hover:bg-primary/5 hover:border-primary/40 cursor-pointer"
+                                            >
+                                                <span className="text-xs font-bold text-foreground">
+                                                    {account.label}
+                                                </span>
+                                                <span className="text-[11px] text-muted-foreground font-mono truncate w-full">
+                                                    {account.email}
+                                                </span>
+                                            </Button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             <CardFooter className="py-4 flex items-center justify-center text-sm text-muted-foreground">
                                 <span>New to Bismillah Automobile?</span>
