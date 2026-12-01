@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -60,6 +61,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
     const [activeTab, setActiveTab] = useState<'trips' | 'routes'>('trips');
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | RentBookingItem['tripStatus']>('all');
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
     // New / Edit Trip Dialog
     const [tripDialogOpen, setTripDialogOpen] = useState(false);
@@ -191,7 +194,42 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
     };
 
     const deleteTrip = (trip: RentBookingItem) => {
-        router.delete(`/admin/rent-bookings/${trip.id}`, { preserveScroll: true });
+        router.delete(`/admin/rent-bookings/${trip.id}`, {
+            preserveScroll: true,
+            onSuccess: () => setSelectedIds((prev) => prev.filter((id) => id !== trip.id)),
+        });
+    };
+
+    const allFilteredSelected =
+        filteredBookings.length > 0 && filteredBookings.every((b) => selectedIds.includes(b.id));
+
+    const toggleSelectAll = (checked: boolean) => {
+        if (checked) {
+            setSelectedIds(filteredBookings.map((b) => b.id));
+        } else {
+            setSelectedIds([]);
+        }
+    };
+
+    const toggleSelectOne = (id: number, checked: boolean) => {
+        setSelectedIds((prev) => (checked ? [...new Set([...prev, id])] : prev.filter((item) => item !== id)));
+    };
+
+    const runBulkAction = (
+        action: 'confirm' | 'on_trip' | 'complete' | 'cancel' | 'mark_paid' | 'mark_unpaid' | 'delete',
+    ) => {
+        if (selectedIds.length === 0) return;
+        router.post(
+            '/admin/rent-bookings/bulk',
+            { ids: selectedIds, action },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSelectedIds([]);
+                    setBulkDeleteOpen(false);
+                },
+            },
+        );
     };
 
     const submitRoute = (e: React.FormEvent) => {
@@ -369,12 +407,110 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                     </div>
                                 ) : (
                                     <div className="space-y-3">
-                                        {filteredBookings.map((trip) => (
+                                        {/* Select All & Bulk Actions Bar */}
+                                        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/30 p-3.5 lg:flex-row lg:items-center lg:justify-between">
+                                            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
+                                                <Checkbox
+                                                    checked={allFilteredSelected}
+                                                    onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
+                                                />
+                                                <span>
+                                                    Select All ({filteredBookings.length})
+                                                </span>
+                                                {selectedIds.length > 0 && (
+                                                    <Badge className="ml-1">{selectedIds.length} selected</Badge>
+                                                )}
+                                            </label>
+
+                                            {selectedIds.length > 0 && (
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="default"
+                                                        onClick={() => runBulkAction('confirm')}
+                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
+                                                    >
+                                                        Confirm
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="secondary"
+                                                        onClick={() => runBulkAction('on_trip')}
+                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
+                                                    >
+                                                        On Trip
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="secondary"
+                                                        onClick={() => runBulkAction('complete')}
+                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
+                                                    >
+                                                        Complete
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => runBulkAction('mark_paid')}
+                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
+                                                    >
+                                                        Mark Paid
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => runBulkAction('mark_unpaid')}
+                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
+                                                    >
+                                                        Mark Unpaid
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => runBulkAction('cancel')}
+                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
+                                                    >
+                                                        Cancel
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="destructive"
+                                                        onClick={() => setBulkDeleteOpen(true)}
+                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
+                                                    >
+                                                        Delete
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() => setSelectedIds([])}
+                                                        className="h-8 px-2.5 text-xs"
+                                                    >
+                                                        Clear
+                                                    </Button>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {filteredBookings.map((trip) => {
+                                            const isSelected = selectedIds.includes(trip.id);
+                                            return (
                                             <div
                                                 key={trip.id}
-                                                className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted/20 xl:flex-row xl:items-center xl:justify-between"
+                                                className={`flex flex-col gap-4 rounded-2xl border p-4 transition-colors xl:flex-row xl:items-center xl:justify-between ${
+                                                    isSelected
+                                                        ? 'border-primary/50 bg-primary/5'
+                                                        : 'border-border bg-card hover:bg-muted/20'
+                                                }`}
                                             >
-                                                <div className="min-w-0 space-y-1.5">
+                                                <div className="flex min-w-0 items-start gap-3">
+                                                    <Checkbox
+                                                        checked={isSelected}
+                                                        onCheckedChange={(checked) => toggleSelectOne(trip.id, Boolean(checked))}
+                                                        className="mt-1"
+                                                        aria-label={`Select trip ${trip.referenceCode}`}
+                                                    />
+                                                    <div className="min-w-0 space-y-1.5">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <span className="font-mono text-xs font-bold text-primary">{trip.referenceCode}</span>
                                                         <span className="text-base font-bold text-foreground">{trip.carName}</span>
@@ -403,6 +539,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                                 <span>Date: {trip.pickupDate}</span>
                                                             </>
                                                         )}
+                                                    </div>
                                                     </div>
                                                 </div>
 
@@ -461,7 +598,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                     </Button>
                                                 </div>
                                             </div>
-                                        ))}
+                                        );
+                                        })}
                                     </div>
                                 )}
                             </div>
@@ -688,6 +826,26 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                             <Button type="submit">Save Route Fare</Button>
                         </DialogFooter>
                     </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Bulk Delete Confirmation */}
+            <Dialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Delete Selected Trips</DialogTitle>
+                        <DialogDescription>
+                            Are you sure you want to delete <strong>{selectedIds.length}</strong> selected rental booking(s)?
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setBulkDeleteOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button variant="destructive" onClick={() => runBulkAction('delete')}>
+                            Delete {selectedIds.length} Trip(s)
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </AppLayout>

@@ -342,5 +342,39 @@ class ServiceAndRoleManagementTest extends TestCase
             ->assertRedirect();
 
         $this->assertTrue(RentCarRoute::where('to_location', 'Chattogram')->exists());
+
+        // Bulk actions on multiple bookings
+        $second = RentCarBooking::create([
+            'reference_code' => 'SKY-BULK02',
+            'rent_car_id' => $car->id,
+            'car_name' => $car->models,
+            'from_location' => 'Gazipur',
+            'to_location' => 'Dhaka',
+            'trip_type' => 'one_way',
+            'fare_amount' => 3000,
+            'customer_name' => 'Bulk User',
+            'customer_phone' => '+880 1799-999999',
+            'trip_status' => 'pending',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/rent-bookings/bulk', [
+                'ids' => [$booking->id, $second->id],
+                'action' => 'confirm',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('confirmed', $booking->fresh()->trip_status);
+        $this->assertSame('confirmed', $second->fresh()->trip_status);
+
+        $this->actingAs($admin)
+            ->post('/admin/rent-bookings/bulk', [
+                'ids' => [$booking->id, $second->id],
+                'action' => 'delete',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(0, RentCarBooking::whereIn('id', [$booking->id, $second->id])->count());
     }
 }

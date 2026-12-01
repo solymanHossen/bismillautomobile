@@ -161,6 +161,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
         Route::get('rent-bookings', [RentBookingController::class, 'index'])->name('rent-bookings.index');
         Route::post('rent-bookings', [RentBookingController::class, 'store'])->name('rent-bookings.store');
+        Route::post('rent-bookings/bulk', [RentBookingController::class, 'bulkAction'])->name('rent-bookings.bulk');
         Route::put('rent-bookings/{rentCarBooking}', [RentBookingController::class, 'update'])->name('rent-bookings.update');
         Route::delete('rent-bookings/{rentCarBooking}', [RentBookingController::class, 'destroy'])->name('rent-bookings.destroy');
         Route::post('rent-bookings/routes', [RentBookingController::class, 'storeRoute'])->name('rent-bookings.routes.store');

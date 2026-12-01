@@ -106,6 +106,49 @@ class RentBookingController extends Controller
         return back()->with('success', "Trip {$ref} deleted.");
     }
 
+    public function bulkAction(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:rent_car_bookings,id'],
+            'action' => ['required', Rule::in([
+                'confirm',
+                'on_trip',
+                'complete',
+                'cancel',
+                'mark_paid',
+                'mark_unpaid',
+                'delete',
+            ])],
+        ]);
+
+        $ids = $validated['ids'];
+        $count = count($ids);
+        $query = RentCarBooking::query()->whereIn('id', $ids);
+
+        match ($validated['action']) {
+            'confirm' => $query->update(['trip_status' => 'confirmed']),
+            'on_trip' => $query->update(['trip_status' => 'on_trip']),
+            'complete' => $query->update(['trip_status' => 'completed']),
+            'cancel' => $query->update(['trip_status' => 'cancelled']),
+            'mark_paid' => $query->update(['payment_status' => 'paid']),
+            'mark_unpaid' => $query->update(['payment_status' => 'unpaid']),
+            'delete' => $query->delete(),
+        };
+
+        $label = match ($validated['action']) {
+            'confirm' => 'confirmed',
+            'on_trip' => 'marked as On Trip',
+            'complete' => 'marked as Completed',
+            'cancel' => 'cancelled',
+            'mark_paid' => 'marked as Paid',
+            'mark_unpaid' => 'marked as Unpaid',
+            'delete' => 'deleted',
+        };
+
+        return back()->with('success', "{$count} trip(s) {$label}.");
+    }
+
     public function storeRoute(Request $request): RedirectResponse
     {
         $validated = $request->validate([
