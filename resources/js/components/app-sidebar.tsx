@@ -38,52 +38,73 @@ export function AppSidebar() {
         ...((isSuperAdmin || permissions.manage_rent_cars)
             ? [
                   {
-                      title: 'Rent Cars',
+                      title: 'Rent Car',
                       url: '/admin/rent-cars',
                       icon: Car,
-                  },
-                  {
-                      title: 'Rent Bookings',
-                      url: '/admin/rent-bookings',
-                      icon: CalendarCheck,
-                  },
-                  {
-                      title: 'Routes & Fares',
-                      url: '/admin/rent-routes',
-                      icon: Route,
+                      items: [
+                          {
+                              title: 'Rent Cars',
+                              url: '/admin/rent-cars',
+                              icon: Car,
+                          },
+                          {
+                              title: 'Rent Bookings',
+                              url: '/admin/rent-bookings',
+                              icon: CalendarCheck,
+                          },
+                          {
+                              title: 'Routes & Fares',
+                              url: '/admin/rent-routes',
+                              icon: Route,
+                          },
+                      ],
                   },
               ]
             : []),
         ...((isSuperAdmin || permissions.manage_products)
             ? [
                   {
-                      title: 'Products',
+                      title: 'Products & Store',
                       url: '/admin/products',
                       icon: ShoppingBag,
-                  },
-                  {
-                      title: 'Product Orders',
-                      url: '/admin/product-orders',
-                      icon: ClipboardList,
-                  },
-                  {
-                      title: 'Stock Management',
-                      url: '/admin/stock',
-                      icon: Boxes,
+                      items: [
+                          {
+                              title: 'Products',
+                              url: '/admin/products',
+                              icon: ShoppingBag,
+                          },
+                          {
+                              title: 'Product Orders',
+                              url: '/admin/product-orders',
+                              icon: ClipboardList,
+                          },
+                          {
+                              title: 'Stock Management',
+                              url: '/admin/stock',
+                              icon: Boxes,
+                          },
+                      ],
                   },
               ]
             : []),
         ...(isSuperAdmin
             ? [
                   {
-                      title: 'Role Management',
+                      title: 'System & Security',
                       url: '/admin/roles',
                       icon: ShieldCheck,
-                  },
-                  {
-                      title: 'Audit Report',
-                      url: '/admin/audit-reports',
-                      icon: FileClock,
+                      items: [
+                          {
+                              title: 'Role Management',
+                              url: '/admin/roles',
+                              icon: ShieldCheck,
+                          },
+                          {
+                              title: 'Audit Report',
+                              url: '/admin/audit-reports',
+                              icon: FileClock,
+                          },
+                      ],
                   },
               ]
             : []),
