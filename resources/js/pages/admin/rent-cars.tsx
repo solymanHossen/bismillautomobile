@@ -95,6 +95,7 @@ export default function AdminRentCars({
 
     // New Route modal state
     const [routeDialogOpen, setRouteDialogOpen] = useState(false);
+    const [deleteRouteTarget, setDeleteRouteTarget] = useState<RentCarRouteItem | null>(null);
     const [routeCarId, setRouteCarId] = useState<string>('all');
     const [routeFrom, setRouteFrom] = useState('Porabari Bazar, Gazipur');
     const [routeTo, setRouteTo] = useState('');
@@ -661,9 +662,8 @@ export default function AdminRentCars({
                                                 variant="destructive"
                                                 size="icon"
                                                 className="h-9 w-9"
-                                                onClick={() =>
-                                                    router.delete(`/admin/rent-bookings/routes/${r.id}`, { preserveScroll: true })
-                                                }
+                                                onClick={() => setDeleteRouteTarget(r)}
+                                                title="Delete Route Fare"
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
@@ -886,6 +886,39 @@ export default function AdminRentCars({
                         </Button>
                         <Button variant="destructive" onClick={() => runBulkAction('delete')}>
                             Delete {selectedIds.length} Booking(s)
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete Route Fare Confirmation */}
+            <Dialog open={Boolean(deleteRouteTarget)} onOpenChange={(open) => !open && setDeleteRouteTarget(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Delete Route Fare</DialogTitle>
+                        <DialogDescription>
+                            Are you sure you want to delete the route{' '}
+                            <strong>
+                                {deleteRouteTarget?.fromLocation} → {deleteRouteTarget?.toLocation}
+                            </strong>{' '}
+                            ({deleteRouteTarget?.carName})?
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeleteRouteTarget(null)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                if (!deleteRouteTarget) return;
+                                router.delete(`/admin/rent-bookings/routes/${deleteRouteTarget.id}`, {
+                                    preserveScroll: true,
+                                    onSuccess: () => setDeleteRouteTarget(null),
+                                });
+                            }}
+                        >
+                            Delete Route
                         </Button>
                     </DialogFooter>
                 </DialogContent>
