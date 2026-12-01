@@ -1,13 +1,22 @@
 <?php
 
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\BookingController;
 use App\Models\Booking;
 use App\Models\User;
+use App\Models\WorkshopService;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
     return Inertia::render('welcome', [
+        'services' => WorkshopService::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
         'flash' => [
             'success' => session('success'),
             'booking' => session('booking'),
@@ -16,11 +25,19 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('/services/{slug}', function (string $slug) {
-    $allowed = ['dent-repair', 'paint', 'engine', 'gearbox', 'car-wash'];
-    abort_unless(in_array($slug, $allowed, true), 404);
+    $service = WorkshopService::active()
+        ->where('slug', $slug)
+        ->firstOrFail();
 
     return Inertia::render('services/show', [
         'slug' => $slug,
+        'service' => $service->toFrontendArray(),
+        'services' => WorkshopService::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
         'flash' => [
             'success' => session('success'),
             'booking' => session('booking'),
@@ -83,6 +100,21 @@ Route::middleware(['auth'])->group(function () {
             ]),
         ]);
     })->name('dashboard');
+});
+
+Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('services', [ServiceController::class, 'index'])->name('services.index');
+    Route::post('services', [ServiceController::class, 'store'])->name('services.store');
+    Route::put('services/{service}', [ServiceController::class, 'update'])->name('services.update');
+    Route::patch('services/{service}/toggle', [ServiceController::class, 'toggle'])->name('services.toggle');
+    Route::patch('services/{service}/move', [ServiceController::class, 'move'])->name('services.move');
+    Route::delete('services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+
+    Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+    Route::post('roles/users', [RoleController::class, 'storeUser'])->name('roles.users.store');
+    Route::put('roles/users/{user}', [RoleController::class, 'updateUser'])->name('roles.users.update');
+    Route::delete('roles/users/{user}', [RoleController::class, 'destroyUser'])->name('roles.users.destroy');
+    Route::patch('roles/permissions', [RoleController::class, 'updatePermission'])->name('roles.permissions.update');
 });
 
 require __DIR__.'/settings.php';

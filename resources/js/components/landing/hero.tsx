@@ -1,15 +1,62 @@
 import { Link } from '@inertiajs/react';
-import { Wrench, Car, ArrowRight, MapPin } from 'lucide-react';
+import { Wrench, Car, ArrowRight, MapPin, Hammer, SprayCan, Cpu, Cog, Droplets, ShieldCheck, Sparkles, Gauge } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
-import { WORKSHOP_SERVICES } from '@/data/services';
+import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
+    services?: ServiceDetail[];
 }
 
-export function Hero({ onSelectBookingMode }: HeroProps) {
+function ServiceIconBadge({ item }: { item: ServiceDetail }) {
+    const [imgFailed, setImgFailed] = useState(false);
+    const iconSrc = item.iconImage || `/images/services/${item.slug}.png`;
+
+    const fallbackIcon = (() => {
+        switch (item.iconName) {
+            case 'hammer':
+                return <Hammer className="w-5 h-5 text-primary" strokeWidth={2} />;
+            case 'spray-can':
+                return <SprayCan className="w-5 h-5 text-primary" strokeWidth={2} />;
+            case 'cpu':
+                return <Cpu className="w-5 h-5 text-primary" strokeWidth={2} />;
+            case 'cog':
+                return <Cog className="w-5 h-5 text-primary" strokeWidth={2} />;
+            case 'droplets':
+                return <Droplets className="w-5 h-5 text-primary" strokeWidth={2} />;
+            case 'car':
+                return <Car className="w-5 h-5 text-primary" strokeWidth={2} />;
+            case 'shield-check':
+                return <ShieldCheck className="w-5 h-5 text-primary" strokeWidth={2} />;
+            case 'sparkles':
+                return <Sparkles className="w-5 h-5 text-primary" strokeWidth={2} />;
+            case 'gauge':
+                return <Gauge className="w-5 h-5 text-primary" strokeWidth={2} />;
+            default:
+                return <Wrench className="w-5 h-5 text-primary" strokeWidth={2} />;
+        }
+    })();
+
+    return (
+        <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-primary/15 p-2">
+            {!imgFailed && iconSrc ? (
+                <img
+                    src={iconSrc}
+                    alt={item.title}
+                    onError={() => setImgFailed(true)}
+                    className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-200"
+                />
+            ) : (
+                fallbackIcon
+            )}
+        </div>
+    );
+}
+
+export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
     const scrollTo = (id: string) => {
         const el = document.getElementById(id);
         if (el) {
@@ -122,7 +169,7 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                     <div className="lg:hidden">
                         <Carousel opts={{ align: 'start', dragFree: true }} className="w-full">
                             <CarouselContent className="-ml-3 py-2">
-                                {WORKSHOP_SERVICES.map((item) => (
+                                {services.map((item) => (
                                     <CarouselItem
                                         key={item.slug}
                                         className="pl-3 basis-[76%] sm:basis-[44%] md:basis-[34%]"
@@ -130,13 +177,7 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
                                         <Link href={`/services/${item.slug}`} className="block group">
                                             <Card className="relative overflow-hidden flex flex-row items-center justify-between gap-2 p-3.5 rounded-2xl bg-card border-0 shadow-md hover:shadow-xl transition-all duration-300 text-left cursor-pointer">
                                                 <div className="flex items-center gap-2.5 min-w-0">
-                                                    <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-primary/15 p-2">
-                                                        <img
-                                                            src={`/images/services/${item.slug}.png`}
-                                                            alt={item.title}
-                                                            className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-200"
-                                                        />
-                                                    </div>
+                                                    <ServiceIconBadge item={item} />
                                                     <div className="min-w-0">
                                                         <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
                                                             {item.title}
@@ -167,17 +208,11 @@ export function Hero({ onSelectBookingMode }: HeroProps) {
 
                     {/* Desktop 5-Column Grid */}
                     <div className="hidden lg:grid lg:grid-cols-5 gap-4">
-                        {WORKSHOP_SERVICES.map((item) => (
+                        {services.map((item) => (
                             <Link key={item.slug} href={`/services/${item.slug}`} className="block group">
                                 <Card className="relative overflow-hidden flex flex-row items-center justify-between gap-2 p-3.5 rounded-2xl bg-card border-0 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left cursor-pointer">
                                     <div className="flex items-center gap-2.5 min-w-0">
-                                        <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-primary/15 p-2">
-                                            <img
-                                                src={`/images/services/${item.slug}.png`}
-                                                alt={item.title}
-                                                className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-200"
-                                            />
-                                        </div>
+                                        <ServiceIconBadge item={item} />
 
                                         <div className="min-w-0">
                                             <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">

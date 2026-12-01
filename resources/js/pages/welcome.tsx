@@ -5,9 +5,14 @@ import { Hero } from '@/components/landing/hero';
 import { ProcessJourney } from '@/components/landing/process-journey';
 import { ProductsCarousel } from '@/components/landing/products-carousel';
 import { SpareParts } from '@/components/landing/spare-parts';
+import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 import { Head } from '@inertiajs/react';
 
-export default function Welcome() {
+interface WelcomeProps {
+    services?: ServiceDetail[];
+}
+
+export default function Welcome({ services = WORKSHOP_SERVICES }: WelcomeProps) {
     const handleSelectBookingMode = (_mode: 'workshop' | 'rental', _preset?: string) => {};
 
     return (
@@ -24,7 +29,7 @@ export default function Welcome() {
                 <Header onSelectBookingMode={handleSelectBookingMode} />
 
                 <main>
-                    <Hero onSelectBookingMode={handleSelectBookingMode} />
+                    <Hero onSelectBookingMode={handleSelectBookingMode} services={services} />
                     <ProductsCarousel />
                     <FleetRental onSelectBookingMode={handleSelectBookingMode} />
                     <SpareParts onSelectBookingMode={handleSelectBookingMode} />

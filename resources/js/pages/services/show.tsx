@@ -16,10 +16,12 @@ import {
     Cog,
     Cpu,
     Droplets,
+    Gauge,
     Hammer,
     MapPin,
     Phone,
     ShieldCheck,
+    Sparkles,
     SprayCan,
     Wrench,
 } from 'lucide-react';
@@ -27,19 +29,27 @@ import { useState } from 'react';
 
 interface ServiceShowProps {
     slug: string;
+    service?: ServiceDetail;
+    services?: ServiceDetail[];
 }
 
-const iconMap: Record<ServiceDetail['iconName'], React.ReactNode> = {
+const iconMap: Record<string, React.ReactNode> = {
     hammer: <Hammer className="h-4 w-4" strokeWidth={2} />,
     'spray-can': <SprayCan className="h-4 w-4" strokeWidth={2} />,
     cpu: <Cpu className="h-4 w-4" strokeWidth={2} />,
     cog: <Cog className="h-4 w-4" strokeWidth={2} />,
     droplets: <Droplets className="h-4 w-4" strokeWidth={2} />,
+    wrench: <Wrench className="h-4 w-4" strokeWidth={2} />,
+    car: <Car className="h-4 w-4" strokeWidth={2} />,
+    'shield-check': <ShieldCheck className="h-4 w-4" strokeWidth={2} />,
+    sparkles: <Sparkles className="h-4 w-4" strokeWidth={2} />,
+    gauge: <Gauge className="h-4 w-4" strokeWidth={2} />,
 };
 
-export default function ServiceShow({ slug }: ServiceShowProps) {
-    const service = getServiceBySlug(slug);
-    const allPhotos = [{ url: service.heroImage, caption: `${service.title} — Primary Workshop Bay` }, ...service.gallery];
+export default function ServiceShow({ slug, service: propService, services: propServices }: ServiceShowProps) {
+    const servicesList = propServices && propServices.length > 0 ? propServices : WORKSHOP_SERVICES;
+    const service = propService ?? getServiceBySlug(slug);
+    const allPhotos = [{ url: service.heroImage, caption: `${service.title} — Primary Workshop Bay` }, ...(service.gallery ?? [])];
 
     const [activePhotoIdx, setActivePhotoIdx] = useState(0);
     const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
@@ -99,7 +109,7 @@ export default function ServiceShow({ slug }: ServiceShowProps) {
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1.5">
-                                {WORKSHOP_SERVICES.map((item) => {
+                                {servicesList.map((item) => {
                                     const active = item.slug === service.slug;
                                     return (
                                         <Link
@@ -111,7 +121,7 @@ export default function ServiceShow({ slug }: ServiceShowProps) {
                                                     : 'bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40 border'
                                             }`}
                                         >
-                                            {iconMap[item.iconName]}
+                                            {iconMap[item.iconName] ?? <Wrench className="h-4 w-4" strokeWidth={2} />}
                                             <span>{item.title}</span>
                                         </Link>
                                     );

@@ -1,0 +1,182 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Enums\UserRole;
+use App\Models\RolePermission;
+use App\Models\User;
+use App\Models\WorkshopService;
+use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\WorkshopServiceSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class ServiceAndRoleManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(WorkshopServiceSeeder::class);
+        $this->seed(RolePermissionSeeder::class);
+    }
+
+    public function test_public_homepage_and_service_detail_pages_load_dynamic_seeded_services(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('welcome', false)
+                ->has('services', 5)
+                ->where('services.0.slug', 'dent-repair')
+                ->where('services.4.slug', 'car-wash')
+            );
+
+        $this->get('/services/dent-repair')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('services/show', false)
+                ->where('service.title', 'Dent Repair')
+            );
+
+        $this->get('/services/non-existent-service')->assertNotFound();
+    }
+
+    public function test_staff_and_customer_cannot_access_super_admin_service_or_role_routes(): void
+    {
+        $staff = User::factory()->create(['role' => UserRole::Staff->value]);
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
+
+        $this->actingAs($staff)->get('/admin/services')->assertForbidden();
+        $this->actingAs($staff)->get('/admin/roles')->assertForbidden();
+
+        $this->actingAs($customer)->get('/admin/services')->assertForbidden();
+        $this->actingAs($customer)->get('/admin/roles')->assertForbidden();
+    }
+
+    public function test_super_admin_can_create_update_toggle_and_delete_dynamic_workshop_services(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+
+        $this->actingAs($admin)
+            ->get('/admin/services')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/services', false)
+                ->has('services', 5)
+            );
+
+        $this->actingAs($admin)
+            ->post('/admin/services', [
+                'title' => 'AC & Cooling',
+                'slug' => 'ac-cooling',
+                'subtitle' => 'Gas Refill & Compressor',
+                'icon_name' => 'gauge',
+                'headline_main' => 'Ice cold.',
+                'headline_accent' => 'Zero leaks.',
+                'description' => 'Complete automotive AC gas recovery, compressor repair, and cabin cooling diagnostics.',
+                'turnaround' => 'Same Day',
+                'warranty' => '6-Month Cooling Warranty',
+                'bay_spec' => 'Digital AC Recovery Station',
+                'vehicle_scope' => 'All Sedans & SUVs',
+                'is_active' => true,
+            ])
+            ->assertRedirect();
+
+        $created = WorkshopService::where('slug', 'ac-cooling')->firstOrFail();
+        $this->assertSame('AC & Cooling', $created->title);
+        $this->assertTrue($created->is_active);
+
+        $this->get('/services/ac-cooling')->assertOk();
+
+        // Hide the service and verify public route returns 404
+        $this->actingAs($admin)
+            ->patch("/admin/services/{$created->id}/toggle")
+            ->assertRedirect();
+
+        $this->assertFalse($created->fresh()->is_active);
+        $this->get('/services/ac-cooling')->assertNotFound();
+
+        // Delete the service
+        $this->actingAs($admin)
+            ->delete("/admin/services/{$created->id}")
+            ->assertRedirect();
+
+        $this->assertFalse(WorkshopService::where('slug', 'ac-cooling')->exists());
+    }
+
+    public function test_super_admin_can_manage_users_roles_and_permission_matrix_with_safety_guards(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
+
+        $this->actingAs($admin)
+            ->get('/admin/roles')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/roles', false)
+                ->has('roles', 3)
+                ->has('permissionsCatalog')
+            );
+
+        // Create new staff user
+        $this->actingAs($admin)
+            ->post('/admin/roles/users', [
+                'name' => 'Test Mechanic',
+                'email' => 'mechanic@bismillahauto.com',
+                'phone' => '+880 1711-111111',
+                'role' => UserRole::Staff->value,
+                'password' => '12345678',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(
+            UserRole::Staff,
+            User::where('email', 'mechanic@bismillahauto.com')->first()?->role
+        );
+
+        // Promote customer to staff
+        $this->actingAs($admin)
+            ->put("/admin/roles/users/{$customer->id}", [
+                'name' => $customer->name,
+                'email' => $customer->email,
+                'phone' => $customer->phone,
+                'role' => UserRole::Staff->value,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(UserRole::Staff, $customer->fresh()->role);
+
+        // Prevent self-demotion
+        $this->actingAs($admin)
+            ->put("/admin/roles/users/{$admin->id}", [
+                'name' => $admin->name,
+                'email' => $admin->email,
+                'role' => UserRole::Customer->value,
+            ])
+            ->assertSessionHasErrors('role');
+
+        $this->assertSame(UserRole::SuperAdmin, $admin->fresh()->role);
+
+        // Prevent self-deletion
+        $this->actingAs($admin)
+            ->delete("/admin/roles/users/{$admin->id}")
+            ->assertSessionHasErrors('user');
+
+        $this->assertNotNull(User::find($admin->id));
+
+        // Update staff permission
+        $this->actingAs($admin)
+            ->patch('/admin/roles/permissions', [
+                'role' => UserRole::Staff->value,
+                'permission' => 'manage_services',
+                'granted' => true,
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue(RolePermission::hasPermission(UserRole::Staff, 'manage_services'));
+    }
+}

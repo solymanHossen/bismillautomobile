@@ -47,5 +47,10 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
+
+        $this->call([
+            WorkshopServiceSeeder::class,
+            RolePermissionSeeder::class,
+        ]);
     }
 }

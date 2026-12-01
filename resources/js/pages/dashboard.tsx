@@ -92,11 +92,27 @@ export default function Dashboard({
                             <CardTitle className="text-xl font-extrabold tracking-tight">Welcome, {auth.user?.name}</CardTitle>
                             <CardDescription className="text-sm">{auth.user?.email}</CardDescription>
                         </div>
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
                             <Badge className="bg-primary text-primary-foreground gap-1.5 px-3 py-1 text-xs font-semibold">
                                 <ShieldCheck className="h-3.5 w-3.5" />
                                 <span>{roleLabels[userRole] ?? userRole}</span>
                             </Badge>
+                            {userRole === 'super-admin' && (
+                                <>
+                                    <Button variant="secondary" size="sm" asChild className="rounded-full">
+                                        <Link href="/admin/services" className="flex items-center gap-1.5">
+                                            <Wrench className="h-3.5 w-3.5" />
+                                            <span>Manage Services</span>
+                                        </Link>
+                                    </Button>
+                                    <Button variant="secondary" size="sm" asChild className="rounded-full">
+                                        <Link href="/admin/roles" className="flex items-center gap-1.5">
+                                            <Users className="h-3.5 w-3.5" />
+                                            <span>Role Management</span>
+                                        </Link>
+                                    </Button>
+                                </>
+                            )}
                             <Button variant="outline" size="sm" asChild className="rounded-full">
                                 <Link href="/" className="flex items-center gap-1.5">
                                     <span>Website</span>
