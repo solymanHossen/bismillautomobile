@@ -43,17 +43,17 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
             }`}
         >
             <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-                <div onClick={() => scrollTo('hero')} className="cursor-pointer">
+                <Link href="/" className="cursor-pointer">
                     <BrandLogo />
-                </div>
+                </Link>
 
                 <nav className="text-foreground/90 hidden items-center gap-8 text-[15px] font-medium tracking-normal md:flex">
-                    <button onClick={() => scrollTo('workshop')} className="hover:text-primary cursor-pointer py-1 transition-colors">
+                    <Link href="/services" className="hover:text-primary cursor-pointer py-1 transition-colors">
                         Services
-                    </button>
-                    <button onClick={() => scrollTo('fleet')} className="hover:text-primary cursor-pointer py-1 transition-colors">
-                        Rental Fleet
-                    </button>
+                    </Link>
+                    <Link href="/rent-car" className="hover:text-primary cursor-pointer py-1 transition-colors">
+                        Rent Car
+                    </Link>
                     <button onClick={() => scrollTo('about')} className="hover:text-primary cursor-pointer py-1 transition-colors">
                         About Us
                     </button>
@@ -111,17 +111,25 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                 </SheetHeader>
 
                                 <div className="text-foreground flex flex-col space-y-2 text-[15px] font-medium">
-                                    <button onClick={() => scrollTo('workshop')} className="hover:text-primary py-2 text-left transition-colors">
+                                    <Link
+                                        href="/services"
+                                        onClick={() => setMobileOpen(false)}
+                                        className="hover:text-primary py-2 text-left transition-colors"
+                                    >
                                         Services
-                                    </button>
-                                    <button onClick={() => scrollTo('fleet')} className="hover:text-primary py-2 text-left transition-colors">
-                                        Rental Fleet
-                                    </button>
+                                    </Link>
+                                    <Link
+                                        href="/rent-car"
+                                        onClick={() => setMobileOpen(false)}
+                                        className="hover:text-primary py-2 text-left transition-colors"
+                                    >
+                                        Rent Car
+                                    </Link>
                                     <button onClick={() => scrollTo('about')} className="hover:text-primary py-2 text-left transition-colors">
                                         About Us
                                     </button>
                                     <button onClick={() => scrollTo('contact')} className="hover:text-primary py-2 text-left transition-colors">
-                                        Contact & Location
+                                        Contact &amp; Location
                                     </button>
                                 </div>
                             </div>
