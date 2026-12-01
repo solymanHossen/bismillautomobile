@@ -2,25 +2,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    Activity,
-    Clock,
-    Database,
-    Eye,
-    FileClock,
-    RotateCcw,
-    Save,
-    Search,
-    ShieldCheck,
-    Trash2,
-} from 'lucide-react';
+import { Eye, FileClock, RotateCcw, Save, Search, Settings2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -81,6 +70,7 @@ function eventBadgeVariant(event: string): 'default' | 'secondary' | 'destructiv
 }
 
 export default function AdminAuditReports({ logs, retentionDays, filters, stats }: AuditReportsProps) {
+    const [settingsOpen, setSettingsOpen] = useState(false);
     const [customDays, setCustomDays] = useState<string>(String(retentionDays));
     const [savingRetention, setSavingRetention] = useState(false);
 
@@ -94,7 +84,7 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
 
     const saveRetention = (daysValue: number) => {
         if (!Number.isFinite(daysValue) || daysValue < 1 || daysValue > 3650) {
-            toast.error('Please enter a valid number of days between 1 and 3650.');
+            toast.error('Enter a valid number of days (1–3650).');
             return;
         }
         setSavingRetention(true);
@@ -103,14 +93,24 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
             { retention_days: daysValue, prune_now: true },
             {
                 preserveScroll: true,
-                onSuccess: () => setCustomDays(String(daysValue)),
+                onSuccess: () => {
+                    setCustomDays(String(daysValue));
+                    setSettingsOpen(false);
+                },
                 onFinish: () => setSavingRetention(false),
             },
         );
     };
 
     const handlePruneNow = () => {
-        router.post('/admin/audit-reports/prune', {}, { preserveScroll: true });
+        router.post(
+            '/admin/audit-reports/prune',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => setSettingsOpen(false),
+            },
+        );
     };
 
     const applyFilters = (e?: React.FormEvent) => {
@@ -141,170 +141,70 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Audit Report — Super Admin" />
 
-            <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-                {/* Stat Cards */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                Stored Audit Logs
-                            </CardTitle>
-                            <Database className="h-4 w-4 text-primary" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="font-mono text-3xl font-extrabold">{stats.totalLogs}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                {stats.oldestDate ? `Oldest: ${stats.oldestDate}` : 'Clean database'}
-                            </p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                Today&apos;s Activity
-                            </CardTitle>
-                            <Activity className="h-4 w-4 text-primary" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="font-mono text-3xl font-extrabold text-primary">{stats.todayLogs}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Events recorded today</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                Retention Policy
-                            </CardTitle>
-                            <Clock className="h-4 w-4 text-primary" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="font-mono text-3xl font-extrabold">{retentionDays}d</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Auto-pruned after {retentionDays} days</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                Ready to Prune
-                            </CardTitle>
-                            <Trash2 className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="font-mono text-3xl font-extrabold">{stats.expiredCount}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Older than {retentionDays} days</p>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Retention & Storage Optimization Settings Card */}
+            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
                 <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                                <ShieldCheck className="h-5 w-5 text-primary" />
-                                <CardTitle className="text-lg font-bold">Storage Optimization &amp; Retention Setting</CardTitle>
-                                <Badge variant="default">Super Admin Only</Badge>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <FileClock className="h-5 w-5 text-primary" />
+                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                                    Audit Report
+                                </CardTitle>
+                                <Badge variant="secondary" className="font-mono text-xs">
+                                    {stats.totalLogs} logs • {retentionDays}d retention
+                                </Badge>
                             </div>
                             <CardDescription className="text-sm">
-                                Choose how many days of audit history to keep. Older logs are automatically purged to keep server storage fast and lean.
+                                Critical security, role, fare, and deletion logs.
                             </CardDescription>
                         </div>
 
                         <Button
                             variant="outline"
-                            onClick={handlePruneNow}
+                            onClick={() => {
+                                setCustomDays(String(retentionDays));
+                                setSettingsOpen(true);
+                            }}
                             className="h-9 gap-2 self-start rounded-full px-4 text-xs font-semibold sm:self-auto"
                         >
-                            <Trash2 className="h-3.5 w-3.5 text-primary" />
-                            <span>Prune Expired Logs Now</span>
+                            <Settings2 className="h-4 w-4 text-primary" />
+                            <span>Retention Settings ({retentionDays}d)</span>
                         </Button>
                     </CardHeader>
-                    <Separator />
-                    <CardContent className="flex flex-col gap-4 p-6 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="flex flex-wrap items-center gap-2">
-                            {RETENTION_PRESETS.map((days) => (
-                                <Button
-                                    key={days}
-                                    size="sm"
-                                    variant={retentionDays === days ? 'default' : 'outline'}
-                                    disabled={savingRetention}
-                                    onClick={() => saveRetention(days)}
-                                    className="h-9 rounded-full px-4 text-xs font-semibold"
-                                >
-                                    {days} Days
-                                </Button>
-                            ))}
-                        </div>
 
-                        <div className="flex items-center gap-2">
-                            <Input
-                                type="number"
-                                min={1}
-                                max={3650}
-                                value={customDays}
-                                onChange={(e) => setCustomDays(e.target.value)}
-                                className="h-9 w-28 font-mono text-sm"
-                                placeholder="Days"
-                            />
-                            <Button
-                                size="sm"
-                                disabled={savingRetention}
-                                onClick={() => saveRetention(Number(customDays))}
-                                className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold"
-                            >
-                                <Save className="h-3.5 w-3.5" />
-                                <span>Save Custom Days</span>
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Audit Logs Table & Filters */}
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="p-6 sm:p-7">
-                        <div className="flex items-center gap-2.5">
-                            <FileClock className="h-5 w-5 text-primary" />
-                            <CardTitle className="text-xl font-bold">System Activity Audit Trail</CardTitle>
-                        </div>
-                        <CardDescription className="text-sm">
-                            Complete trace of Services, Rent Cars, Rental Bookings, Routes, Roles, and Permission updates.
-                        </CardDescription>
-                    </CardHeader>
                     <Separator />
-                    <CardContent className="space-y-5 p-6 sm:p-7">
-                        {/* Filter Form */}
-                        <form onSubmit={applyFilters} className="grid gap-3 md:grid-cols-6">
-                            <div className="relative md:col-span-2">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
+
+                    <CardContent className="space-y-5 p-6">
+                        {/* Compact Filter Strip */}
+                        <form onSubmit={applyFilters} className="flex flex-wrap items-center gap-2.5">
+                            <div className="relative min-w-[200px] flex-1">
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                                 <Input
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder="Search user, action, IP..."
-                                    className="h-10 pl-10 text-sm"
+                                    className="h-9 pl-9 text-sm"
                                 />
                             </div>
 
                             <Select value={moduleFilter} onValueChange={setModuleFilter}>
-                                <SelectTrigger className="h-10 text-sm">
+                                <SelectTrigger className="h-9 w-[155px] text-xs sm:text-sm">
                                     <SelectValue placeholder="Module" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">All Modules</SelectItem>
-                                    <SelectItem value="services">Workshop Services</SelectItem>
-                                    <SelectItem value="rent_cars">Rent Cars</SelectItem>
-                                    <SelectItem value="rent_bookings">Rent Bookings</SelectItem>
-                                    <SelectItem value="rent_routes">Rent Routes</SelectItem>
                                     <SelectItem value="roles">Users &amp; Roles</SelectItem>
                                     <SelectItem value="permissions">Permissions</SelectItem>
+                                    <SelectItem value="rent_bookings">Rent Bookings</SelectItem>
+                                    <SelectItem value="rent_routes">Rent Routes</SelectItem>
+                                    <SelectItem value="rent_cars">Rent Cars</SelectItem>
+                                    <SelectItem value="services">Services</SelectItem>
                                     <SelectItem value="audit">Audit Settings</SelectItem>
                                 </SelectContent>
                             </Select>
 
                             <Select value={eventFilter} onValueChange={setEventFilter}>
-                                <SelectTrigger className="h-10 text-sm">
+                                <SelectTrigger className="h-9 w-[135px] text-xs sm:text-sm">
                                     <SelectValue placeholder="Event" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -317,35 +217,41 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                 </SelectContent>
                             </Select>
 
-                            <DatePicker value={dateFrom} onChange={setDateFrom} placeholder="From date" />
-                            <div className="flex items-center gap-2">
-                                <DatePicker value={dateTo} onChange={setDateTo} placeholder="To date" className="flex-1" />
+                            <div className="w-[145px]">
+                                <DatePicker value={dateFrom} onChange={setDateFrom} placeholder="From date" className="h-9 text-xs" />
+                            </div>
+                            <div className="w-[145px]">
+                                <DatePicker value={dateTo} onChange={setDateTo} placeholder="To date" className="h-9 text-xs" />
                             </div>
 
-                            <div className="flex items-center gap-2 md:col-span-6">
-                                <Button type="submit" size="sm" className="h-9 rounded-full px-5 text-xs font-semibold">
-                                    Apply Filters
-                                </Button>
-                                <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="h-9 gap-1.5 text-xs">
-                                    <RotateCcw className="h-3.5 w-3.5" />
-                                    <span>Reset</span>
-                                </Button>
-                            </div>
+                            <Button type="submit" size="sm" className="h-9 rounded-full px-4 text-xs font-semibold">
+                                Filter
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={resetFilters}
+                                className="h-9 w-9 rounded-full"
+                                title="Reset filters"
+                            >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                            </Button>
                         </form>
 
                         <Separator />
 
-                        {/* Log Rows */}
+                        {/* Audit Logs List */}
                         {logs.data.length === 0 ? (
-                            <div className="py-12 text-center text-sm text-muted-foreground">
-                                No audit activity recorded for the selected filters.
+                            <div className="py-14 text-center text-sm text-muted-foreground">
+                                No critical audit events recorded yet.
                             </div>
                         ) : (
-                            <div className="space-y-3">
+                            <div className="divide-y divide-border rounded-2xl border border-border">
                                 {logs.data.map((log) => (
                                     <div
                                         key={log.id}
-                                        className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:justify-between"
+                                        className="flex flex-col gap-3 p-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:justify-between"
                                     >
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
@@ -355,10 +261,10 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                                 <Badge variant="outline" className="font-mono text-[11px]">
                                                     {log.module}
                                                 </Badge>
-                                                <span className="text-sm font-bold text-foreground">{log.description}</span>
+                                                <span className="text-sm font-semibold text-foreground">{log.description}</span>
                                             </div>
                                             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                                <span className="font-semibold text-foreground">{log.actorName}</span>
+                                                <span className="font-medium text-foreground">{log.actorName}</span>
                                                 {log.actorRole && <span>({log.actorRole})</span>}
                                                 {log.ipAddress && (
                                                     <>
@@ -379,7 +285,7 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                                 className="h-8 gap-1.5 self-start rounded-full px-3.5 text-xs lg:self-auto"
                                             >
                                                 <Eye className="h-3.5 w-3.5" />
-                                                <span>Inspect Diff</span>
+                                                <span>Diff</span>
                                             </Button>
                                         )}
                                     </div>
@@ -389,7 +295,7 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
 
                         {/* Pagination */}
                         {logs.last_page > 1 && (
-                            <div className="flex items-center justify-between pt-2 text-xs text-muted-foreground">
+                            <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
                                 <span>
                                     Page {logs.current_page} of {logs.last_page} ({logs.total} total)
                                 </span>
@@ -407,6 +313,68 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                 </Card>
             </div>
 
+            {/* Retention Settings Modal */}
+            <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Audit Retention &amp; Storage</DialogTitle>
+                        <DialogDescription>
+                            Choose how many days of audit logs to keep. Logs older than this window are automatically removed to optimize server storage.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-4">
+                        <div className="flex flex-wrap gap-2">
+                            {RETENTION_PRESETS.map((days) => (
+                                <Button
+                                    key={days}
+                                    type="button"
+                                    size="sm"
+                                    variant={Number(customDays) === days ? 'default' : 'outline'}
+                                    onClick={() => setCustomDays(String(days))}
+                                    className="h-8 rounded-full px-3.5 text-xs font-semibold"
+                                >
+                                    {days} Days
+                                </Button>
+                            ))}
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-sm font-semibold">Custom Days (1–3650)</label>
+                            <Input
+                                type="number"
+                                min={1}
+                                max={3650}
+                                value={customDays}
+                                onChange={(e) => setCustomDays(e.target.value)}
+                                className="font-mono"
+                            />
+                        </div>
+
+                        <div className="flex items-center justify-between rounded-xl bg-muted/50 px-3.5 py-2.5 text-xs text-muted-foreground">
+                            <span>Currently stored: <strong className="text-foreground">{stats.totalLogs}</strong> logs</span>
+                            <span>Expired: <strong className="text-foreground">{stats.expiredCount}</strong></span>
+                        </div>
+                    </div>
+
+                    <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
+                        <Button type="button" variant="outline" onClick={handlePruneNow} className="gap-1.5 text-xs">
+                            <Trash2 className="h-3.5 w-3.5 text-primary" />
+                            <span>Prune Expired Now</span>
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={savingRetention}
+                            onClick={() => saveRetention(Number(customDays))}
+                            className="gap-1.5"
+                        >
+                            <Save className="h-3.5 w-3.5" />
+                            <span>{savingRetention ? 'Saving...' : 'Save & Optimize'}</span>
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             {/* Diff Inspector Dialog */}
             <Dialog open={Boolean(inspectLog)} onOpenChange={(open) => !open && setInspectLog(null)}>
                 <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
@@ -418,13 +386,13 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                     </DialogHeader>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
-                            <p className="text-xs font-semibold uppercase text-muted-foreground">Before (Old Values)</p>
+                            <p className="text-xs font-semibold uppercase text-muted-foreground">Before</p>
                             <pre className="overflow-x-auto rounded-xl border border-border bg-muted/40 p-3 font-mono text-xs">
                                 {inspectLog?.oldValues ? JSON.stringify(inspectLog.oldValues, null, 2) : '—'}
                             </pre>
                         </div>
                         <div className="space-y-1.5">
-                            <p className="text-xs font-semibold uppercase text-muted-foreground">After (New Values)</p>
+                            <p className="text-xs font-semibold uppercase text-muted-foreground">After</p>
                             <pre className="overflow-x-auto rounded-xl border border-border bg-muted/40 p-3 font-mono text-xs">
                                 {inspectLog?.newValues ? JSON.stringify(inspectLog.newValues, null, 2) : '—'}
                             </pre>
