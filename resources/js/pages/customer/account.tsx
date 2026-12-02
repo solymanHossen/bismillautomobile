@@ -252,7 +252,6 @@ export default function CustomerAccount({
                 onSuccess: () => {
                     setReviewTarget(null);
                     setReviewComment('');
-                    toast.success('Thank you! Your review has been submitted for admin approval.');
                 },
                 onError: (errors) => {
                     const first = Object.values(errors)[0];

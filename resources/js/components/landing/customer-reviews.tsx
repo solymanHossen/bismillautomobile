@@ -71,7 +71,6 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                     setServiceOrItem('');
                     setRating(5);
                     setComment('');
-                    toast.success('Thank you! Your review has been submitted for admin approval.');
                 },
                 onError: (errors) => {
                     const first = Object.values(errors)[0];

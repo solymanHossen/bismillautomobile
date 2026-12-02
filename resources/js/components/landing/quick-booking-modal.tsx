@@ -101,7 +101,6 @@ export function QuickBookingModal({
                 if (flash?.bookingSuccess) {
                     setConfirmed(flash.bookingSuccess);
                 } else {
-                    toast.success('Booking submitted successfully!');
                     onOpenChange(false);
                 }
                 form.reset('vehicle_model_or_pickup', 'preferred_date', 'notes');

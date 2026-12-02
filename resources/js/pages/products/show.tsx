@@ -155,8 +155,6 @@ export default function ProductShow({
                 const flash = (page.props as { flash?: { orderSuccess?: OrderConfirmation } }).flash;
                 if (flash?.orderSuccess) {
                     setConfirmation(flash.orderSuccess);
-                } else {
-                    toast.success('Order placed successfully! Our team will contact you shortly.');
                 }
                 orderForm.reset('delivery_address', 'payment_sender_number', 'payment_trx_id', 'notes');
                 orderForm.setData('quantity', 1);

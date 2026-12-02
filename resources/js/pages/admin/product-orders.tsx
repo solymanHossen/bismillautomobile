@@ -115,7 +115,6 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
             preserveScroll: true,
             onSuccess: () => {
                 setPaymentDialogOpen(false);
-                toast.success('Payment settings updated.');
             },
             onError: (errors) => {
                 const first = Object.values(errors)[0];
