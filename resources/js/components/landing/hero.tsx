@@ -47,7 +47,11 @@ function ServiceIcon({ item }: { item: ServiceDetail }) {
 
 export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
     return (
-        <section id="hero" aria-labelledby="hero-heading" className="automobile-hero bg-background relative isolate">
+        <section
+            id="hero"
+            aria-labelledby="hero-heading"
+            className="automobile-hero from-card via-background to-background relative isolate bg-linear-to-b"
+        >
             <div className="mx-auto max-w-7xl px-4 pt-8 pb-8 sm:px-6 sm:pt-12 sm:pb-10 lg:px-8 lg:pt-14 lg:pb-12">
                 <div className="grid min-w-0 items-center gap-8 sm:gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 xl:gap-14">
                     <div className="min-w-0 lg:py-5">
@@ -80,7 +84,7 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                                 size="lg"
                                 variant="outline"
                                 asChild
-                                className="border-border bg-card text-foreground hover:bg-muted h-12 gap-2.5 rounded-xl px-5 text-base font-bold shadow-none sm:h-13 sm:px-6"
+                                className="bg-muted/75 text-foreground hover:bg-muted h-12 gap-2.5 rounded-xl border-0 px-5 text-base font-bold shadow-none transition-colors duration-200 sm:h-13 sm:px-6"
                             >
                                 <Link href="/rent-car">
                                     <Car className="text-primary size-4" aria-hidden="true" />
@@ -96,35 +100,37 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                             Porabari Bazar, Gazipur
                         </a>
                     </div>
-                    <figure className="relative min-w-0 overflow-hidden rounded-[1.5rem] border border-black/5 bg-[#171b23] text-white sm:rounded-[2rem]">
-                        <div className="relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[5/4]">
+                    <figure className="relative isolate min-w-0 overflow-hidden rounded-3xl border-0 bg-[#171b23] text-white shadow-[0_18px_48px_-24px_rgba(15,23,42,0.22)] sm:rounded-[2rem]">
+                        <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[5/4]">
                             <img
-                                src="/images/hero-showroom-workshop.webp"
-                                alt="Automotive workshop scene with a sedan and passenger vehicles outside a service bay"
-                                width={1024}
-                                height={576}
+                                src="/images/hero-atelier-premium-v2-960.webp"
+                                srcSet="/images/hero-atelier-premium-v2-640.webp 640w, /images/hero-atelier-premium-v2-960.webp 960w, /images/hero-atelier-premium-v2-1536.webp 1536w"
+                                sizes="(min-width: 1280px) 610px, (min-width: 1024px) 50vw, (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
+                                alt="Graphite sedan in a daylight service studio with subtle crimson architectural accents"
+                                width={1536}
+                                height={1024}
                                 fetchPriority="high"
                                 decoding="async"
-                                className="absolute inset-0 size-full object-cover object-[68%_center]"
+                                className="absolute inset-0 size-full object-cover object-center"
                             />
                             <div
-                                className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-[#171b23]/30 to-transparent"
+                                className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-linear-to-t from-[#11151c]/95 via-[#11151c]/40 to-transparent"
                                 aria-hidden="true"
                             />
                         </div>
-                        <figcaption className="grid grid-cols-2 divide-x divide-white/15 px-4 py-4 sm:px-6 sm:py-5">
-                            <div className="flex min-w-0 items-start gap-2.5 pr-3 sm:gap-3 sm:pr-5">
-                                <Wrench className="mt-0.5 size-5 shrink-0 text-white/65" aria-hidden="true" />
+                        <figcaption className="absolute inset-x-0 bottom-0 z-10 grid grid-cols-2 gap-4 px-4 pt-8 pb-5 sm:gap-6 sm:px-6 sm:pb-6">
+                            <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+                                <Wrench className="mt-0.5 size-4 shrink-0 text-white/75 sm:size-5" aria-hidden="true" />
                                 <div className="min-w-0">
                                     <p className="text-sm leading-5 font-bold sm:text-base">Workshop &amp; servicing</p>
-                                    <p className="mt-1 hidden text-sm text-white/65 sm:block">Care for your vehicle</p>
+                                    <p className="mt-1 hidden text-sm text-white/75 sm:block">Care for your vehicle</p>
                                 </div>
                             </div>
-                            <div className="flex min-w-0 items-start gap-2.5 pl-3 sm:gap-3 sm:pl-5">
-                                <Car className="mt-0.5 size-5 shrink-0 text-white/65" aria-hidden="true" />
+                            <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+                                <Car className="mt-0.5 size-4 shrink-0 text-white/75 sm:size-5" aria-hidden="true" />
                                 <div className="min-w-0">
                                     <p className="text-sm leading-5 font-bold sm:text-base">Sky Net Rent A Car</p>
-                                    <p className="mt-1 hidden text-sm text-white/65 sm:block">A ride for your journey</p>
+                                    <p className="mt-1 hidden text-sm text-white/75 sm:block">A ride for your journey</p>
                                 </div>
                             </div>
                         </figcaption>
@@ -132,7 +138,7 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                 </div>
             </div>
             {services.length > 0 && (
-                <div className="border-border/75 bg-muted/35 border-y">
+                <div className="bg-muted/35">
                     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
                             <h2 id="hero-services-heading" className="text-foreground text-lg font-extrabold tracking-tight sm:text-xl">
@@ -158,7 +164,7 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                                 <li key={item.slug} className="min-w-0 snap-start">
                                     <Link
                                         href={`/services/${item.slug}`}
-                                        className="group border-border/75 bg-card hover:border-primary/40 focus-visible:ring-ring flex h-full min-h-24 items-center gap-3 rounded-xl border p-4 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                                        className="group bg-card hover:bg-primary/[0.035] focus-visible:ring-ring flex h-full min-h-24 items-center gap-3 rounded-xl border-0 p-4 shadow-xs transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                                     >
                                         <ServiceIcon item={item} />
                                         <div className="min-w-0">
