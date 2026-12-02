@@ -1,13 +1,31 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Globe, MapPin, Phone, Plus, Save, Trash2, Youtube } from 'lucide-react';
+import { Globe, MapPin, Phone, Plus, Save, Share2, Trash2, Youtube } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
+
+type SocialLinkItem = {
+    platform: 'facebook' | 'youtube' | 'instagram' | 'tiktok' | 'linkedin' | 'x' | 'whatsapp' | 'website';
+    label: string;
+    url: string;
+};
+
+const SOCIAL_PLATFORMS: { value: SocialLinkItem['platform']; label: string }[] = [
+    { value: 'facebook', label: 'Facebook' },
+    { value: 'youtube', label: 'YouTube' },
+    { value: 'instagram', label: 'Instagram' },
+    { value: 'tiktok', label: 'TikTok' },
+    { value: 'linkedin', label: 'LinkedIn' },
+    { value: 'x', label: 'X (Twitter)' },
+    { value: 'whatsapp', label: 'WhatsApp' },
+    { value: 'website', label: 'Website' },
+];
 
 interface FooterSettingsData {
     description: string;
@@ -20,6 +38,7 @@ interface FooterSettingsData {
     specialtiesText: string;
     copyright: string;
     youtubeChannelUrl?: string;
+    socialLinks?: SocialLinkItem[];
 }
 
 type YoutubeVideoItem = {
@@ -54,8 +73,30 @@ export default function AdminSiteSettings({ footerSettings, landingContent }: Si
         specialties_text: footerSettings.specialtiesText,
         copyright: footerSettings.copyright,
         youtube_channel_url: landingContent.youtubeChannelUrl ?? footerSettings.youtubeChannelUrl ?? '',
+        social_links: footerSettings.socialLinks ?? [],
         youtube_videos: landingContent.youtubeVideos ?? [],
     });
+
+    const addSocialLink = () => {
+        form.setData('social_links', [
+            ...form.data.social_links,
+            { platform: 'facebook', label: 'Facebook', url: '' },
+        ]);
+    };
+
+    const removeSocialLink = (idx: number) => {
+        form.setData('social_links', form.data.social_links.filter((_, i) => i !== idx));
+    };
+
+    const updateSocialLink = <K extends keyof SocialLinkItem>(idx: number, key: K, val: SocialLinkItem[K]) => {
+        const next = [...form.data.social_links];
+        next[idx] = { ...next[idx], [key]: val };
+        if (key === 'platform') {
+            const found = SOCIAL_PLATFORMS.find((p) => p.value === val);
+            if (found) next[idx].label = found.label;
+        }
+        form.setData('social_links', next);
+    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -215,6 +256,93 @@ export default function AdminSiteSettings({ footerSettings, landingContent }: Si
                                     />
                                 </div>
                             </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Social Media Links (Dynamic Footer) */}
+                    <Card className="border-border bg-card shadow-xs">
+                        <CardHeader className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <Share2 className="text-primary h-5 w-5" />
+                                    <CardTitle className="text-lg font-extrabold">Footer Social Media Links</CardTitle>
+                                </div>
+                                <CardDescription className="text-xs">
+                                    Add Facebook, YouTube, Instagram, TikTok, or any social profile links displayed in the website footer.
+                                </CardDescription>
+                            </div>
+                            <Button type="button" variant="outline" size="sm" onClick={addSocialLink} className="gap-1.5 rounded-full">
+                                <Plus className="h-4 w-4" />
+                                Add Social Link
+                            </Button>
+                        </CardHeader>
+                        <Separator />
+                        <CardContent className="space-y-3 p-6">
+                            {form.data.social_links.length === 0 ? (
+                                <p className="py-6 text-center text-xs text-muted-foreground">
+                                    No social links added yet. Click <strong>Add Social Link</strong> to add Facebook or other platforms.
+                                </p>
+                            ) : (
+                                form.data.social_links.map((social, idx) => (
+                                    <div
+                                        key={idx}
+                                        className="border-border/70 bg-muted/20 grid grid-cols-1 gap-3 rounded-2xl border p-4 sm:grid-cols-12 sm:items-end"
+                                    >
+                                        <div className="space-y-1 sm:col-span-3">
+                                            <Label className="text-xs">Platform</Label>
+                                            <Select
+                                                value={social.platform}
+                                                onValueChange={(val) =>
+                                                    updateSocialLink(idx, 'platform', val as SocialLinkItem['platform'])
+                                                }
+                                            >
+                                                <SelectTrigger className="h-9 text-xs">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {SOCIAL_PLATFORMS.map((p) => (
+                                                        <SelectItem key={p.value} value={p.value}>
+                                                            {p.label}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-1 sm:col-span-3">
+                                            <Label className="text-xs">Label</Label>
+                                            <Input
+                                                required
+                                                value={social.label}
+                                                onChange={(e) => updateSocialLink(idx, 'label', e.target.value)}
+                                                placeholder="Facebook"
+                                                className="h-9 text-xs"
+                                            />
+                                        </div>
+                                        <div className="space-y-1 sm:col-span-5">
+                                            <Label className="text-xs">Profile / Page URL</Label>
+                                            <Input
+                                                required
+                                                type="url"
+                                                value={social.url}
+                                                onChange={(e) => updateSocialLink(idx, 'url', e.target.value)}
+                                                placeholder="https://www.facebook.com/yourpage"
+                                                className="h-9 text-xs"
+                                            />
+                                        </div>
+                                        <div className="flex justify-end sm:col-span-1">
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                size="icon"
+                                                className="h-9 w-9"
+                                                onClick={() => removeSocialLink(idx)}
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </CardContent>
                     </Card>
 

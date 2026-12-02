@@ -100,6 +100,25 @@ class SiteSettings
     }
 
     /**
+     * @return list<array{platform: string, label: string, url: string}>
+     */
+    public static function defaultSocialLinks(): array
+    {
+        return [
+            [
+                'platform' => 'facebook',
+                'label' => 'Facebook',
+                'url' => 'https://www.facebook.com',
+            ],
+            [
+                'platform' => 'youtube',
+                'label' => 'YouTube',
+                'url' => 'https://www.youtube.com',
+            ],
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function getFooterConfig(): array
@@ -109,6 +128,12 @@ class SiteSettings
             array_map('trim', preg_split('/\r\n|\r|\n/', $specialtiesRaw) ?: []),
             fn (string $item): bool => $item !== ''
         ));
+
+        $socialRaw = SystemSetting::getValue('footer_social_links');
+        $socialLinks = $socialRaw !== null ? json_decode($socialRaw, true) : null;
+        if (! is_array($socialLinks)) {
+            $socialLinks = self::defaultSocialLinks();
+        }
 
         return [
             'description' => (string) SystemSetting::getValue('footer_description', self::DEFAULTS['footer_description']),
@@ -121,6 +146,7 @@ class SiteSettings
             'specialtiesText' => $specialtiesRaw,
             'copyright' => (string) SystemSetting::getValue('footer_copyright', self::DEFAULTS['footer_copyright']),
             'youtubeChannelUrl' => (string) SystemSetting::getValue('youtube_channel_url', self::DEFAULTS['youtube_channel_url']),
+            'socialLinks' => array_values($socialLinks),
         ];
     }
 
@@ -216,6 +242,9 @@ class SiteSettings
         }
         if (isset($data['reviews']) && is_array($data['reviews'])) {
             SystemSetting::setValue('landing_reviews', json_encode(array_values($data['reviews']), JSON_UNESCAPED_UNICODE));
+        }
+        if (array_key_exists('social_links', $data) && is_array($data['social_links'])) {
+            SystemSetting::setValue('footer_social_links', json_encode(array_values($data['social_links']), JSON_UNESCAPED_UNICODE));
         }
         if (isset($data['youtube_videos']) && is_array($data['youtube_videos'])) {
             SystemSetting::setValue('landing_youtube_videos', json_encode(array_values($data['youtube_videos']), JSON_UNESCAPED_UNICODE));

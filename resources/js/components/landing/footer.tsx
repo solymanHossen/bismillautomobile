@@ -1,6 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowUp, MapPin, MessageCircle, Phone, Youtube } from 'lucide-react';
+import { ArrowUp, Globe, MapPin, MessageCircle, Phone, Youtube } from 'lucide-react';
 import { BrandLogo } from './brand-logo';
+
+interface SocialLinkItem {
+    platform: string;
+    label: string;
+    url: string;
+}
 
 interface FooterSettings {
     description: string;
@@ -12,6 +18,71 @@ interface FooterSettings {
     specialties: string[];
     copyright: string;
     youtubeChannelUrl?: string;
+    socialLinks?: SocialLinkItem[];
+}
+
+function socialBrandClasses(platform: string): string {
+    switch (platform.toLowerCase()) {
+        case 'facebook':
+            return 'bg-[#1877F2]/12 text-[#1877F2] hover:bg-[#1877F2] hover:text-white hover:shadow-[#1877F2]/30';
+        case 'youtube':
+            return 'bg-[#FF0000]/12 text-[#FF0000] hover:bg-[#FF0000] hover:text-white hover:shadow-[#FF0000]/30';
+        case 'instagram':
+            return 'bg-[#E4405F]/12 text-[#E4405F] hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] hover:text-white hover:shadow-[#E4405F]/30';
+        case 'whatsapp':
+            return 'bg-[#25D366]/15 text-[#16A34A] hover:bg-[#25D366] hover:text-white hover:shadow-[#25D366]/30 dark:text-[#25D366]';
+        case 'linkedin':
+            return 'bg-[#0A66C2]/12 text-[#0A66C2] hover:bg-[#0A66C2] hover:text-white hover:shadow-[#0A66C2]/30';
+        case 'tiktok':
+        case 'x':
+            return 'bg-foreground/10 text-foreground hover:bg-foreground hover:text-background hover:shadow-foreground/20';
+        default:
+            return 'bg-primary/12 text-primary hover:bg-primary hover:text-primary-foreground hover:shadow-primary/30';
+    }
+}
+
+function SocialPlatformIcon({ platform }: { platform: string }) {
+    switch (platform.toLowerCase()) {
+        case 'facebook':
+            return (
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                    <path d="M13.5 9H16l.5-3h-3V4.5c0-.9.3-1.5 1.5-1.5H16.5V.2C16.1.1 15 0 13.7 0 10.9 0 9 1.7 9 4.7V6H6v3h3v9h4.5V9z" />
+                </svg>
+            );
+        case 'youtube':
+            return <Youtube className="h-4 w-4" />;
+        case 'instagram':
+            return (
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+            );
+        case 'tiktok':
+            return (
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.81a8.26 8.26 0 0 0 4.76 1.5V6.86a4.82 4.82 0 0 1-1-.17z" />
+                </svg>
+            );
+        case 'linkedin':
+            return (
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z" />
+                    <circle cx="4" cy="4" r="2" />
+                </svg>
+            );
+        case 'x':
+            return (
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+            );
+        case 'whatsapp':
+            return <MessageCircle className="h-4 w-4" />;
+        default:
+            return <Globe className="h-4 w-4" />;
+    }
 }
 
 const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
@@ -82,6 +153,24 @@ export function Footer() {
                                 </span>
                             )}
                         </div>
+
+                        {settings.socialLinks && settings.socialLinks.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                                {settings.socialLinks.map((social, idx) => (
+                                    <a
+                                        key={`${social.platform}-${idx}`}
+                                        href={social.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title={social.label}
+                                        aria-label={social.label}
+                                        className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-md ${socialBrandClasses(social.platform)}`}
+                                    >
+                                        <SocialPlatformIcon platform={social.platform} />
+                                    </a>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     {/* Quick Navigation */}

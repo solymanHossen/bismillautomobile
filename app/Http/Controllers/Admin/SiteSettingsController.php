@@ -7,6 +7,7 @@ use App\Services\AuditLogger;
 use App\Services\SiteSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,6 +45,10 @@ class SiteSettingsController extends Controller
             'youtube_videos.*.title' => ['required_with:youtube_videos', 'string', 'max:160'],
             'youtube_videos.*.url' => ['required_with:youtube_videos', 'url', 'max:255'],
             'youtube_videos.*.category' => ['required_with:youtube_videos', 'string', 'max:60'],
+            'social_links' => ['sometimes', 'array'],
+            'social_links.*.platform' => ['required_with:social_links', Rule::in(['facebook', 'youtube', 'instagram', 'tiktok', 'linkedin', 'x', 'whatsapp', 'website'])],
+            'social_links.*.label' => ['required_with:social_links', 'string', 'max:50'],
+            'social_links.*.url' => ['required_with:social_links', 'url', 'max:255'],
         ]);
 
         SiteSettings::saveFromValidated($validated);
