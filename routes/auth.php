@@ -26,12 +26,17 @@ Route::middleware('guest')->group(function () {
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:6,1')
         ->name('password.email');
+
+    Route::get('reset-password', [NewPasswordController::class, 'create'])
+        ->name('password.reset.otp');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:6,1')
         ->name('password.store');
 
     Route::get('auth/google', [SocialAuthController::class, 'redirectToGoogle'])
@@ -44,6 +49,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');
+
+    Route::post('verify-email/otp', [VerifyEmailController::class, 'verifyOtp'])
+        ->middleware('throttle:6,1')
+        ->name('verification.verify.otp');
 
     Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
         ->middleware(['signed', 'throttle:6,1'])

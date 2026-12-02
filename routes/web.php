@@ -60,6 +60,10 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
+Route::get('/about', fn () => Inertia::render('about'))->name('about');
+Route::get('/contact', fn () => Inertia::render('contact'))->name('contact');
+Route::get('/privacy-policy', fn () => Inertia::render('privacy-policy'))->name('privacy-policy');
+
 Route::get('/services', function () {
     return Inertia::render('services/index', [
         'services' => WorkshopService::active()

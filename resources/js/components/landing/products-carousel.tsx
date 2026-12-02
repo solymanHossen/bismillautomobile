@@ -1,26 +1,41 @@
-import { Link } from '@inertiajs/react';
-import { ArrowRight, PackageCheck } from 'lucide-react';
-import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardFooter, CardHeader } from '@/components/ui/card';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '@/components/ui/carousel';
 import { AUTO_PRODUCTS, type AutoProduct } from '@/data/products';
+import { Link } from '@inertiajs/react';
+import { ArrowUpRight, PackageCheck } from 'lucide-react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 
 interface ProductsCarouselProps {
     products?: AutoProduct[];
 }
 
-function ProductImage({ src, alt }: { src: string; alt: string }) {
+const STOCK_STYLES: Record<AutoProduct['stockStatus'], { badge: string; dot: string }> = {
+    'In Stock': {
+        badge: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+        dot: 'bg-emerald-600 dark:bg-emerald-400',
+    },
+    'Limited Stock': {
+        badge: 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-300',
+        dot: 'bg-amber-600 dark:bg-amber-400',
+    },
+    'Out of Stock': {
+        badge: 'bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-300',
+        dot: 'bg-rose-600 dark:bg-rose-400',
+    },
+};
+
+function ProductImage({ src, name }: { src: string; name: string }) {
     const [failed, setFailed] = useState(false);
 
     if (failed || !src) {
         return (
-            <div className="from-muted/80 via-muted/40 to-primary/[0.06] flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br p-4 text-center">
-                <div className="bg-primary/10 text-primary flex h-12 w-12 items-center justify-center rounded-2xl">
-                    <PackageCheck className="h-6 w-6" />
-                </div>
-                <span className="text-muted-foreground line-clamp-1 text-xs font-medium">{alt}</span>
+            <div
+                className="bg-muted text-muted-foreground flex size-full flex-col items-center justify-center gap-3 p-5 text-center"
+                role="img"
+                aria-label={`${name}: image unavailable`}
+            >
+                <PackageCheck className="text-primary/70 size-9" strokeWidth={1.5} aria-hidden="true" />
+                <span className="text-sm">Image unavailable</span>
             </div>
         );
     }
@@ -28,137 +43,158 @@ function ProductImage({ src, alt }: { src: string; alt: string }) {
     return (
         <img
             src={src}
-            alt={alt}
+            alt=""
+            width={960}
+            height={720}
+            loading="lazy"
+            decoding="async"
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+            className="size-full object-cover object-center"
         />
     );
 }
 
 export function ProductsCarousel({ products }: ProductsCarouselProps) {
-    const items = products && products.length > 0 ? products : AUTO_PRODUCTS;
+    const items = (products ?? AUTO_PRODUCTS).filter((product) => (product.itemType ?? 'part') === 'part');
+    const [api, setApi] = useState<CarouselApi>();
+    const [reducedMotion, setReducedMotion] = useState(false);
+
+    useEffect(() => {
+        const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const updatePreference = () => setReducedMotion(media.matches);
+        updatePreference();
+        media.addEventListener('change', updatePreference);
+        return () => media.removeEventListener('change', updatePreference);
+    }, []);
+
+    const handleCarouselKey = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            if (event.key === 'ArrowLeft') api?.scrollPrev(reducedMotion);
+            else api?.scrollNext(reducedMotion);
+        }
+    };
+
+    if (items.length === 0) return null;
 
     return (
-        <section id="workshop" className="text-foreground border-border/70 relative overflow-hidden border-b py-16 font-sans sm:py-24">
-            {/* Soft Overall Primary-Tinted Premium Gradient Background */}
+        <section
+            id="workshop"
+            aria-labelledby="featured-parts-heading"
+            className="automobile-products bg-background text-foreground relative isolate scroll-mt-24 overflow-hidden py-14 font-sans sm:py-20"
+        >
             <div
-                className="pointer-events-none absolute inset-0"
+                className="pointer-events-none absolute inset-0 -z-10"
+                aria-hidden="true"
                 style={{
                     background:
-                        'linear-gradient(135deg, color-mix(in oklch, var(--primary) 5%, var(--background)) 0%, var(--background) 45%, color-mix(in oklch, var(--primary) 4.5%, var(--background)) 100%)',
+                        'radial-gradient(ellipse at 100% 0%, color-mix(in oklch, var(--primary) 3.5%, transparent), transparent 58%), linear-gradient(180deg, transparent, color-mix(in oklch, var(--muted) 50%, transparent))',
                 }}
             />
-            <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                    background:
-                        'radial-gradient(circle at 88% 15%, color-mix(in oklch, var(--primary) 8%, transparent) 0%, transparent 45%), radial-gradient(circle at 10% 85%, color-mix(in oklch, var(--primary) 6%, transparent) 0%, transparent 45%)',
-                }}
-            />
-
-            <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <Carousel
-                    opts={{
-                        align: 'start',
-                        loop: true,
-                    }}
-                    className="w-full space-y-10"
+                    setApi={setApi}
+                    opts={{ align: 'start', containScroll: 'trimSnaps', loop: false, duration: reducedMotion ? 0 : 25 }}
+                    tabIndex={0}
+                    aria-labelledby="featured-parts-heading"
+                    aria-describedby="featured-parts-instructions"
+                    onKeyDownCapture={handleCarouselKey}
+                    className="focus-visible:ring-ring w-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
                 >
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                        <div className="space-y-1.5 text-left">
-                            <span className="text-primary text-[11px] font-bold tracking-[0.18em] uppercase">
-                                Genuine Parts
-                            </span>
-                            <h2 className="text-foreground text-2xl font-extrabold tracking-tight sm:text-3xl">
-                                Authentic Car Parts For Sale
+                    <div className="mb-6 flex flex-col justify-between gap-5 sm:mb-8 sm:flex-row sm:items-end sm:gap-8">
+                        <div className="max-w-xl text-left">
+                            <p className="text-primary mb-2 text-sm font-extrabold tracking-[0.14em] uppercase">Genuine parts</p>
+                            <h2
+                                id="featured-parts-heading"
+                                className="text-foreground text-[1.75rem] leading-tight font-extrabold tracking-[-0.035em] sm:text-4xl"
+                            >
+                                Authentic car parts for sale
                             </h2>
-                            <p className="text-muted-foreground text-sm">
-                                Factory-sealed lubricants, brake pads, spark plugs &amp; OEM filters.
+                            <p className="text-muted-foreground mt-3 text-base leading-7">
+                                Find lubricants, brake pads, spark plugs and filters for your next service.
                             </p>
                         </div>
-
-                        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                asChild
-                                className="text-muted-foreground hover:text-foreground h-9 rounded-full px-3.5 text-xs font-semibold"
-                            >
-                                <Link href="/products" className="gap-1.5">
-                                    View All
-                                    <ArrowRight className="h-3.5 w-3.5" />
+                        <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-start">
+                            <Button variant="ghost" asChild className="text-foreground hover:bg-card h-11 gap-2 rounded-xl px-3 text-sm font-bold">
+                                <Link href="/products?type=part">
+                                    View all parts <ArrowUpRight className="text-primary size-4" aria-hidden="true" />
                                 </Link>
                             </Button>
-
-                            <div className="bg-background/80 ring-border/60 flex items-center gap-1 rounded-full p-1 ring-1 backdrop-blur-sm">
-                                <CarouselPrevious className="text-muted-foreground hover:bg-primary hover:text-primary-foreground static h-7 w-7 translate-y-0 cursor-pointer border-0 bg-transparent shadow-none" />
-                                <CarouselNext className="text-muted-foreground hover:bg-primary hover:text-primary-foreground static h-7 w-7 translate-y-0 cursor-pointer border-0 bg-transparent shadow-none" />
+                            <div className="bg-card flex items-center gap-1 rounded-full p-1 shadow-xs">
+                                <CarouselPrevious
+                                    aria-label="Previous products"
+                                    aria-controls="featured-parts-track"
+                                    className="text-foreground hover:bg-primary hover:text-primary-foreground static size-11 translate-y-0 rounded-full border-0 bg-transparent shadow-none transition-colors motion-reduce:transition-none"
+                                />
+                                <CarouselNext
+                                    aria-label="Next products"
+                                    aria-controls="featured-parts-track"
+                                    className="text-foreground hover:bg-primary hover:text-primary-foreground static size-11 translate-y-0 rounded-full border-0 bg-transparent shadow-none transition-colors motion-reduce:transition-none"
+                                />
                             </div>
                         </div>
                     </div>
-
-                    <CarouselContent className="-ml-3 -my-5 py-5 sm:-ml-4">
-                        {items.map((product) => {
-                            const isOutOfStock = product.stockStatus.toLowerCase().includes('out');
-
+                    <p id="featured-parts-instructions" className="sr-only">
+                        Swipe to browse products. With this carousel focused, use the left and right arrow keys. Use Tab to reach each product.
+                    </p>
+                    <CarouselContent id="featured-parts-track" className="-my-3 -ml-4 items-stretch py-3">
+                        {items.map((product, index) => {
+                            const stock = STOCK_STYLES[product.stockStatus];
+                            const titleId = `featured-part-${product.slug}`;
                             return (
-                                <CarouselItem key={product.slug} className="basis-1/2 pl-3 sm:pl-4 lg:basis-1/3 xl:basis-1/4">
-                                    <Link href={`/products/${product.slug}`} className="group block h-full">
-                                        <Card className="bg-card/95 relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.08),0_2px_8px_-2px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-all duration-500 hover:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.14),0_6px_16px_-6px_rgba(0,0,0,0.06)] sm:rounded-[22px]">
-                                            <div>
-                                                <div className="bg-muted/40 relative aspect-[4/3] overflow-hidden">
-                                                    <ProductImage src={product.image} alt={product.name} />
-                                                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/5 opacity-60 transition-opacity duration-500 group-hover:opacity-80" />
-
-                                                    <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2">
-                                                        <Badge className="bg-background/90 text-foreground hover:bg-background/95 max-w-[55%] truncate border-0 px-2 py-0.5 text-[9.5px] font-semibold tracking-wide shadow-md backdrop-blur-md sm:max-w-none sm:px-2.5 sm:text-[10.5px]">
-                                                            {product.brand}
-                                                        </Badge>
-                                                        <span
-                                                            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-semibold shadow-md backdrop-blur-md sm:gap-1.5 sm:px-2.5 sm:text-[10px] ${
-                                                                isOutOfStock
-                                                                    ? 'bg-red-50/95 text-red-700 dark:bg-red-950/85 dark:text-red-400'
-                                                                    : 'bg-emerald-50/95 text-emerald-700 dark:bg-emerald-950/85 dark:text-emerald-400'
-                                                            }`}
-                                                        >
-                                                            <span
-                                                                className={`h-1.5 w-1.5 rounded-full ${
-                                                                    isOutOfStock ? 'bg-red-500' : 'bg-emerald-500'
-                                                                }`}
-                                                            />
-                                                            <span className="hidden sm:inline">{product.stockStatus}</span>
-                                                            <span className="sm:hidden">{isOutOfStock ? 'Out' : 'In Stock'}</span>
-                                                        </span>
-                                                    </div>
-                                                </div>
-
-                                            <CardHeader className="space-y-1 p-3 pb-2.5 text-left sm:space-y-1.5 sm:p-4 sm:pb-3.5">
-                                                <span className="text-muted-foreground/80 truncate text-[9.5px] font-semibold tracking-wider uppercase sm:text-[10.5px]">
-                                                    {product.category}
+                                <CarouselItem
+                                    key={product.slug}
+                                    aria-label={`${index + 1} of ${items.length}`}
+                                    className="basis-[86%] pl-4 min-[480px]:basis-[68%] sm:basis-1/2 lg:basis-1/3 xl:basis-1/4"
+                                >
+                                    <Link
+                                        href={`/products/${product.slug}`}
+                                        aria-labelledby={titleId}
+                                        className="group bg-card focus-visible:ring-primary relative flex h-full flex-col overflow-hidden rounded-3xl border-0 text-left shadow-[0_4px_20px_-10px_rgba(15,23,42,0.13)] transition-shadow duration-200 outline-none hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.22)] focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none"
+                                    >
+                                        <div className="bg-muted relative aspect-[4/3] overflow-hidden">
+                                            <ProductImage key={product.image} src={product.image} name={product.name} />
+                                            <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+                                                <span
+                                                    title={product.brand}
+                                                    className="bg-card/95 text-foreground min-w-0 truncate rounded-full px-2.5 py-1 text-xs font-semibold shadow-xs"
+                                                >
+                                                    {product.brand}
                                                 </span>
-                                                <h3 className="text-foreground group-hover:text-primary line-clamp-2 min-h-[2.7em] text-[13px] leading-[1.35] font-bold tracking-tight transition-colors sm:text-[15.5px]">
-                                                    {product.name}
-                                                </h3>
-                                            </CardHeader>
-                                        </div>
-
-                                        <CardFooter className="bg-muted/[0.22] flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
-                                            <div className="flex flex-col">
-                                                <span className="text-muted-foreground text-[9px] font-medium tracking-wide uppercase sm:text-[10px]">
-                                                    Price
-                                                </span>
-                                                <span className="text-foreground font-mono text-sm leading-tight font-extrabold tracking-tight sm:text-[17px]">
-                                                    {product.price}
+                                                <span
+                                                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${stock.badge}`}
+                                                >
+                                                    <span className={`size-1.5 shrink-0 rounded-full ${stock.dot}`} aria-hidden="true" />
+                                                    {product.stockStatus}
                                                 </span>
                                             </div>
-                                            <span className="bg-background text-foreground group-hover:bg-primary group-hover:text-primary-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-[0_3px_10px_-3px_rgba(0,0,0,0.12)] transition-all duration-300 group-hover:shadow-[0_8px_18px_-4px_color-mix(in_oklch,var(--primary)_40%,transparent)] sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs">
-                                                <span>View</span>
-                                                <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 sm:h-3.5 sm:w-3.5" />
+                                        </div>
+                                        <div className="flex flex-1 flex-col px-5 pt-5 pb-4">
+                                            <p className="text-muted-foreground mb-2 text-xs leading-5 font-semibold tracking-[0.06em] uppercase">
+                                                {product.category}
+                                            </p>
+                                            <h3
+                                                id={titleId}
+                                                title={product.name}
+                                                className="text-foreground group-hover:text-primary min-h-12 text-base leading-6 font-extrabold tracking-tight transition-colors motion-reduce:transition-none"
+                                            >
+                                                {product.name}
+                                            </h3>
+                                        </div>
+                                        <div className="flex items-end justify-between gap-3 px-5 pb-5">
+                                            <div className="min-w-0">
+                                                <p className="text-muted-foreground mb-1 text-xs font-medium">Price</p>
+                                                <p className="text-foreground text-xl leading-7 font-extrabold tracking-tight tabular-nums">
+                                                    {product.price}
+                                                </p>
+                                            </div>
+                                            <span className="bg-muted/70 text-foreground group-hover:bg-primary group-hover:text-primary-foreground flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors motion-reduce:transition-none">
+                                                View <ArrowUpRight className="size-4" aria-hidden="true" />
                                             </span>
-                                        </CardFooter>
-                                    </Card>
-                                </Link>
-                            </CarouselItem>
+                                        </div>
+                                    </Link>
+                                </CarouselItem>
                             );
                         })}
                     </CarouselContent>

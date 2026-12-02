@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Notifications\EmailVerificationOtpNotification;
 use App\Traits\Auditable;
 use Carbon\Carbon;
 use Database\Factories\UserFactory;
@@ -59,6 +60,12 @@ class User extends Authenticatable implements MustVerifyEmail
             'role' => UserRole::class,
             'notification_seen_at' => 'array',
         ];
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $otp = EmailOtp::issue($this->email, 'verify_email');
+        $this->notify(new EmailVerificationOtpNotification($otp));
     }
 
     public function notificationSeenAt(string $category): ?Carbon

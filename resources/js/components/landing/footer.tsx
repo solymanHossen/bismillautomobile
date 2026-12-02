@@ -193,6 +193,21 @@ export function Footer() {
                                 </Link>
                             </li>
                             <li>
+                                <Link href="/about" className="hover:text-primary transition-colors">
+                                    About Us
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/contact" className="hover:text-primary transition-colors">
+                                    Contact
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/privacy-policy" className="hover:text-primary transition-colors">
+                                    Privacy Policy
+                                </Link>
+                            </li>
+                            <li>
                                 <Link href="/my-account" className="hover:text-primary transition-colors">
                                     My Account
                                 </Link>
