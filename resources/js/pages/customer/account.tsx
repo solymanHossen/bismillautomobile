@@ -6,6 +6,8 @@ import {
     Car,
     CheckCircle2,
     Clock,
+    Eye,
+    EyeOff,
     KeyRound,
     LayoutGrid,
     Mail,
@@ -222,6 +224,7 @@ export default function CustomerAccount({
     const [reviewRating, setReviewRating] = useState(5);
     const [reviewComment, setReviewComment] = useState('');
     const [reviewSubmitting, setReviewSubmitting] = useState(false);
+    const [showAccountPasswords, setShowAccountPasswords] = useState({ current: false, next: false, confirm: false });
 
     const openReviewModal = (
         referenceType: 'booking' | 'rent_booking' | 'product_order',
@@ -686,46 +689,85 @@ export default function CustomerAccount({
                                         <form onSubmit={submitPassword} className="max-w-xl space-y-5">
                                             <div className="grid gap-2">
                                                 <Label htmlFor="current_password">Current Password</Label>
-                                                <Input
-                                                    id="current_password"
-                                                    ref={currentPasswordInput}
-                                                    type="password"
-                                                    value={passwordForm.data.current_password}
-                                                    onChange={(e) =>
-                                                        passwordForm.setData('current_password', e.target.value)
-                                                    }
-                                                    autoComplete="current-password"
-                                                    placeholder="Current password"
-                                                />
+                                                <div className="relative">
+                                                    <Input
+                                                        id="current_password"
+                                                        ref={currentPasswordInput}
+                                                        type={showAccountPasswords.current ? 'text' : 'password'}
+                                                        className="pr-10"
+                                                        value={passwordForm.data.current_password}
+                                                        onChange={(e) =>
+                                                            passwordForm.setData('current_password', e.target.value)
+                                                        }
+                                                        autoComplete="current-password"
+                                                        placeholder="Current password"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setShowAccountPasswords((p) => ({ ...p, current: !p.current }))
+                                                        }
+                                                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer"
+                                                        aria-label={showAccountPasswords.current ? 'Hide password' : 'Show password'}
+                                                    >
+                                                        {showAccountPasswords.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                    </button>
+                                                </div>
                                                 <InputError message={passwordForm.errors.current_password} />
                                             </div>
 
                                             <div className="grid gap-2">
                                                 <Label htmlFor="new_password">New Password</Label>
-                                                <Input
-                                                    id="new_password"
-                                                    ref={passwordInput}
-                                                    type="password"
-                                                    value={passwordForm.data.password}
-                                                    onChange={(e) => passwordForm.setData('password', e.target.value)}
-                                                    autoComplete="new-password"
-                                                    placeholder="New password"
-                                                />
+                                                <div className="relative">
+                                                    <Input
+                                                        id="new_password"
+                                                        ref={passwordInput}
+                                                        type={showAccountPasswords.next ? 'text' : 'password'}
+                                                        className="pr-10"
+                                                        value={passwordForm.data.password}
+                                                        onChange={(e) => passwordForm.setData('password', e.target.value)}
+                                                        autoComplete="new-password"
+                                                        placeholder="New password"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setShowAccountPasswords((p) => ({ ...p, next: !p.next }))
+                                                        }
+                                                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer"
+                                                        aria-label={showAccountPasswords.next ? 'Hide password' : 'Show password'}
+                                                    >
+                                                        {showAccountPasswords.next ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                    </button>
+                                                </div>
                                                 <InputError message={passwordForm.errors.password} />
                                             </div>
 
                                             <div className="grid gap-2">
                                                 <Label htmlFor="password_confirmation">Confirm Password</Label>
-                                                <Input
-                                                    id="password_confirmation"
-                                                    type="password"
-                                                    value={passwordForm.data.password_confirmation}
-                                                    onChange={(e) =>
-                                                        passwordForm.setData('password_confirmation', e.target.value)
-                                                    }
-                                                    autoComplete="new-password"
-                                                    placeholder="Confirm new password"
-                                                />
+                                                <div className="relative">
+                                                    <Input
+                                                        id="password_confirmation"
+                                                        type={showAccountPasswords.confirm ? 'text' : 'password'}
+                                                        className="pr-10"
+                                                        value={passwordForm.data.password_confirmation}
+                                                        onChange={(e) =>
+                                                            passwordForm.setData('password_confirmation', e.target.value)
+                                                        }
+                                                        autoComplete="new-password"
+                                                        placeholder="Confirm new password"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setShowAccountPasswords((p) => ({ ...p, confirm: !p.confirm }))
+                                                        }
+                                                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer"
+                                                        aria-label={showAccountPasswords.confirm ? 'Hide password' : 'Show password'}
+                                                    >
+                                                        {showAccountPasswords.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                    </button>
+                                                </div>
                                                 <InputError message={passwordForm.errors.password_confirmation} />
                                             </div>
 

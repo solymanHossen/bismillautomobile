@@ -9,8 +9,8 @@ import SettingsShell from '@/layouts/settings/settings-shell';
 import { type BreadcrumbItem } from '@/types';
 import { Transition } from '@headlessui/react';
 import { Head, useForm } from '@inertiajs/react';
-import { CheckCircle2, KeyRound, Save } from 'lucide-react';
-import { FormEventHandler, useRef } from 'react';
+import { CheckCircle2, Eye, EyeOff, KeyRound, Save } from 'lucide-react';
+import { FormEventHandler, useRef, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -22,6 +22,10 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function Password() {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
+
+    const [showCurrent, setShowCurrent] = useState(false);
+    const [showNew, setShowNew] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
 
     const { data, setData, errors, put, reset, processing, recentlySuccessful } = useForm({
         current_password: '',
@@ -67,45 +71,75 @@ export default function Password() {
                         <form onSubmit={updatePassword} className="max-w-xl space-y-5">
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">Current Password</Label>
-                                <Input
-                                    id="current_password"
-                                    ref={currentPasswordInput}
-                                    value={data.current_password}
-                                    onChange={(e) => setData('current_password', e.target.value)}
-                                    type="password"
-                                    className="h-10"
-                                    autoComplete="current-password"
-                                    placeholder="Current password"
-                                />
+                                <div className="relative">
+                                    <Input
+                                        id="current_password"
+                                        ref={currentPasswordInput}
+                                        value={data.current_password}
+                                        onChange={(e) => setData('current_password', e.target.value)}
+                                        type={showCurrent ? 'text' : 'password'}
+                                        className="h-10 pr-10"
+                                        autoComplete="current-password"
+                                        placeholder="Current password"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowCurrent((p) => !p)}
+                                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer"
+                                        aria-label={showCurrent ? 'Hide password' : 'Show password'}
+                                    >
+                                        {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                    </button>
+                                </div>
                                 <InputError message={errors.current_password} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password">New Password</Label>
-                                <Input
-                                    id="password"
-                                    ref={passwordInput}
-                                    value={data.password}
-                                    onChange={(e) => setData('password', e.target.value)}
-                                    type="password"
-                                    className="h-10"
-                                    autoComplete="new-password"
-                                    placeholder="New password"
-                                />
+                                <div className="relative">
+                                    <Input
+                                        id="password"
+                                        ref={passwordInput}
+                                        value={data.password}
+                                        onChange={(e) => setData('password', e.target.value)}
+                                        type={showNew ? 'text' : 'password'}
+                                        className="h-10 pr-10"
+                                        autoComplete="new-password"
+                                        placeholder="New password"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNew((p) => !p)}
+                                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer"
+                                        aria-label={showNew ? 'Hide password' : 'Show password'}
+                                    >
+                                        {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                    </button>
+                                </div>
                                 <InputError message={errors.password} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">Confirm Password</Label>
-                                <Input
-                                    id="password_confirmation"
-                                    value={data.password_confirmation}
-                                    onChange={(e) => setData('password_confirmation', e.target.value)}
-                                    type="password"
-                                    className="h-10"
-                                    autoComplete="new-password"
-                                    placeholder="Confirm password"
-                                />
+                                <div className="relative">
+                                    <Input
+                                        id="password_confirmation"
+                                        value={data.password_confirmation}
+                                        onChange={(e) => setData('password_confirmation', e.target.value)}
+                                        type={showConfirm ? 'text' : 'password'}
+                                        className="h-10 pr-10"
+                                        autoComplete="new-password"
+                                        placeholder="Confirm password"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirm((p) => !p)}
+                                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer"
+                                        aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                                    >
+                                        {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                    </button>
+                                </div>
                                 <InputError message={errors.password_confirmation} />
                             </div>
 
