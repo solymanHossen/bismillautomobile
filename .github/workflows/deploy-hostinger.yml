@@ -41,15 +41,17 @@ jobs:
           key: composer-php84-${{ hashFiles('composer.lock') }}
           restore-keys: composer-php84-
 
+      - name: Install PHP dependencies (with dev for tests & Ziggy types)
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
       - name: Typecheck & build frontend assets
         run: |
           npm ci
           npx tsc --noEmit
           npm run build
 
-      - name: Install PHP dependencies & run test suite
+      - name: Run test suite
         run: |
-          composer install --no-interaction --prefer-dist --optimize-autoloader
           cp .env.example .env
           touch database/database.sqlite
           php artisan key:generate
