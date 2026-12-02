@@ -10,7 +10,7 @@ class ProductSeeder extends Seeder
     public function run(): void
     {
         if (app()->isProduction()) {
-            $this->command?->warn(static::class . ' is disabled in production to protect live data.');
+            $this->command?->warn(static::class.' is disabled in production to protect live data.');
 
             return;
         }
