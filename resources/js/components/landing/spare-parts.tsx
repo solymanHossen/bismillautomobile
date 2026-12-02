@@ -1,10 +1,8 @@
-import { Link } from '@inertiajs/react';
-import { ArrowRight, Car, Droplet, Filter, Layers, Package, Wrench, Zap, type LucideIcon } from 'lucide-react';
-import { useMemo } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { AUTO_PRODUCTS, type AutoProduct } from '@/data/products';
+import { Link } from '@inertiajs/react';
+import { ArrowUpRight, Car, CircleDot, Droplet, Filter, Layers, Package, Wrench, Zap, type LucideIcon } from 'lucide-react';
+import { useMemo } from 'react';
 
 interface SparePartsProps {
     products?: AutoProduct[];
@@ -18,7 +16,8 @@ function resolveCategoryIcon(category: string): LucideIcon {
     if (c.includes('filter') || c.includes('filtration')) {
         return Filter;
     }
-    if (c.includes('brak') || c.includes('suspension') || c.includes('steering')) {
+    if (c.includes('brak')) return CircleDot;
+    if (c.includes('suspension') || c.includes('steering')) {
         return Layers;
     }
     if (c.includes('battery') || c.includes('electrical') || c.includes('ignition')) {
@@ -32,7 +31,7 @@ function resolveCategoryIcon(category: string): LucideIcon {
 
 export function SpareParts({ products }: SparePartsProps) {
     const categories = useMemo(() => {
-        const source = products && products.length > 0 ? products : AUTO_PRODUCTS;
+        const source = products ?? AUTO_PRODUCTS;
         const partItems = source.filter((p) => (p.itemType ?? 'part') === 'part');
         const carItems = source.filter((p) => p.itemType === 'car');
 
@@ -57,7 +56,7 @@ export function SpareParts({ products }: SparePartsProps) {
                     brands: [item.brand],
                     count: 1,
                     icon: resolveCategoryIcon(item.category),
-                    summary: `Genuine ${item.category.toLowerCase()} stocked with verified warranty.`,
+                    summary: `Explore ${item.category.toLowerCase()} and compare product details.`,
                 });
             } else {
                 existing.count += 1;
@@ -71,12 +70,12 @@ export function SpareParts({ products }: SparePartsProps) {
 
         if (carItems.length > 0) {
             result.push({
-                title: 'Cars (New & Reconditioned)',
+                title: 'Vehicles for Sale',
                 href: '/products?type=car',
                 brands: Array.from(new Set(carItems.map((c) => c.brand))).slice(0, 3),
                 count: carItems.length,
                 icon: Car,
-                summary: 'Inspected brand-new, reconditioned, and used vehicles ready for sale.',
+                summary: 'Browse available vehicles and compare models, prices and specifications.',
             });
         }
 
@@ -86,103 +85,83 @@ export function SpareParts({ products }: SparePartsProps) {
     if (categories.length === 0) return null;
 
     return (
-        <section id="parts" className="text-foreground border-border/70 relative overflow-hidden border-b py-16 font-sans sm:py-24">
+        <section
+            id="parts"
+            aria-labelledby="departments-heading"
+            className="bg-background text-foreground relative isolate scroll-mt-24 overflow-hidden py-14 font-sans sm:py-20"
+        >
             <div
-                className="pointer-events-none absolute inset-0"
+                className="pointer-events-none absolute inset-0 -z-10"
+                aria-hidden="true"
                 style={{
                     background:
-                        'linear-gradient(135deg, color-mix(in oklch, var(--primary) 3.5%, var(--background)) 0%, var(--background) 50%, color-mix(in oklch, var(--primary) 4%, var(--background)) 100%)',
+                        'radial-gradient(ellipse at 100% 0%, color-mix(in oklch, var(--primary) 3.5%, transparent), transparent 60%), linear-gradient(180deg, transparent, color-mix(in oklch, var(--muted) 50%, transparent))',
                 }}
             />
-            <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                    background:
-                        'radial-gradient(circle at 85% 20%, color-mix(in oklch, var(--primary) 6%, transparent) 0%, transparent 45%), radial-gradient(circle at 12% 80%, color-mix(in oklch, var(--primary) 5%, transparent) 0%, transparent 45%)',
-                }}
-            />
-
-            <div className="relative z-10 mx-auto max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
-                {/* Distinct Category Explorer Header */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div className="space-y-2 text-left">
-                        <div className="flex items-center gap-2">
-                            <div className="bg-primary h-4 w-1 rounded-full" />
-                            <span className="text-primary text-xs font-semibold tracking-widest uppercase">
-                                Browse By Category
-                            </span>
-                        </div>
-                        <h2 className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">
-                            Shop Parts &amp; Vehicles by Department
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="mb-7 flex flex-col justify-between gap-5 sm:mb-9 md:flex-row md:items-end md:gap-8">
+                    <div className="max-w-2xl">
+                        <p className="text-primary mb-2 text-sm font-extrabold tracking-[0.14em] uppercase">Browse by category</p>
+                        <h2 id="departments-heading" className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.035em] sm:text-4xl">
+                            Shop parts &amp; vehicles by department
                         </h2>
-                        <p className="text-muted-foreground text-sm sm:text-base">
-                            Jump directly to a category to filter genuine OEM parts, fluids, and inspected cars.
+                        <p className="text-muted-foreground mt-3 text-base leading-7">
+                            Choose a department to find products, compare details and explore the catalog.
                         </p>
                     </div>
-
-                    <Button variant="outline" size="sm" asChild className="h-9 self-start rounded-full px-4 text-xs font-semibold sm:self-auto">
-                        <Link href="/products" className="gap-1.5">
-                            Explore Full Catalog
-                            <ArrowRight className="h-3.5 w-3.5" />
+                    <Button
+                        variant="ghost"
+                        asChild
+                        className="text-foreground hover:bg-card h-11 shrink-0 self-start rounded-xl px-3 text-sm font-bold md:self-auto"
+                    >
+                        <Link href="/products">
+                            Explore full catalog <ArrowUpRight className="text-primary size-4" aria-hidden="true" />
                         </Link>
                     </Button>
                 </div>
-
-                {/* 4-Column Category Cards */}
-                <div className="grid grid-cols-1 gap-5 text-left sm:grid-cols-2 lg:grid-cols-4">
-                    {categories.map((cat, idx) => {
+                <div className="grid grid-cols-1 gap-5 text-left sm:grid-cols-2 xl:grid-cols-4">
+                    {categories.map((cat) => {
                         const Icon = cat.icon;
-                        const numberLabel = String(idx + 1).padStart(2, '0');
-
                         return (
-                            <Link key={cat.title} href={cat.href} className="group block h-full">
-                                <Card className="bg-card/95 border-border/65 flex h-full flex-col justify-between overflow-hidden rounded-2xl border shadow-[0_8px_24px_-12px_rgba(0,0,0,0.08)] backdrop-blur-xl transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:shadow-[0_22px_44px_-14px_color-mix(in_oklch,var(--primary)_18%,transparent),0_8px_18px_-8px_rgba(0,0,0,0.08)]">
-                                    <div className="flex flex-1 flex-col">
-                                        <CardHeader className="space-y-4 p-5 pb-3">
-                                            <div className="flex items-center justify-between">
-                                                <div className="bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-300 group-hover:scale-105 group-hover:shadow-sm">
-                                                    <Icon className="h-5 w-5" />
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <Badge variant="secondary" className="font-mono text-[10px] font-bold">
-                                                        {cat.count} {cat.count === 1 ? 'Item' : 'Items'}
-                                                    </Badge>
-                                                    <span className="text-muted-foreground/60 font-mono text-xs font-bold">
-                                                        {numberLabel}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <h3 className="text-foreground group-hover:text-primary text-[17px] leading-snug font-extrabold tracking-tight transition-colors">
-                                                {cat.title}
-                                            </h3>
-                                        </CardHeader>
-
-                                        <CardContent className="flex flex-1 flex-col justify-between gap-4 px-5 pb-5">
-                                            <p className="text-muted-foreground text-[13.5px] leading-relaxed">
-                                                {cat.summary}
-                                            </p>
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {cat.brands.slice(0, 3).map((brand) => (
-                                                    <span
-                                                        key={brand}
-                                                        className="border-border/70 bg-muted/45 text-foreground/90 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
-                                                    >
-                                                        {brand}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        </CardContent>
-                                    </div>
-
-                                    <CardFooter className="border-border/50 bg-muted/20 border-t px-5 py-3.5">
-                                        <div className="flex w-full items-center justify-between text-xs font-bold tracking-wide text-foreground transition-colors group-hover:text-primary">
-                                            <span>Browse Category</span>
-                                            <span className="border-border/70 bg-background text-foreground group-hover:border-primary/30 group-hover:bg-primary group-hover:text-primary-foreground flex h-7 w-7 items-center justify-center rounded-full border transition-all duration-300">
-                                                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                                            </span>
-                                        </div>
-                                    </CardFooter>
-                                </Card>
+                            <Link
+                                key={cat.title}
+                                href={cat.href}
+                                className="group bg-card focus-visible:ring-primary flex h-full min-w-0 flex-col rounded-3xl border-0 p-5 shadow-[0_4px_20px_-10px_rgba(15,23,42,0.13)] transition-shadow duration-200 outline-none hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.22)] focus-visible:ring-2 focus-visible:ring-offset-4 motion-reduce:transition-none sm:p-6"
+                            >
+                                <div className="mb-5 flex items-center justify-between gap-3">
+                                    <span
+                                        className="bg-primary/7 text-primary flex size-14 items-center justify-center rounded-2xl"
+                                        aria-hidden="true"
+                                    >
+                                        <Icon className="size-6" strokeWidth={1.75} />
+                                    </span>
+                                    <span className="bg-muted/70 text-muted-foreground rounded-full px-3 py-1.5 text-sm font-semibold tabular-nums">
+                                        {cat.count} {cat.count === 1 ? 'item' : 'items'}
+                                    </span>
+                                </div>
+                                <h3 className="text-foreground group-hover:text-primary text-xl leading-7 font-extrabold tracking-tight transition-colors motion-reduce:transition-none">
+                                    {cat.title}
+                                </h3>
+                                <p className="text-muted-foreground mt-3 mb-5 text-sm leading-6">{cat.summary}</p>
+                                <div className="mt-auto flex flex-wrap gap-2">
+                                    {cat.brands.slice(0, 3).map((brand) => (
+                                        <span
+                                            key={brand}
+                                            className="bg-muted/60 text-muted-foreground max-w-full rounded-lg px-2.5 py-1 text-xs leading-5 font-medium break-words"
+                                        >
+                                            {brand}
+                                        </span>
+                                    ))}
+                                </div>
+                                <div className="mt-6 flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
+                                    <span>Browse category</span>
+                                    <span
+                                        className="bg-muted/70 text-foreground group-hover:bg-primary group-hover:text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:transition-none"
+                                        aria-hidden="true"
+                                    >
+                                        <ArrowUpRight className="size-5" />
+                                    </span>
+                                </div>
                             </Link>
                         );
                     })}
