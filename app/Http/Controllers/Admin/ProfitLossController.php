@@ -46,7 +46,9 @@ class ProfitLossController extends Controller
             $orderQuery->whereBetween('created_at', [$start, $end]);
             $jobCardQuery->whereBetween('created_at', [$start, $end]);
             $rentQuery->whereBetween('created_at', [$start, $end]);
-            $expenseQuery->whereBetween('expense_date', [$start->toDateString(), $end->toDateString()]);
+            $expenseQuery
+                ->whereDate('expense_date', '>=', $start->toDateString())
+                ->whereDate('expense_date', '<=', $end->toDateString());
         }
 
         $posInvoices = $posQuery->with('items')->get();
