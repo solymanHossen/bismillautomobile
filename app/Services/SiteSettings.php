@@ -17,7 +17,18 @@ class SiteSettings
         'footer_specialties' => "Dent & Chassis\nOven Bake Paint\nEngine Diagnostics\nGearbox Rebuild\nWash & Detailing",
         'footer_copyright' => 'Bismillah Automobile & Sky Net Rent A Car. All rights reserved.',
         'youtube_channel_url' => 'https://www.youtube.com',
+        'email_verification_enabled' => '1',
     ];
+
+    public static function isEmailVerificationEnabled(): bool
+    {
+        return SystemSetting::getValue('email_verification_enabled', '1') === '1';
+    }
+
+    public static function setEmailVerificationEnabled(bool $enabled): void
+    {
+        SystemSetting::setValue('email_verification_enabled', $enabled ? '1' : '0');
+    }
 
     /**
      * @return list<array{question: string, answer: string}>

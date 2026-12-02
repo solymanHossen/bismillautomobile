@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\ProductOrder;
+use App\Notifications\OrderConfirmationMail;
 use App\Services\PaymentSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -68,9 +70,10 @@ class ProductOrderPublicController extends Controller
         $orderCode = 'ORD-' . strtoupper(Str::random(6));
 
         $userId = $request->user()?->id;
+        $order = null;
 
-        DB::transaction(function () use ($userId, $product, $qty, $validated, $orderCode, $deliveryFee, $totalAmount, $paymentMethod, $paymentStatus, $isMobilePayment): void {
-            ProductOrder::create([
+        DB::transaction(function () use (&$order, $userId, $product, $qty, $validated, $orderCode, $deliveryFee, $totalAmount, $paymentMethod, $paymentStatus, $isMobilePayment): void {
+            $order = ProductOrder::create([
                 'user_id' => $userId,
                 'order_code' => $orderCode,
                 'product_id' => $product->id,
@@ -101,6 +104,14 @@ class ProductOrderPublicController extends Controller
                 type: 'out',
             );
         });
+
+        if ($order && filled($request->user()?->email)) {
+            try {
+                Notification::route('mail', $request->user()->email)->notify(new OrderConfirmationMail($order));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return back()
             ->with('success', "Order {$orderCode} received! We will contact you shortly to confirm.")

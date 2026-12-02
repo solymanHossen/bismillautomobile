@@ -1,6 +1,7 @@
-import { Head, useForm } from '@inertiajs/react';
-import { Globe, MapPin, Phone, Plus, Save, Share2, Trash2, Youtube } from 'lucide-react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Globe, MailCheck, MapPin, Phone, Plus, Save, Share2, ShieldCheck, Trash2, Youtube } from 'lucide-react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -55,6 +56,7 @@ interface LandingContentData {
 interface SiteSettingsPageProps {
     footerSettings: FooterSettingsData;
     landingContent: LandingContentData;
+    emailVerificationEnabled?: boolean;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -62,7 +64,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Footer & Media Settings', href: '/admin/site-settings' },
 ];
 
-export default function AdminSiteSettings({ footerSettings, landingContent }: SiteSettingsPageProps) {
+export default function AdminSiteSettings({
+    footerSettings,
+    landingContent,
+    emailVerificationEnabled = true,
+}: SiteSettingsPageProps) {
     const form = useForm({
         description: footerSettings.description,
         location: footerSettings.location,
@@ -125,6 +131,44 @@ export default function AdminSiteSettings({ footerSettings, landingContent }: Si
             <Head title="Site, FAQ & Media Settings" />
 
             <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
+                {/* Super Admin Email Verification Toggle */}
+                <Card className="border-border bg-card shadow-xs">
+                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                            <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+                                <MailCheck className="h-5 w-5" />
+                            </div>
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <CardTitle className="text-base font-bold">Customer Email Verification</CardTitle>
+                                    <Badge variant={emailVerificationEnabled ? 'default' : 'secondary'} className="text-[11px]">
+                                        {emailVerificationEnabled ? 'Enabled' : 'Disabled'}
+                                    </Badge>
+                                </div>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    When enabled, new customers must verify their email via SMTP link before accessing their account.
+                                </CardDescription>
+                            </div>
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant={emailVerificationEnabled ? 'outline' : 'default'}
+                            onClick={() =>
+                                router.patch(
+                                    '/admin/site-settings/email-verification',
+                                    { enabled: !emailVerificationEnabled },
+                                    { preserveScroll: true },
+                                )
+                            }
+                            className="h-9 shrink-0 gap-1.5 rounded-full px-5 text-xs font-semibold"
+                        >
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            <span>{emailVerificationEnabled ? 'Turn Off Verification' : 'Turn On Verification'}</span>
+                        </Button>
+                    </CardHeader>
+                </Card>
+
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* Top Save Bar */}
                     <Card className="border-border bg-card shadow-xs">

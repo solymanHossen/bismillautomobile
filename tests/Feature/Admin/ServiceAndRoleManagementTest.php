@@ -1124,4 +1124,70 @@ class ServiceAndRoleManagementTest extends TestCase
                 ->where('adminNotifications.counts.bookings', 0)
             );
     }
+
+    public function test_super_admin_email_verification_toggle_google_oauth_and_transactional_emails(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $unverifiedCustomer = User::factory()->unverified()->create([
+            'role' => UserRole::Customer->value,
+        ]);
+
+        // 1. Default ON -> unverified customer redirected to verify-email
+        $this->actingAs($unverifiedCustomer)
+            ->get('/my-account')
+            ->assertRedirect(route('verification.notice'));
+
+        // 2. Super Admin turns OFF email verification
+        $this->actingAs($admin)
+            ->patch('/admin/site-settings/email-verification', ['enabled' => false])
+            ->assertRedirect();
+
+        // Now unverified customer can access /my-account
+        $this->actingAs($unverifiedCustomer)
+            ->get('/my-account')
+            ->assertOk();
+
+        // Turn it back ON
+        $this->actingAs($admin)
+            ->patch('/admin/site-settings/email-verification', ['enabled' => true])
+            ->assertRedirect();
+
+        // 3. Google OAuth callback creates a verified customer (as guest)
+        auth()->logout();
+        $abstractUser = \Mockery::mock(\Laravel\Socialite\Two\User::class);
+        $abstractUser->shouldReceive('getId')->andReturn('google-uid-12345');
+        $abstractUser->shouldReceive('getEmail')->andReturn('google.user@example.com');
+        $abstractUser->shouldReceive('getName')->andReturn('Google Customer');
+        $abstractUser->shouldReceive('getAvatar')->andReturn('https://example.com/avatar.jpg');
+
+        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')
+            ->with('google')
+            ->andReturnSelf();
+        \Laravel\Socialite\Facades\Socialite::shouldReceive('user')
+            ->andReturn($abstractUser);
+
+        $this->get('/auth/google/callback')
+            ->assertRedirect();
+
+        $googleUser = User::where('email', 'google.user@example.com')->firstOrFail();
+        $this->assertSame('google-uid-12345', $googleUser->google_id);
+        $this->assertNotNull($googleUser->email_verified_at);
+
+        // 4. Booking confirmation email is sent
+        $this->actingAs($googleUser)
+            ->post('/bookings', [
+                'division' => 'workshop',
+                'service_or_vehicle' => 'Dent Repair',
+                'full_name' => $googleUser->name,
+                'phone' => '01712345678',
+                'email' => $googleUser->email,
+            ])
+            ->assertRedirect();
+
+        \Illuminate\Support\Facades\Notification::assertSentOnDemand(
+            \App\Notifications\BookingConfirmationMail::class,
+        );
+    }
 }

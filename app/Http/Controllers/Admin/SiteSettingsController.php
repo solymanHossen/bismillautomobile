@@ -18,7 +18,27 @@ class SiteSettingsController extends Controller
         return Inertia::render('admin/site-settings', [
             'footerSettings' => SiteSettings::getFooterConfig(),
             'landingContent' => SiteSettings::getLandingContent(),
+            'emailVerificationEnabled' => SiteSettings::isEmailVerificationEnabled(),
         ]);
+    }
+
+    public function toggleEmailVerification(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        $enabled = (bool) $validated['enabled'];
+        SiteSettings::setEmailVerificationEnabled($enabled);
+
+        AuditLogger::log(
+            event: 'updated',
+            module: 'site_settings',
+            description: 'Toggled Email Verification requirement: '.($enabled ? 'ON' : 'OFF'),
+            newValues: ['email_verification_enabled' => $enabled],
+        );
+
+        return back()->with('success', 'Email verification is now '.($enabled ? 'ENABLED' : 'DISABLED').'.');
     }
 
     public function update(Request $request): RedirectResponse

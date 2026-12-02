@@ -145,7 +145,7 @@ Route::post('/reviews', [ReviewController::class, 'store'])->name('reviews.store
 
 Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
     Route::get('dashboard', function () {
         $user = request()->user();
         if ($user && $user->isCustomer()) {
@@ -443,6 +443,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
         Route::get('site-settings', [SiteSettingsController::class, 'index'])->name('site-settings.index');
         Route::patch('site-settings', [SiteSettingsController::class, 'update'])->name('site-settings.update');
+        Route::patch('site-settings/email-verification', [SiteSettingsController::class, 'toggleEmailVerification'])->name('site-settings.email-verification');
 
         Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
         Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');

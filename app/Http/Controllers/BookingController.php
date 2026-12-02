@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
+use App\Notifications\BookingConfirmationMail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 class BookingController extends Controller
@@ -71,6 +73,15 @@ class BookingController extends Controller
                 'payment_status' => 'unpaid',
                 'notes' => $validated['notes'] ?? null,
             ]);
+        }
+
+        $notifyEmail = $validated['email'] ?? $request->user()?->email;
+        if (filled($notifyEmail)) {
+            try {
+                Notification::route('mail', $notifyEmail)->notify(new BookingConfirmationMail($booking));
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         $payload = [

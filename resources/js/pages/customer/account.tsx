@@ -392,6 +392,22 @@ export default function CustomerAccount({
                                             <Badge className="rounded-full bg-primary/10 px-3 py-0.5 text-xs font-bold text-primary">
                                                 Customer Account
                                             </Badge>
+                                            {user?.email_verified_at ? (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="gap-1 rounded-full border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400"
+                                                >
+                                                    <CheckCircle2 className="h-3 w-3" />
+                                                    Verified
+                                                </Badge>
+                                            ) : (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="gap-1 rounded-full border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400"
+                                                >
+                                                    Unverified Email
+                                                </Badge>
+                                            )}
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium text-muted-foreground sm:text-sm">
