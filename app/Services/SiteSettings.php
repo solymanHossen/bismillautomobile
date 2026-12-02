@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CustomerReview;
 use App\Models\SystemSetting;
 
 class SiteSettings
@@ -124,9 +125,9 @@ class SiteSettings
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<int, array{question: string, answer: string, isActive: bool}>
      */
-    public static function getLandingContent(): array
+    public static function getAllFaqs(): array
     {
         $faqsRaw = SystemSetting::getValue('landing_faqs');
         $faqs = $faqsRaw ? json_decode($faqsRaw, true) : null;
@@ -134,9 +135,48 @@ class SiteSettings
             $faqs = self::defaultFaqs();
         }
 
-        $reviewsRaw = SystemSetting::getValue('landing_reviews');
-        $reviews = $reviewsRaw ? json_decode($reviewsRaw, true) : null;
-        if (! is_array($reviews) || $reviews === []) {
+        return array_values(array_map(fn (array $item): array => [
+            'question' => (string) ($item['question'] ?? ''),
+            'answer' => (string) ($item['answer'] ?? ''),
+            'isActive' => array_key_exists('isActive', $item) ? (bool) $item['isActive'] : true,
+        ], $faqs));
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $faqs
+     */
+    public static function saveFaqs(array $faqs): void
+    {
+        $normalized = array_values(array_map(fn (array $item): array => [
+            'question' => (string) ($item['question'] ?? ''),
+            'answer' => (string) ($item['answer'] ?? ''),
+            'isActive' => array_key_exists('isActive', $item) ? (bool) $item['isActive'] : true,
+        ], $faqs));
+
+        SystemSetting::setValue('landing_faqs', json_encode($normalized, JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function getLandingContent(): array
+    {
+        $faqs = array_values(array_filter(
+            self::getAllFaqs(),
+            fn (array $item): bool => $item['isActive'] === true,
+        ));
+
+        $reviews = CustomerReview::query()
+            ->approved()
+            ->latest()
+            ->limit(9)
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values()
+            ->all();
+
+        if ($reviews === []) {
             $reviews = self::defaultReviews();
         }
 

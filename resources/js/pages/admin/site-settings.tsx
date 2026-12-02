@@ -1,11 +1,10 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Globe, HelpCircle, MapPin, MessageSquareQuote, Phone, Plus, Save, Star, Trash2, Youtube } from 'lucide-react';
+import { Globe, MapPin, Phone, Plus, Save, Trash2, Youtube } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -23,18 +22,6 @@ interface FooterSettingsData {
     youtubeChannelUrl?: string;
 }
 
-type FaqItem = {
-    question: string;
-    answer: string;
-};
-
-type ReviewItem = {
-    name: string;
-    role: string;
-    rating: number;
-    comment: string;
-};
-
 type YoutubeVideoItem = {
     title: string;
     url: string;
@@ -42,8 +29,6 @@ type YoutubeVideoItem = {
 };
 
 interface LandingContentData {
-    faqs: FaqItem[];
-    reviews: ReviewItem[];
     youtubeChannelUrl: string;
     youtubeVideos: YoutubeVideoItem[];
 }
@@ -55,7 +40,7 @@ interface SiteSettingsPageProps {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Site, FAQ & Media Settings', href: '/admin/site-settings' },
+    { title: 'Footer & Media Settings', href: '/admin/site-settings' },
 ];
 
 export default function AdminSiteSettings({ footerSettings, landingContent }: SiteSettingsPageProps) {
@@ -69,8 +54,6 @@ export default function AdminSiteSettings({ footerSettings, landingContent }: Si
         specialties_text: footerSettings.specialtiesText,
         copyright: footerSettings.copyright,
         youtube_channel_url: landingContent.youtubeChannelUrl ?? footerSettings.youtubeChannelUrl ?? '',
-        faqs: landingContent.faqs ?? [],
-        reviews: landingContent.reviews ?? [],
         youtube_videos: landingContent.youtubeVideos ?? [],
     });
 
@@ -78,39 +61,9 @@ export default function AdminSiteSettings({ footerSettings, landingContent }: Si
         e.preventDefault();
         form.patch('/admin/site-settings', {
             preserveScroll: true,
-            onSuccess: () => toast.success('All site, FAQ, reviews & YouTube settings saved.'),
+            onSuccess: () => toast.success('Footer & YouTube settings saved.'),
             onError: () => toast.error('Please review the highlighted fields.'),
         });
-    };
-
-    const addFaq = () => {
-        form.setData('faqs', [...form.data.faqs, { question: '', answer: '' }]);
-    };
-
-    const removeFaq = (idx: number) => {
-        if (form.data.faqs.length <= 1) return;
-        form.setData('faqs', form.data.faqs.filter((_, i) => i !== idx));
-    };
-
-    const updateFaq = (idx: number, key: keyof FaqItem, val: string) => {
-        const next = [...form.data.faqs];
-        next[idx] = { ...next[idx], [key]: val };
-        form.setData('faqs', next);
-    };
-
-    const addReview = () => {
-        form.setData('reviews', [...form.data.reviews, { name: '', role: '', rating: 5, comment: '' }]);
-    };
-
-    const removeReview = (idx: number) => {
-        if (form.data.reviews.length <= 1) return;
-        form.setData('reviews', form.data.reviews.filter((_, i) => i !== idx));
-    };
-
-    const updateReview = <K extends keyof ReviewItem>(idx: number, key: K, val: ReviewItem[K]) => {
-        const next = [...form.data.reviews];
-        next[idx] = { ...next[idx], [key]: val };
-        form.setData('reviews', next);
     };
 
     const addVideo = () => {
@@ -346,153 +299,6 @@ export default function AdminSiteSettings({ footerSettings, landingContent }: Si
                                     </div>
                                 ))}
                             </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Customer Reviews */}
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <MessageSquareQuote className="text-primary h-5 w-5" />
-                                    <CardTitle className="text-lg font-extrabold">Client Reviews &amp; Ratings</CardTitle>
-                                </div>
-                                <CardDescription className="text-xs">
-                                    Manage verified client testimonials and star ratings shown on the home page.
-                                </CardDescription>
-                            </div>
-                            <Button type="button" variant="outline" size="sm" onClick={addReview} className="gap-1.5 rounded-full">
-                                <Plus className="h-4 w-4" />
-                                Add Review
-                            </Button>
-                        </CardHeader>
-                        <Separator />
-                        <CardContent className="space-y-3 p-6">
-                            {form.data.reviews.map((review, idx) => (
-                                <div key={idx} className="border-border/70 bg-muted/20 space-y-3 rounded-2xl border p-4">
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
-                                        <div className="space-y-1 sm:col-span-4">
-                                            <Label className="text-xs">Client Name</Label>
-                                            <Input
-                                                required
-                                                value={review.name}
-                                                onChange={(e) => updateReview(idx, 'name', e.target.value)}
-                                                className="h-9 text-xs"
-                                            />
-                                        </div>
-                                        <div className="space-y-1 sm:col-span-5">
-                                            <Label className="text-xs">Vehicle / Role</Label>
-                                            <Input
-                                                required
-                                                value={review.role}
-                                                onChange={(e) => updateReview(idx, 'role', e.target.value)}
-                                                placeholder="e.g. Toyota Premio Owner · Gazipur"
-                                                className="h-9 text-xs"
-                                            />
-                                        </div>
-                                        <div className="space-y-1 sm:col-span-2">
-                                            <Label className="text-xs">Rating</Label>
-                                            <Select
-                                                value={String(review.rating)}
-                                                onValueChange={(val) => updateReview(idx, 'rating', Number(val))}
-                                            >
-                                                <SelectTrigger className="h-9 text-xs">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {[5, 4, 3, 2, 1].map((n) => (
-                                                        <SelectItem key={n} value={String(n)}>
-                                                            <span className="inline-flex items-center gap-1">
-                                                                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                                                {n} Stars
-                                                            </span>
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        <div className="flex justify-end sm:col-span-1">
-                                            <Button
-                                                type="button"
-                                                variant="destructive"
-                                                size="icon"
-                                                className="h-9 w-9"
-                                                disabled={form.data.reviews.length <= 1}
-                                                onClick={() => removeReview(idx)}
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Comment</Label>
-                                        <textarea
-                                            rows={2}
-                                            required
-                                            value={review.comment}
-                                            onChange={(e) => updateReview(idx, 'comment', e.target.value)}
-                                            className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex w-full rounded-md border px-3 py-2 text-xs shadow-xs outline-none focus-visible:ring-[3px]"
-                                        />
-                                    </div>
-                                </div>
-                            ))}
-                        </CardContent>
-                    </Card>
-
-                    {/* Frequently Asked Questions */}
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <HelpCircle className="text-primary h-5 w-5" />
-                                    <CardTitle className="text-lg font-extrabold">Frequently Asked Questions (FAQ)</CardTitle>
-                                </div>
-                                <CardDescription className="text-xs">
-                                    Add, edit, or remove FAQ questions displayed right above the footer.
-                                </CardDescription>
-                            </div>
-                            <Button type="button" variant="outline" size="sm" onClick={addFaq} className="gap-1.5 rounded-full">
-                                <Plus className="h-4 w-4" />
-                                Add Question
-                            </Button>
-                        </CardHeader>
-                        <Separator />
-                        <CardContent className="space-y-3 p-6">
-                            {form.data.faqs.map((faq, idx) => (
-                                <div key={idx} className="border-border/70 bg-muted/20 space-y-2.5 rounded-2xl border p-4">
-                                    <div className="flex items-end gap-3">
-                                        <div className="flex-1 space-y-1">
-                                            <Label className="text-xs">Question #{idx + 1}</Label>
-                                            <Input
-                                                required
-                                                value={faq.question}
-                                                onChange={(e) => updateFaq(idx, 'question', e.target.value)}
-                                                className="h-9 text-xs font-semibold"
-                                            />
-                                        </div>
-                                        <Button
-                                            type="button"
-                                            variant="destructive"
-                                            size="icon"
-                                            className="h-9 w-9 shrink-0"
-                                            disabled={form.data.faqs.length <= 1}
-                                            onClick={() => removeFaq(idx)}
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Answer</Label>
-                                        <textarea
-                                            rows={2}
-                                            required
-                                            value={faq.answer}
-                                            onChange={(e) => updateFaq(idx, 'answer', e.target.value)}
-                                            className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex w-full rounded-md border px-3 py-2 text-xs shadow-xs outline-none focus-visible:ring-[3px]"
-                                        />
-                                    </div>
-                                </div>
-                            ))}
                         </CardContent>
                     </Card>
                 </form>

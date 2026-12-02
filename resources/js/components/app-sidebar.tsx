@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Boxes, CalendarCheck, Car, ClipboardList, FileClock, Globe, LayoutGrid, Route, ShieldCheck, ShoppingBag, Wrench } from 'lucide-react';
+import { Boxes, CalendarCheck, Car, ClipboardList, FileClock, Globe, HelpCircle, LayoutGrid, MessageSquareQuote, Route, ShieldCheck, ShoppingBag, Wrench } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const footerNavItems: NavItem[] = [
@@ -108,6 +108,16 @@ export function AppSidebar() {
                               title: 'Footer & Site',
                               url: '/admin/site-settings',
                               icon: Globe,
+                          },
+                          {
+                              title: 'FAQ Management',
+                              url: '/admin/faqs',
+                              icon: HelpCircle,
+                          },
+                          {
+                              title: 'Customer Reviews',
+                              url: '/admin/reviews',
+                              icon: MessageSquareQuote,
                           },
                       ],
                   },

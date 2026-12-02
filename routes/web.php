@@ -1,16 +1,20 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditReportController;
+use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RentBookingController;
 use App\Http\Controllers\Admin\RentCarController;
+use App\Http\Controllers\Admin\ReviewModerationController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ProductOrderPublicController;
 use App\Http\Controllers\RentBookingPublicController;
+use App\Http\Controllers\ReviewController;
 use App\Models\Booking;
+use App\Models\CustomerReview;
 use App\Models\Product;
 use App\Models\ProductOrder;
 use App\Models\RentCar;
@@ -130,6 +134,7 @@ Route::get('/products/{slug}', function (string $slug) {
 })->name('products.show');
 
 Route::post('/products/orders', [ProductOrderPublicController::class, 'store'])->name('products.orders.store');
+Route::post('/reviews', [ReviewController::class, 'store'])->name('reviews.store');
 
 Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
 
@@ -223,10 +228,21 @@ Route::middleware(['auth'])->group(function () {
                 ->values()
             : collect();
 
+        $reviewedKeys = $user
+            ? CustomerReview::query()
+                ->where('user_id', $user->id)
+                ->whereNotNull('reference_id')
+                ->get(['reference_type', 'reference_id'])
+                ->map(fn (CustomerReview $r): string => "{$r->reference_type}:{$r->reference_id}")
+                ->values()
+                ->all()
+            : [];
+
         return Inertia::render('customer/account', [
             'bookings' => $bookings,
             'productOrders' => $productOrders,
             'rentBookings' => $rentBookings,
+            'reviewedKeys' => $reviewedKeys,
             'mustVerifyEmail' => $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail,
             'status' => session('status'),
             'initialTab' => (string) request()->query('tab', 'all'),
@@ -299,6 +315,17 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
         Route::get('site-settings', [SiteSettingsController::class, 'index'])->name('site-settings.index');
         Route::patch('site-settings', [SiteSettingsController::class, 'update'])->name('site-settings.update');
+
+        Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
+        Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');
+        Route::put('faqs/{index}', [FaqController::class, 'update'])->name('faqs.update');
+        Route::patch('faqs/{index}/toggle', [FaqController::class, 'toggle'])->name('faqs.toggle');
+        Route::patch('faqs/{index}/move', [FaqController::class, 'move'])->name('faqs.move');
+        Route::delete('faqs/{index}', [FaqController::class, 'destroy'])->name('faqs.destroy');
+
+        Route::get('reviews', [ReviewModerationController::class, 'index'])->name('reviews.index');
+        Route::patch('reviews/{customerReview}/toggle', [ReviewModerationController::class, 'toggle'])->name('reviews.toggle');
+        Route::delete('reviews/{customerReview}', [ReviewModerationController::class, 'destroy'])->name('reviews.destroy');
     });
 });
 

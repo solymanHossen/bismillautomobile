@@ -10,14 +10,17 @@ import {
     LayoutGrid,
     Mail,
     MapPin,
+    MessageSquarePlus,
     Package,
     Palette,
     Phone,
     ShoppingBag,
+    Star,
     User as UserIcon,
     Wrench,
 } from 'lucide-react';
 import { type FormEventHandler, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import AppearanceTabs from '@/components/appearance-tabs';
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
@@ -36,6 +39,7 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -100,6 +104,7 @@ interface CustomerAccountProps {
     bookings: CustomerBooking[];
     productOrders: CustomerProductOrder[];
     rentBookings: CustomerRentBooking[];
+    reviewedKeys?: string[];
     mustVerifyEmail?: boolean;
     status?: string;
     initialTab?: string;
@@ -162,6 +167,7 @@ export default function CustomerAccount({
     bookings = [],
     productOrders = [],
     rentBookings = [],
+    reviewedKeys = [],
     mustVerifyEmail = false,
     status,
     initialTab = 'all',
@@ -171,6 +177,54 @@ export default function CustomerAccount({
     const getInitials = useInitials();
 
     const [activeTab, setActiveTab] = useState<AccountTab>(() => resolveTab(initialTab));
+    const [reviewTarget, setReviewTarget] = useState<{
+        referenceType: 'booking' | 'rent_booking' | 'product_order';
+        referenceId: number;
+        serviceOrItem: string;
+    } | null>(null);
+    const [reviewRating, setReviewRating] = useState(5);
+    const [reviewComment, setReviewComment] = useState('');
+    const [reviewSubmitting, setReviewSubmitting] = useState(false);
+
+    const openReviewModal = (
+        referenceType: 'booking' | 'rent_booking' | 'product_order',
+        referenceId: number,
+        serviceOrItem: string,
+    ) => {
+        setReviewTarget({ referenceType, referenceId, serviceOrItem });
+        setReviewRating(5);
+        setReviewComment('');
+    };
+
+    const submitCustomerReview = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!reviewTarget) return;
+        setReviewSubmitting(true);
+        router.post(
+            '/reviews',
+            {
+                customer_name: user?.name || 'Customer',
+                service_or_item: reviewTarget.serviceOrItem,
+                rating: reviewRating,
+                comment: reviewComment,
+                reference_type: reviewTarget.referenceType,
+                reference_id: reviewTarget.referenceId,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setReviewTarget(null);
+                    setReviewComment('');
+                    toast.success('Thank you! Your review has been submitted for admin approval.');
+                },
+                onError: (errors) => {
+                    const first = Object.values(errors)[0];
+                    if (first) toast.error(String(first));
+                },
+                onFinish: () => setReviewSubmitting(false),
+            },
+        );
+    };
 
     const switchTab = (tab: AccountTab) => {
         setActiveTab(tab);
@@ -779,10 +833,29 @@ export default function CustomerAccount({
                                                                                     ৳{order.totalAmount.toLocaleString()}
                                                                                 </p>
                                                                             </div>
-                                                                            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                                                                                <Clock className="h-3.5 w-3.5" />
-                                                                                {formatDate(order.createdAt)}
-                                                                            </span>
+                                                                            <div className="flex items-center gap-2">
+                                                                                {reviewedKeys.includes(`product_order:${order.id}`) ? (
+                                                                                    <Badge variant="secondary" className="gap-1 rounded-full text-[11px]">
+                                                                                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                                                                        Reviewed
+                                                                                    </Badge>
+                                                                                ) : order.orderStatus !== 'cancelled' ? (
+                                                                                    <Button
+                                                                                        type="button"
+                                                                                        size="sm"
+                                                                                        variant="outline"
+                                                                                        onClick={() => openReviewModal('product_order', order.id, order.productName)}
+                                                                                        className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                    >
+                                                                                        <MessageSquarePlus className="h-3 w-3 text-primary" />
+                                                                                        Leave Review
+                                                                                    </Button>
+                                                                                ) : null}
+                                                                                <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                                                                    <Clock className="h-3.5 w-3.5" />
+                                                                                    {formatDate(order.createdAt)}
+                                                                                </span>
+                                                                            </div>
                                                                         </div>
                                                                     </CardContent>
                                                                 </Card>
@@ -860,10 +933,28 @@ export default function CustomerAccount({
                                                                                 <Calendar className="h-3.5 w-3.5 text-primary" />
                                                                                 Preferred: {formatDate(booking.preferred_date)}
                                                                             </span>
-                                                                            <span className="inline-flex items-center gap-1">
-                                                                                <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                                                                                {formatDate(booking.created_at)}
-                                                                            </span>
+                                                                            {reviewedKeys.includes(`booking:${booking.id}`) ? (
+                                                                                <Badge variant="secondary" className="gap-1 rounded-full text-[11px]">
+                                                                                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                                                                    Reviewed
+                                                                                </Badge>
+                                                                            ) : booking.status !== 'cancelled' ? (
+                                                                                <Button
+                                                                                    type="button"
+                                                                                    size="sm"
+                                                                                    variant="outline"
+                                                                                    onClick={() => openReviewModal('booking', booking.id, booking.service_or_vehicle)}
+                                                                                    className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                >
+                                                                                    <MessageSquarePlus className="h-3 w-3 text-primary" />
+                                                                                    Leave Review
+                                                                                </Button>
+                                                                            ) : (
+                                                                                <span className="inline-flex items-center gap-1">
+                                                                                    <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                                                                                    {formatDate(booking.created_at)}
+                                                                                </span>
+                                                                            )}
                                                                         </div>
                                                                     </CardContent>
                                                                 </Card>
@@ -936,11 +1027,30 @@ export default function CustomerAccount({
                                                                                     ৳{trip.fareAmount.toLocaleString()}
                                                                                 </p>
                                                                             </div>
-                                                                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
-                                                                                <Calendar className="h-3.5 w-3.5 text-primary" />
-                                                                                {formatDate(trip.pickupDate)}
-                                                                                {trip.pickupTime ? ` · ${trip.pickupTime}` : ''}
-                                                                            </span>
+                                                                            <div className="flex items-center gap-2">
+                                                                                {reviewedKeys.includes(`rent_booking:${trip.id}`) ? (
+                                                                                    <Badge variant="secondary" className="gap-1 rounded-full text-[11px]">
+                                                                                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                                                                        Reviewed
+                                                                                    </Badge>
+                                                                                ) : trip.tripStatus !== 'cancelled' ? (
+                                                                                    <Button
+                                                                                        type="button"
+                                                                                        size="sm"
+                                                                                        variant="outline"
+                                                                                        onClick={() => openReviewModal('rent_booking', trip.id, `${trip.carName} (${trip.fromLocation} → ${trip.toLocation})`)}
+                                                                                        className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                    >
+                                                                                        <MessageSquarePlus className="h-3 w-3 text-primary" />
+                                                                                        Leave Review
+                                                                                    </Button>
+                                                                                ) : null}
+                                                                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
+                                                                                    <Calendar className="h-3.5 w-3.5 text-primary" />
+                                                                                    {formatDate(trip.pickupDate)}
+                                                                                    {trip.pickupTime ? ` · ${trip.pickupTime}` : ''}
+                                                                                </span>
+                                                                            </div>
                                                                         </div>
                                                                     </CardContent>
                                                                 </Card>
@@ -959,6 +1069,61 @@ export default function CustomerAccount({
             </main>
 
             <Footer />
+
+            <Dialog open={Boolean(reviewTarget)} onOpenChange={(open) => !open && setReviewTarget(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Write a Review</DialogTitle>
+                        <DialogDescription>
+                            Share your feedback for <strong className="text-foreground">{reviewTarget?.serviceOrItem}</strong>.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitCustomerReview} className="space-y-4">
+                        <div className="space-y-1.5">
+                            <Label>Your Rating</Label>
+                            <div className="flex items-center gap-1.5">
+                                {[1, 2, 3, 4, 5].map((n) => (
+                                    <button
+                                        key={n}
+                                        type="button"
+                                        onClick={() => setReviewRating(n)}
+                                        className="cursor-pointer rounded-lg p-1 transition-transform hover:scale-110"
+                                    >
+                                        <Star
+                                            className={`h-6 w-6 ${
+                                                n <= reviewRating
+                                                    ? 'fill-amber-400 text-amber-400'
+                                                    : 'text-muted-foreground/30'
+                                            }`}
+                                        />
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="account-review-comment">Your Review</Label>
+                            <textarea
+                                id="account-review-comment"
+                                rows={3}
+                                required
+                                minLength={5}
+                                value={reviewComment}
+                                onChange={(e) => setReviewComment(e.target.value)}
+                                placeholder="How was the service, product quality, or rental experience?"
+                                className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+                            />
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setReviewTarget(null)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={reviewSubmitting}>
+                                {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

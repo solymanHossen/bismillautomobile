@@ -1,7 +1,16 @@
-import { Quote, Star } from 'lucide-react';
+import { MessageSquarePlus, Quote, Star } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { router } from '@inertiajs/react';
 
 export interface ReviewItem {
+    id?: number;
     name: string;
     role: string;
     rating: number;
@@ -13,9 +22,47 @@ interface CustomerReviewsProps {
 }
 
 export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
+    const [reviewOpen, setReviewOpen] = useState(false);
+    const [customerName, setCustomerName] = useState('');
+    const [serviceOrItem, setServiceOrItem] = useState('');
+    const [rating, setRating] = useState(5);
+    const [comment, setComment] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
     if (reviews.length === 0) return null;
 
     const avgRating = (reviews.reduce((sum, r) => sum + (r.rating || 5), 0) / reviews.length).toFixed(1);
+
+    const submitReview = (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        router.post(
+            '/reviews',
+            {
+                customer_name: customerName,
+                service_or_item: serviceOrItem,
+                rating,
+                comment,
+                reference_type: 'general',
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setReviewOpen(false);
+                    setCustomerName('');
+                    setServiceOrItem('');
+                    setRating(5);
+                    setComment('');
+                    toast.success('Thank you! Your review has been submitted for admin approval.');
+                },
+                onError: (errors) => {
+                    const first = Object.values(errors)[0];
+                    if (first) toast.error(String(first));
+                },
+                onFinish: () => setSubmitting(false),
+            },
+        );
+    };
 
     return (
         <section id="reviews" className="text-foreground border-border/70 relative overflow-hidden border-b py-16 font-sans sm:py-24">
@@ -50,71 +97,171 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                         </p>
                     </div>
 
-                    <div className="bg-card/95 inline-flex items-center gap-2.5 self-start rounded-full px-4 py-2 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.08)] backdrop-blur-md sm:self-auto">
-                        <div className="flex items-center gap-0.5">
-                            {Array.from({ length: 5 }).map((_, i) => (
-                                <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                            ))}
+                    <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+                        <div className="bg-card/95 inline-flex items-center gap-2.5 rounded-full px-4 py-2 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.08)] backdrop-blur-md">
+                            <div className="flex items-center gap-0.5">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                    <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                                ))}
+                            </div>
+                            <span className="text-foreground font-mono text-xs font-extrabold">{avgRating} / 5.0</span>
                         </div>
-                        <span className="text-foreground font-mono text-xs font-extrabold">{avgRating} / 5.0</span>
+                        <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setReviewOpen(true)}
+                            className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold shadow-xs"
+                        >
+                            <MessageSquarePlus className="h-3.5 w-3.5" />
+                            <span>Write a Review</span>
+                        </Button>
                     </div>
                 </div>
 
-                {/* 3-Column Borderless Shadow-Driven Review Cards */}
-                <div className="grid grid-cols-1 gap-6 text-left md:grid-cols-3">
-                    {reviews.map((review, idx) => {
-                        const initials = review.name
-                            .split(' ')
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .map((w) => w[0]?.toUpperCase() ?? '')
-                            .join('');
+                {/* Borderless Shadow-Driven Review Carousel */}
+                <div className="relative px-0 sm:px-10">
+                    <Carousel
+                        opts={{
+                            align: 'start',
+                            loop: reviews.length > 3,
+                        }}
+                        className="w-full"
+                    >
+                        <CarouselContent className="-ml-5 py-3">
+                            {reviews.map((review, idx) => {
+                                const initials = review.name
+                                    .split(' ')
+                                    .filter(Boolean)
+                                    .slice(0, 2)
+                                    .map((w) => w[0]?.toUpperCase() ?? '')
+                                    .join('');
 
-                        return (
-                            <Card
-                                key={idx}
-                                className="bg-card/95 group flex h-full flex-col justify-between rounded-3xl border-0 p-6 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.08),0_2px_10px_-3px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-all duration-500 hover:shadow-[0_26px_56px_-14px_rgba(0,0,0,0.14),0_8px_20px_-6px_rgba(0,0,0,0.06)]"
-                            >
-                                <CardContent className="flex h-full flex-col justify-between space-y-5 p-0">
-                                    <div className="space-y-4">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <div className="flex items-center gap-1">
-                                                {Array.from({ length: 5 }).map((_, starIdx) => (
-                                                    <Star
-                                                        key={starIdx}
-                                                        className={`h-4 w-4 ${
-                                                            starIdx < (review.rating || 5)
-                                                                ? 'fill-amber-400 text-amber-400'
-                                                                : 'text-muted-foreground/30'
-                                                        }`}
-                                                    />
-                                                ))}
-                                            </div>
-                                            <div className="bg-primary/10 text-primary flex h-8 w-8 items-center justify-center rounded-xl">
-                                                <Quote className="h-4 w-4" />
-                                            </div>
-                                        </div>
+                                return (
+                                    <CarouselItem
+                                        key={review.id ?? idx}
+                                        className="basis-full pl-5 text-left md:basis-1/2 lg:basis-1/3"
+                                    >
+                                        <Card className="bg-card/95 group flex h-full flex-col justify-between rounded-3xl border-0 p-6 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.08),0_2px_10px_-3px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-all duration-500 hover:shadow-[0_26px_56px_-14px_rgba(0,0,0,0.14),0_8px_20px_-6px_rgba(0,0,0,0.06)]">
+                                            <CardContent className="flex h-full flex-col justify-between space-y-5 p-0">
+                                                <div className="space-y-4">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <div className="flex items-center gap-1">
+                                                            {Array.from({ length: 5 }).map((_, starIdx) => (
+                                                                <Star
+                                                                    key={starIdx}
+                                                                    className={`h-4 w-4 ${
+                                                                        starIdx < (review.rating || 5)
+                                                                            ? 'fill-amber-400 text-amber-400'
+                                                                            : 'text-muted-foreground/30'
+                                                                    }`}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                        <div className="bg-primary/10 text-primary flex h-8 w-8 items-center justify-center rounded-xl">
+                                                            <Quote className="h-4 w-4" />
+                                                        </div>
+                                                    </div>
 
-                                        <p className="text-foreground/90 text-[14px] leading-relaxed">
-                                            &ldquo;{review.comment}&rdquo;
-                                        </p>
-                                    </div>
+                                                    <p className="text-foreground/90 text-[14px] leading-relaxed">
+                                                        &ldquo;{review.comment}&rdquo;
+                                                    </p>
+                                                </div>
 
-                                    <div className="bg-muted/40 flex items-center gap-3 rounded-2xl p-3 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]">
-                                        <div className="bg-primary/15 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold">
-                                            {initials || 'BA'}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-bold text-foreground">{review.name}</p>
-                                            <p className="truncate text-xs text-muted-foreground">{review.role}</p>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        );
-                    })}
+                                                <div className="bg-muted/40 flex items-center gap-3 rounded-2xl p-3 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]">
+                                                    <div className="bg-primary/15 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold">
+                                                        {initials || 'BA'}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-sm font-bold text-foreground">{review.name}</p>
+                                                        <p className="truncate text-xs text-muted-foreground">{review.role}</p>
+                                                    </div>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    </CarouselItem>
+                                );
+                            })}
+                        </CarouselContent>
+                        <CarouselPrevious className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -left-4 hidden cursor-pointer shadow-sm sm:flex" />
+                        <CarouselNext className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -right-4 hidden cursor-pointer shadow-sm sm:flex" />
+                    </Carousel>
                 </div>
             </div>
+
+            <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Share Your Experience</DialogTitle>
+                        <DialogDescription>
+                            Rate our workshop service, spare parts, or Sky Net Rent A Car trip.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitReview} className="space-y-4">
+                        <div className="space-y-1.5">
+                            <Label>Your Rating</Label>
+                            <div className="flex items-center gap-1.5">
+                                {[1, 2, 3, 4, 5].map((n) => (
+                                    <button
+                                        key={n}
+                                        type="button"
+                                        onClick={() => setRating(n)}
+                                        className="cursor-pointer rounded-lg p-1 transition-transform hover:scale-110"
+                                    >
+                                        <Star
+                                            className={`h-6 w-6 ${
+                                                n <= rating
+                                                    ? 'fill-amber-400 text-amber-400'
+                                                    : 'text-muted-foreground/30'
+                                            }`}
+                                        />
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="public-review-name">Your Name</Label>
+                            <Input
+                                id="public-review-name"
+                                required
+                                value={customerName}
+                                onChange={(e) => setCustomerName(e.target.value)}
+                                placeholder="e.g. Md. Tanvir Hasan"
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="public-review-service">Service / Vehicle / Product Used</Label>
+                            <Input
+                                id="public-review-service"
+                                required
+                                value={serviceOrItem}
+                                onChange={(e) => setServiceOrItem(e.target.value)}
+                                placeholder="e.g. Dent & Paint — Toyota Premio"
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="public-review-comment">Your Review</Label>
+                            <textarea
+                                id="public-review-comment"
+                                rows={3}
+                                required
+                                minLength={5}
+                                value={comment}
+                                onChange={(e) => setComment(e.target.value)}
+                                placeholder="Tell us about your experience..."
+                                className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+                            />
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setReviewOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={submitting}>
+                                {submitting ? 'Submitting...' : 'Submit Review'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </section>
     );
 }

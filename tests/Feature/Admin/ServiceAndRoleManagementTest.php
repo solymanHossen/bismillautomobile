@@ -458,6 +458,7 @@ class ServiceAndRoleManagementTest extends TestCase
             'customer_name' => 'Karim Uddin',
             'customer_phone' => '01711223344',
             'delivery_address' => 'Gazipur Chowrasta',
+            'payment_method' => 'cod',
             'notes' => 'Toyota Axio 2018',
         ])->assertRedirect();
 
@@ -620,6 +621,8 @@ class ServiceAndRoleManagementTest extends TestCase
             'quantity' => 10,
             'customer_name' => 'Over Buyer',
             'customer_phone' => '01700000001',
+            'delivery_address' => 'Gazipur',
+            'payment_method' => 'cod',
         ])->assertSessionHasErrors('quantity');
 
         // Ordering 4 units exhausts stock -> Out of Stock
@@ -628,6 +631,8 @@ class ServiceAndRoleManagementTest extends TestCase
             'quantity' => 4,
             'customer_name' => 'Exact Buyer',
             'customer_phone' => '01700000002',
+            'delivery_address' => 'Gazipur',
+            'payment_method' => 'cod',
         ])->assertRedirect();
 
         $product->refresh();
@@ -666,5 +671,132 @@ class ServiceAndRoleManagementTest extends TestCase
             'quantity_change' => 10,
             'new_qty' => 14,
         ]);
+    }
+
+    public function test_super_admin_can_manage_dynamic_faqs_and_toggle_visibility(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $staff = User::factory()->create(['role' => UserRole::Staff->value]);
+
+        $this->actingAs($staff)->get('/admin/faqs')->assertForbidden();
+
+        $this->actingAs($admin)
+            ->get('/admin/faqs')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/faqs', false)
+                ->has('faqs')
+            );
+
+        // Add new FAQ
+        $this->actingAs($admin)
+            ->post('/admin/faqs', [
+                'question' => 'Do you offer cash on delivery?',
+                'answer' => 'Yes, Cash on Delivery and bKash/Nagad are supported.',
+            ])
+            ->assertRedirect();
+
+        $faqs = \App\Services\SiteSettings::getAllFaqs();
+        $newIdx = count($faqs) - 1;
+        $this->assertSame('Do you offer cash on delivery?', $faqs[$newIdx]['question']);
+        $this->assertTrue($faqs[$newIdx]['isActive']);
+
+        // Update FAQ
+        $this->actingAs($admin)
+            ->put("/admin/faqs/{$newIdx}", [
+                'question' => 'Do you offer COD & bKash?',
+                'answer' => 'Yes, both COD and mobile payments are accepted.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('Do you offer COD & bKash?', \App\Services\SiteSettings::getAllFaqs()[$newIdx]['question']);
+
+        // Hide FAQ -> excluded from public landingContent
+        $this->actingAs($admin)
+            ->patch("/admin/faqs/{$newIdx}/toggle")
+            ->assertRedirect();
+
+        $publicQuestions = array_column(\App\Services\SiteSettings::getLandingContent()['faqs'], 'question');
+        $this->assertNotContains('Do you offer COD & bKash?', $publicQuestions);
+
+        // Delete FAQ
+        $this->actingAs($admin)
+            ->delete("/admin/faqs/{$newIdx}")
+            ->assertRedirect();
+
+        $allQuestions = array_column(\App\Services\SiteSettings::getAllFaqs(), 'question');
+        $this->assertNotContains('Do you offer COD & bKash?', $allQuestions);
+    }
+
+    public function test_customers_submit_reviews_and_super_admin_moderates_them(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
+
+        // Customer cannot access admin reviews moderation
+        $this->actingAs($customer)->get('/admin/reviews')->assertForbidden();
+
+        // Customer submits a review for a service booking
+        $this->actingAs($customer)
+            ->post('/reviews', [
+                'customer_name' => $customer->name,
+                'service_or_item' => 'Dent & Paint — Toyota Axio',
+                'rating' => 5,
+                'comment' => 'Awesome factory gloss paint finish!',
+                'reference_type' => 'booking',
+                'reference_id' => 101,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('customer_reviews', [
+            'user_id' => $customer->id,
+            'reference_type' => 'booking',
+            'reference_id' => 101,
+            'is_approved' => false,
+        ]);
+
+        // Duplicate review for the same booking is rejected
+        $this->actingAs($customer)
+            ->post('/reviews', [
+                'customer_name' => $customer->name,
+                'service_or_item' => 'Dent & Paint — Toyota Axio',
+                'rating' => 4,
+                'comment' => 'Trying to submit twice.',
+                'reference_type' => 'booking',
+                'reference_id' => 101,
+            ])
+            ->assertSessionHasErrors('comment');
+
+        $review = \App\Models\CustomerReview::where('reference_id', 101)->firstOrFail();
+
+        // Unapproved review is NOT visible on public homepage
+        $publicCommentsBefore = array_column(\App\Services\SiteSettings::getLandingContent()['reviews'], 'comment');
+        $this->assertNotContains('Awesome factory gloss paint finish!', $publicCommentsBefore);
+
+        // Super Admin views moderation page & approves review
+        $this->actingAs($admin)
+            ->get('/admin/reviews')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/reviews', false)
+                ->has('reviews')
+            );
+
+        $this->actingAs($admin)
+            ->patch("/admin/reviews/{$review->id}/toggle")
+            ->assertRedirect();
+
+        $this->assertTrue($review->fresh()->is_approved);
+
+        // Now approved review IS visible on public homepage
+        $publicCommentsAfter = array_column(\App\Services\SiteSettings::getLandingContent()['reviews'], 'comment');
+        $this->assertContains('Awesome factory gloss paint finish!', $publicCommentsAfter);
+
+        // Super Admin deletes review
+        $this->actingAs($admin)
+            ->delete("/admin/reviews/{$review->id}")
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('customer_reviews', ['id' => $review->id]);
     }
 }
