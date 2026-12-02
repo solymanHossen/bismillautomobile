@@ -1,256 +1,179 @@
-import { Link } from '@inertiajs/react';
-import { Wrench, Car, ArrowRight, MapPin, Hammer, SprayCan, Cpu, Cog, Droplets, ShieldCheck, Sparkles, Gauge } from 'lucide-react';
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
+import { Link } from '@inertiajs/react';
+import { Car, Cog, Cpu, Droplets, Gauge, Hammer, MapPin, ShieldCheck, Sparkles, SprayCan, Wrench, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
     services?: ServiceDetail[];
 }
 
-function ServiceIconBadge({ item }: { item: ServiceDetail }) {
-    const [imgFailed, setImgFailed] = useState(false);
-    const iconSrc = item.iconImage || `/images/services/${item.slug}.png`;
+const SERVICE_ICONS: Record<string, LucideIcon> = {
+    hammer: Hammer,
+    'spray-can': SprayCan,
+    cpu: Cpu,
+    cog: Cog,
+    droplets: Droplets,
+    car: Car,
+    'shield-check': ShieldCheck,
+    sparkles: Sparkles,
+    gauge: Gauge,
+};
 
-    const fallbackIcon = (() => {
-        switch (item.iconName) {
-            case 'hammer':
-                return <Hammer className="w-5 h-5 text-primary" strokeWidth={2} />;
-            case 'spray-can':
-                return <SprayCan className="w-5 h-5 text-primary" strokeWidth={2} />;
-            case 'cpu':
-                return <Cpu className="w-5 h-5 text-primary" strokeWidth={2} />;
-            case 'cog':
-                return <Cog className="w-5 h-5 text-primary" strokeWidth={2} />;
-            case 'droplets':
-                return <Droplets className="w-5 h-5 text-primary" strokeWidth={2} />;
-            case 'car':
-                return <Car className="w-5 h-5 text-primary" strokeWidth={2} />;
-            case 'shield-check':
-                return <ShieldCheck className="w-5 h-5 text-primary" strokeWidth={2} />;
-            case 'sparkles':
-                return <Sparkles className="w-5 h-5 text-primary" strokeWidth={2} />;
-            case 'gauge':
-                return <Gauge className="w-5 h-5 text-primary" strokeWidth={2} />;
-            default:
-                return <Wrench className="w-5 h-5 text-primary" strokeWidth={2} />;
-        }
-    })();
+function ServiceIcon({ item }: { item: ServiceDetail }) {
+    const [imageFailed, setImageFailed] = useState(false);
+    const Icon = SERVICE_ICONS[item.iconName] ?? Wrench;
 
     return (
-        <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 transition-colors duration-200 group-hover:bg-primary/15 p-2">
-            {!imgFailed && iconSrc ? (
-                <img
-                    src={iconSrc}
-                    alt={item.title}
-                    onError={() => setImgFailed(true)}
-                    className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-200"
-                />
+        <span className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
+            {imageFailed ? (
+                <Icon className="size-5" strokeWidth={1.75} />
             ) : (
-                fallbackIcon
-            )}
-        </div>
-    );
-}
-
-function ServicePillarCard({ item, hoverLift = false }: { item: ServiceDetail; hoverLift?: boolean }) {
-    return (
-        <Link href={`/services/${item.slug}`} className="block group">
-            <Card
-                className={`relative overflow-hidden flex flex-row items-center justify-between gap-2 p-3.5 rounded-2xl bg-card border-0 shadow-md hover:shadow-xl transition-all duration-300 text-left cursor-pointer ${
-                    hoverLift ? 'hover:-translate-y-1' : ''
-                }`}
-            >
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <ServiceIconBadge item={item} />
-
-                    <div className="min-w-0">
-                        <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
-                            {item.title}
-                        </div>
-                        <div className="text-[11px] text-muted-foreground truncate">
-                            {item.subtitle}
-                        </div>
-                    </div>
-                </div>
-
-                <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm transition-transform duration-200 group-hover:translate-x-0.5">
-                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
-                </div>
-
-                <div
-                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-primary"
-                    style={{
-                        clipPath: 'polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%)',
-                    }}
-                />
-            </Card>
-        </Link>
-    );
-}
-
-export function Hero({ services = WORKSHOP_SERVICES }: HeroProps) {
-    return (
-        <section
-            id="hero"
-            className="relative w-full text-foreground font-sans overflow-hidden"
-            style={{
-                background:
-                    'linear-gradient(135deg, color-mix(in oklch, var(--primary) 5.5%, var(--background)) 0%, var(--background) 50%, color-mix(in oklch, var(--primary) 4.5%, var(--background)) 100%)',
-            }}
-        >
-            {/* Hybrid Cinematic Hero: Full-Bleed on Desktop, Clean Showcase Card on Mobile/Tablet */}
-            <div className="relative w-full lg:min-h-[650px] flex items-center overflow-hidden">
-                {/* Subtle Ambient Primary-Tinted Silk Glow */}
-                <div
-                    className="absolute inset-0 pointer-events-none"
-                    style={{
-                        background:
-                            'radial-gradient(circle at 12% 18%, color-mix(in oklch, var(--primary) 8%, transparent) 0%, transparent 48%), radial-gradient(circle at 38% 85%, color-mix(in oklch, var(--primary) 5%, transparent) 0%, transparent 45%)',
-                    }}
-                />
-
-                {/* Desktop Full-Bleed WebP Background Image */}
                 <img
-                    src="/images/hero-showroom-workshop.webp"
-                    alt="Bismillah Automobile & Sky Net Rent A Car — Porabari Bazar, Gazipur"
-                    className="hidden lg:block absolute inset-0 w-full h-full object-cover object-right"
+                    src={item.iconImage || `/images/services/${item.slug}.png`}
+                    alt=""
+                    width={28}
+                    height={28}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() => setImageFailed(true)}
+                    className="size-7 object-contain"
                 />
+            )}
+        </span>
+    );
+}
 
-                {/* Desktop Silky Primary-Tinted Left-to-Right Fade */}
-                <div
-                    className="hidden lg:block absolute inset-0 pointer-events-none"
-                    style={{
-                        background:
-                            'linear-gradient(90deg, color-mix(in oklch, var(--primary) 4.5%, var(--background)) 0%, color-mix(in oklch, var(--primary) 2.5%, var(--background)) 22%, color-mix(in oklch, var(--background) 90%, transparent) 36%, color-mix(in oklch, var(--background) 42%, transparent) 52%, transparent 68%)',
-                    }}
-                />
-
-                {/* Subtle Bottom Blend into 5-Pillar Strip */}
-                <div
-                    className="hidden lg:block absolute inset-x-0 bottom-0 h-20 pointer-events-none"
-                    style={{
-                        background:
-                            'linear-gradient(to top, color-mix(in oklch, var(--primary) 2.5%, var(--background)) 0%, transparent 100%)',
-                    }}
-                />
-
-                {/* Foreground Content Container */}
-                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-10 sm:py-14 lg:py-20">
-                    <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-                        <div className="lg:col-span-6 max-w-xl space-y-5 text-left">
-                            {/* Eyebrow */}
-                            <div className="flex items-center gap-2.5">
-                                <div className="w-1 h-4 bg-primary rounded-full shrink-0" />
-                                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-foreground/90">
-                                    BISMILLAH AUTOMOBILE &amp; SERVICING CENTER
-                                </span>
-                            </div>
-
-                            {/* Grand Display Headline */}
-                            <h1 className="text-4xl sm:text-5xl lg:text-[3.75rem] font-black tracking-tight leading-[1.05] text-foreground">
-                                Expert care. <br />
-                                <span className="text-primary">Every mile.</span>
-                            </h1>
-
-                            {/* Subtitle / Description */}
-                            <p className="text-sm sm:text-base text-muted-foreground font-medium max-w-md leading-relaxed">
-                                Professional vehicle servicing and reliable car rental in Gazipur. Skilled technicians, computerized diagnostics and trusted care for every journey.
-                            </p>
-
-                            {/* Action Buttons (Elevated Pill Style from Both References) */}
-                            <div className="flex flex-wrap items-center gap-3.5 pt-1">
-                                <Button
-                                    size="lg"
-                                    asChild
-                                    className="rounded-full px-7 h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm shadow-[0_12px_28px_-6px_color-mix(in_oklch,var(--primary)_45%,transparent)] cursor-pointer transition-all hover:-translate-y-0.5 flex items-center gap-2.5"
-                                >
-                                    <Link href="/services">
-                                        <Wrench className="w-4 h-4" />
-                                        <span>Book a service</span>
-                                        <ArrowRight className="w-4 h-4" />
-                                    </Link>
-                                </Button>
-
-                                <Button
-                                    size="lg"
-                                    variant="outline"
-                                    asChild
-                                    className="rounded-full px-7 h-12 bg-card/95 hover:bg-card text-foreground border-border/60 font-bold text-sm shadow-md hover:shadow-lg cursor-pointer transition-all hover:-translate-y-0.5 flex items-center gap-2.5"
-                                >
-                                    <Link href="/rent-car">
-                                        <Car className="w-4 h-4 text-primary" />
-                                        <span>Explore Rent Car</span>
-                                        <ArrowRight className="w-4 h-4 text-muted-foreground" />
-                                    </Link>
-                                </Button>
-                            </div>
-
-                            {/* Location Pin */}
-                            <div className="flex items-center gap-2 text-foreground/90 font-semibold text-sm pt-1">
-                                <MapPin className="w-4 h-4 text-primary fill-primary shrink-0" />
-                                <span>Porabari Bazar, Gazipur</span>
-                            </div>
+export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
+    return (
+        <section id="hero" aria-labelledby="hero-heading" className="automobile-hero bg-background relative isolate">
+            <div className="mx-auto max-w-7xl px-4 pt-8 pb-8 sm:px-6 sm:pt-12 sm:pb-10 lg:px-8 lg:pt-14 lg:pb-12">
+                <div className="grid min-w-0 items-center gap-8 sm:gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 xl:gap-14">
+                    <div className="min-w-0 lg:py-5">
+                        <p className="text-primary mb-4 flex items-center gap-2 text-sm font-extrabold tracking-[0.08em] uppercase sm:mb-6">
+                            <span className="bg-primary h-px w-6 shrink-0" aria-hidden="true" />
+                            Automotive care, Gazipur
+                        </p>
+                        <h1
+                            id="hero-heading"
+                            className="text-foreground text-[clamp(2.75rem,7.5vw,5rem)] leading-[1.02] font-black tracking-[-0.055em] text-balance"
+                        >
+                            Expert care.
+                            <br />
+                            <span className="text-primary">Every mile.</span>
+                        </h1>
+                        <p className="text-muted-foreground mt-5 max-w-[29rem] text-base leading-7 sm:mt-6 sm:text-lg sm:leading-8">
+                            From everyday servicing to your next journey. Vehicle care, auto parts and car rentals in Porabari Bazar, Gazipur.
+                        </p>
+                        <div className="mt-6 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:mt-8 sm:flex sm:flex-wrap">
+                            <Button
+                                type="button"
+                                size="lg"
+                                onClick={() => onSelectBookingMode('workshop')}
+                                className="h-12 gap-2.5 rounded-xl px-5 text-base font-bold shadow-sm sm:h-13 sm:px-6"
+                            >
+                                <Wrench className="size-4" aria-hidden="true" />
+                                Book a service
+                            </Button>
+                            <Button
+                                size="lg"
+                                variant="outline"
+                                asChild
+                                className="border-border bg-card text-foreground hover:bg-muted h-12 gap-2.5 rounded-xl px-5 text-base font-bold shadow-none sm:h-13 sm:px-6"
+                            >
+                                <Link href="/rent-car">
+                                    <Car className="text-primary size-4" aria-hidden="true" />
+                                    Explore rentals
+                                </Link>
+                            </Button>
                         </div>
-
-                        {/* Mobile & Tablet Rounded Showcase Card (Matches Image 1 Framing) */}
-                        <div className="lg:hidden">
-                            <div className="relative overflow-hidden rounded-3xl shadow-xl aspect-[16/10] bg-muted">
-                                <img
-                                    src="/images/hero-showroom-workshop.webp"
-                                    alt="Bismillah Automobile & Sky Net Rent A Car — Porabari Bazar, Gazipur"
-                                    className="w-full h-full object-cover object-center"
-                                />
-                            </div>
-                        </div>
+                        <a
+                            href="#contact"
+                            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-offset-4 sm:mt-5"
+                        >
+                            <MapPin className="text-primary size-4 shrink-0" aria-hidden="true" />
+                            Porabari Bazar, Gazipur
+                        </a>
                     </div>
+                    <figure className="relative min-w-0 overflow-hidden rounded-[1.5rem] border border-black/5 bg-[#171b23] text-white sm:rounded-[2rem]">
+                        <div className="relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[5/4]">
+                            <img
+                                src="/images/hero-showroom-workshop.webp"
+                                alt="Automotive workshop scene with a sedan and passenger vehicles outside a service bay"
+                                width={1024}
+                                height={576}
+                                fetchPriority="high"
+                                decoding="async"
+                                className="absolute inset-0 size-full object-cover object-[68%_center]"
+                            />
+                            <div
+                                className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-[#171b23]/30 to-transparent"
+                                aria-hidden="true"
+                            />
+                        </div>
+                        <figcaption className="grid grid-cols-2 divide-x divide-white/15 px-4 py-4 sm:px-6 sm:py-5">
+                            <div className="flex min-w-0 items-start gap-2.5 pr-3 sm:gap-3 sm:pr-5">
+                                <Wrench className="mt-0.5 size-5 shrink-0 text-white/65" aria-hidden="true" />
+                                <div className="min-w-0">
+                                    <p className="text-sm leading-5 font-bold sm:text-base">Workshop &amp; servicing</p>
+                                    <p className="mt-1 hidden text-sm text-white/65 sm:block">Care for your vehicle</p>
+                                </div>
+                            </div>
+                            <div className="flex min-w-0 items-start gap-2.5 pl-3 sm:gap-3 sm:pl-5">
+                                <Car className="mt-0.5 size-5 shrink-0 text-white/65" aria-hidden="true" />
+                                <div className="min-w-0">
+                                    <p className="text-sm leading-5 font-bold sm:text-base">Sky Net Rent A Car</p>
+                                    <p className="mt-1 hidden text-sm text-white/65 sm:block">A ride for your journey</p>
+                                </div>
+                            </div>
+                        </figcaption>
+                    </figure>
                 </div>
             </div>
-
-            {/* Full-Width Modern Stylish 5-Pillar Strip (Aligned with max-w-7xl container) */}
-            <div className="w-full bg-muted/40">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
-                    {/* Mobile & Tablet Touch Carousel (No Prev/Next buttons) */}
-                    <div className="lg:hidden">
-                        <Carousel opts={{ align: 'start', dragFree: true }} className="w-full">
-                            <CarouselContent className="-ml-3 py-2">
-                                {services.map((item) => (
-                                    <CarouselItem
-                                        key={item.slug}
-                                        className="pl-3 basis-[76%] sm:basis-[44%] md:basis-[34%]"
+            {services.length > 0 && (
+                <div className="border-border/75 bg-muted/35 border-y">
+                    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+                            <h2 id="hero-services-heading" className="text-foreground text-lg font-extrabold tracking-tight sm:text-xl">
+                                What can we help with?
+                            </h2>
+                            <Link
+                                href="/services"
+                                className="text-primary focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md text-sm font-bold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+                            >
+                                View all services
+                            </Link>
+                        </div>
+                        <p id="hero-services-hint" className="text-muted-foreground mb-3 text-sm lg:hidden">
+                            Swipe or use your keyboard to explore services.
+                        </p>
+                        <ul
+                            aria-labelledby="hero-services-heading"
+                            aria-describedby="hero-services-hint"
+                            tabIndex={0}
+                            className="automobile-services focus-visible:ring-ring grid snap-x snap-mandatory auto-cols-[min(82%,17rem)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain rounded-xl pt-1 pb-3 outline-none focus-visible:ring-2 lg:grid-flow-row lg:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] lg:overflow-visible lg:pb-0"
+                        >
+                            {services.map((item) => (
+                                <li key={item.slug} className="min-w-0 snap-start">
+                                    <Link
+                                        href={`/services/${item.slug}`}
+                                        className="group border-border/75 bg-card hover:border-primary/40 focus-visible:ring-ring flex h-full min-h-24 items-center gap-3 rounded-xl border p-4 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                                     >
-                                        <ServicePillarCard item={item} />
-                                    </CarouselItem>
-                                ))}
-                            </CarouselContent>
-                        </Carousel>
-                    </div>
-
-                    {/* Desktop: 5-Column Grid when <= 5 services, Carousel when > 5 services */}
-                    <div className="hidden lg:block">
-                        {services.length > 5 ? (
-                            <Carousel opts={{ align: 'start', dragFree: true }} className="w-full">
-                                <CarouselContent className="-ml-4 py-2">
-                                    {services.map((item) => (
-                                        <CarouselItem key={item.slug} className="pl-4 basis-1/5">
-                                            <ServicePillarCard item={item} hoverLift />
-                                        </CarouselItem>
-                                    ))}
-                                </CarouselContent>
-                            </Carousel>
-                        ) : (
-                            <div className="grid grid-cols-5 gap-4">
-                                {services.map((item) => (
-                                    <ServicePillarCard key={item.slug} item={item} hoverLift />
-                                ))}
-                            </div>
-                        )}
+                                        <ServiceIcon item={item} />
+                                        <div className="min-w-0">
+                                            <p className="text-foreground group-hover:text-primary text-base leading-6 font-extrabold break-words transition-colors">
+                                                {item.title}
+                                            </p>
+                                            <p className="text-muted-foreground mt-0.5 text-sm leading-5 break-words">{item.subtitle}</p>
+                                        </div>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                 </div>
-            </div>
+            )}
         </section>
     );
 }

@@ -1,7 +1,7 @@
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowUpRight, CalendarCheck2, Car, ChevronRight, MapPin, MessageCircle, Phone, X } from 'lucide-react';
 import { useState } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { BrandLogo } from './brand-logo';
 
 interface FloatingContactWidgetProps {
@@ -42,45 +42,38 @@ export function FloatingContactWidget(props: FloatingContactWidgetProps) {
         const el = document.getElementById('contact');
         if (el) {
             const y = el.getBoundingClientRect().top + window.pageYOffset - 80;
-            window.scrollTo({ top: y, behavior: 'smooth' });
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: y, behavior: reducedMotion ? 'instant' : 'smooth' });
         } else {
             router.visit('/#contact');
         }
     };
 
     return (
-        <div className="fixed right-5 bottom-5 z-50 sm:right-6 sm:bottom-6">
+        <div className="automobile-contact fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 sm:right-[max(1.5rem,env(safe-area-inset-right))] sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>
                     <button
                         type="button"
                         aria-label={open ? 'Close contact menu' : 'Open quick contact menu'}
-                        className="group relative flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_14px_32px_-6px_color-mix(in_oklch,var(--primary)_55%,transparent)] transition-all duration-300 hover:scale-105 hover:bg-primary/95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                        className="group bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring relative flex h-13 w-13 cursor-pointer items-center justify-center rounded-2xl border border-white/15 shadow-lg transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:h-14 sm:w-14"
                     >
-                        {open ? (
-                            <X className="h-6 w-6 transition-transform duration-200" />
-                        ) : (
-                            <MessageCircle className="h-6 w-6 transition-transform duration-200 group-hover:scale-110" />
-                        )}
-
-                        {!open && (
-                            <span className="absolute top-0.5 right-0.5 flex h-3.5 w-3.5">
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                                <span className="relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-background bg-emerald-500" />
-                            </span>
-                        )}
+                        {open ? <X className="h-5 w-5" aria-hidden="true" /> : <MessageCircle className="h-5 w-5" aria-hidden="true" />}
                     </button>
                 </PopoverTrigger>
 
                 <PopoverContent
                     side="top"
                     align="end"
-                    sideOffset={14}
-                    className="w-[336px] overflow-hidden rounded-3xl border-0 bg-card/95 p-0 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.22),0_4px_16px_-4px_rgba(0,0,0,0.08)] backdrop-blur-xl sm:w-[356px]"
+                    sideOffset={12}
+                    collisionPadding={12}
+                    aria-label="Contact Bismillah Automobile"
+                    style={{ maxHeight: 'min(var(--radix-popover-content-available-height), calc(100dvh - 1.5rem))' }}
+                    className="automobile-contact border-border/80 bg-card z-50 w-[356px] max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border p-0 shadow-xl"
                 >
                     {/* Header with Project Logo */}
-                    <div className="relative overflow-hidden bg-gradient-to-br from-muted/40 via-card to-primary/[0.05] px-4 py-3.5">
-                        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-primary via-primary/60 to-transparent" />
+                    <div className="from-muted/40 via-card to-primary/[0.05] relative overflow-hidden bg-gradient-to-br px-4 py-3.5">
+                        <div className="from-primary via-primary/60 pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r to-transparent" />
                         <div
                             className="pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full opacity-55 blur-2xl"
                             style={{
@@ -88,14 +81,14 @@ export function FloatingContactWidget(props: FloatingContactWidgetProps) {
                             }}
                         />
                         <div className="relative flex items-center justify-between gap-3">
-                            <BrandLogo className="origin-left scale-[0.84]" />
+                            <BrandLogo className="gap-2 [&_img]:h-8" />
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
                                 aria-label="Close contact menu"
-                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-background/85 text-muted-foreground shadow-xs transition-all duration-200 hover:bg-background hover:text-foreground"
+                                className="bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
                             >
-                                <X className="h-4 w-4" />
+                                <X className="h-5 w-5" aria-hidden="true" />
                             </button>
                         </div>
                     </div>
@@ -108,16 +101,14 @@ export function FloatingContactWidget(props: FloatingContactWidgetProps) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => setOpen(false)}
-                                className="group flex items-center gap-3.5 rounded-2xl bg-background/90 p-3 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.07)] transition-all duration-300 hover:bg-emerald-500/[0.06] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.22)]"
+                                className="group bg-background focus-visible:ring-ring flex items-center gap-3 rounded-xl p-3 shadow-xs transition-colors duration-200 hover:bg-emerald-500/[0.06] focus-visible:ring-2 focus-visible:outline-none"
                             >
                                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-500/25 transition-transform duration-300 group-hover:scale-105">
                                     <MessageCircle className="h-5 w-5" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-bold tracking-tight text-foreground">Chat on WhatsApp</p>
-                                    <p className="text-[11px] font-medium text-muted-foreground">
-                                        Instant reply for parts, service &amp; quotes
-                                    </p>
+                                    <p className="text-foreground text-sm font-bold tracking-tight">Chat on WhatsApp</p>
+                                    <p className="text-muted-foreground text-[11px] font-medium">Message us about parts, service &amp; quotes</p>
                                 </div>
                                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 transition-all duration-200 group-hover:bg-emerald-500 group-hover:text-white">
                                     <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -127,69 +118,67 @@ export function FloatingContactWidget(props: FloatingContactWidgetProps) {
                             <a
                                 href={toTelHref(workshopPhone)}
                                 onClick={() => setOpen(false)}
-                                className="group flex items-center gap-3.5 rounded-2xl bg-background/90 p-3 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.07)] transition-all duration-300 hover:bg-primary/[0.05] hover:shadow-[0_10px_24px_-8px_color-mix(in_oklch,var(--primary)_22%,transparent)]"
+                                className="group bg-background hover:bg-primary/[0.05] focus-visible:ring-ring flex items-center gap-3 rounded-xl p-3 shadow-xs transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
                             >
-                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-105">
+                                <div className="bg-primary/10 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105">
                                     <Phone className="h-5 w-5" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-bold tracking-tight text-foreground">
+                                    <p className="text-foreground text-sm font-bold tracking-tight">
                                         Call <span className="font-mono">{workshopPhone}</span>
                                     </p>
-                                    <p className="text-[11px] font-medium text-muted-foreground">
-                                        Speak directly with our workshop desk
-                                    </p>
+                                    <p className="text-muted-foreground text-[11px] font-medium">Speak directly with our workshop desk</p>
                                 </div>
-                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-primary-foreground">
+                                <div className="bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-200">
                                     <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                                 </div>
                             </a>
                         </div>
 
-                        <div className="space-y-1 rounded-2xl bg-muted/40 p-1.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]">
+                        <div className="bg-muted/40 space-y-1 rounded-2xl p-1.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]">
                             <Link
                                 href="/services"
                                 onClick={() => setOpen(false)}
-                                className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-all duration-200 hover:bg-background hover:shadow-xs"
+                                className="group hover:bg-background focus-visible:ring-ring flex min-h-12 w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
                             >
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background text-primary shadow-2xs transition-colors group-hover:bg-primary/10">
+                                <div className="bg-background text-primary group-hover:bg-primary/10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-2xs transition-colors">
                                     <CalendarCheck2 className="h-4 w-4" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs font-bold text-foreground">Book Workshop Service</p>
-                                    <p className="text-[11px] text-muted-foreground">Explore services &amp; book online</p>
+                                    <p className="text-foreground text-xs font-bold">Book Workshop Service</p>
+                                    <p className="text-muted-foreground text-[11px]">Explore services &amp; book online</p>
                                 </div>
-                                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                <ChevronRight className="text-muted-foreground/50 group-hover:text-foreground h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
                             </Link>
 
                             <Link
                                 href="/rent-car"
                                 onClick={() => setOpen(false)}
-                                className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-all duration-200 hover:bg-background hover:shadow-xs"
+                                className="group hover:bg-background focus-visible:ring-ring flex min-h-12 w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
                             >
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background text-primary shadow-2xs transition-colors group-hover:bg-primary/10">
+                                <div className="bg-background text-primary group-hover:bg-primary/10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-2xs transition-colors">
                                     <Car className="h-4 w-4" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs font-bold text-foreground">Rent a Car</p>
-                                    <p className="text-[11px] text-muted-foreground">Browse Private Car, Noah &amp; HiAce</p>
+                                    <p className="text-foreground text-xs font-bold">Rent a Car</p>
+                                    <p className="text-muted-foreground text-[11px]">Browse Private Car, Noah &amp; HiAce</p>
                                 </div>
-                                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                <ChevronRight className="text-muted-foreground/50 group-hover:text-foreground h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
                             </Link>
 
                             <button
                                 type="button"
                                 onClick={handleGoToLocation}
-                                className="group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-all duration-200 hover:bg-background hover:shadow-xs"
+                                className="group hover:bg-background focus-visible:ring-ring flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
                             >
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background text-primary shadow-2xs transition-colors group-hover:bg-primary/10">
+                                <div className="bg-background text-primary group-hover:bg-primary/10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-2xs transition-colors">
                                     <MapPin className="h-4 w-4" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs font-bold text-foreground">{location}</p>
-                                    <p className="text-[11px] text-muted-foreground">View workshop details &amp; contacts</p>
+                                    <p className="text-foreground text-xs font-bold">{location}</p>
+                                    <p className="text-muted-foreground text-[11px]">View workshop details &amp; contacts</p>
                                 </div>
-                                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" />
+                                <ChevronRight className="text-muted-foreground/50 group-hover:text-foreground h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
                             </button>
                         </div>
                     </div>

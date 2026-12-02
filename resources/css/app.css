@@ -230,3 +230,24 @@
     letter-spacing: var(--tracking-normal);
   }
 }
+
+/* Public automotive surfaces: preserve the shared dashboard design tokens. */
+#hero,
+#contact {
+  scroll-margin-top: 6rem;
+}
+
+.automobile-services {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scroll-padding-inline: 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.automobile-hero, .automobile-header, .automobile-contact),
+  :is(.automobile-hero, .automobile-header, .automobile-contact) * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

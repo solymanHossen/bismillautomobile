@@ -9,7 +9,7 @@ import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 import { type SharedData } from '@/types';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowRight, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { toast } from 'sonner';
 
 interface QuickBookingModalProps {
@@ -18,6 +18,7 @@ interface QuickBookingModalProps {
     initialMode?: 'workshop' | 'rental';
     initialPreset?: string;
     services?: ServiceDetail[];
+    onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus'];
 }
 
 interface BookingSuccessPayload {
@@ -49,6 +50,7 @@ export function QuickBookingModal({
     initialMode = 'workshop',
     initialPreset,
     services = WORKSHOP_SERVICES,
+    onCloseAutoFocus,
 }: QuickBookingModalProps) {
     const { auth } = usePage<SharedData>().props;
     const user = auth?.user;
@@ -114,7 +116,7 @@ export function QuickBookingModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl sm:p-7">
+            <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl sm:p-7" onCloseAutoFocus={onCloseAutoFocus}>
                 {confirmed ? (
                     <div className="space-y-5 py-4 text-center">
                         <div className="bg-primary/10 text-primary mx-auto flex h-14 w-14 items-center justify-center rounded-full">
