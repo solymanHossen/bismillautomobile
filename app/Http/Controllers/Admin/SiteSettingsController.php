@@ -34,11 +34,16 @@ class SiteSettingsController extends Controller
 
         SiteSettings::saveFromValidated($validated);
 
-        AuditLogger::record('updated', 'site_settings', null, 'Footer & Site Settings', [
-            'location' => $validated['location'],
-            'workshop_phone' => $validated['workshop_phone'],
-            'rental_phone' => $validated['rental_phone'],
-        ]);
+        AuditLogger::log(
+            event: 'updated',
+            module: 'site_settings',
+            description: 'Updated Footer & Site Settings',
+            newValues: [
+                'location' => $validated['location'],
+                'workshop_phone' => $validated['workshop_phone'],
+                'rental_phone' => $validated['rental_phone'],
+            ],
+        );
 
         return back()->with('success', 'Footer & site settings updated successfully.');
     }

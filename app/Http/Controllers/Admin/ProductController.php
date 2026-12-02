@@ -84,12 +84,17 @@ class ProductController extends Controller
 
         PaymentSettings::saveFromValidated($validated);
 
-        AuditLogger::record('updated', 'payment_settings', null, 'Order Payment Settings', [
-            'cod_enabled' => $validated['cod_enabled'],
-            'bkash_enabled' => $validated['bkash_enabled'],
-            'nagad_enabled' => $validated['nagad_enabled'],
-            'delivery_fee' => $validated['delivery_fee'],
-        ]);
+        AuditLogger::log(
+            event: 'updated',
+            module: 'payment_settings',
+            description: 'Updated Order Payment Settings',
+            newValues: [
+                'cod_enabled' => $validated['cod_enabled'],
+                'bkash_enabled' => $validated['bkash_enabled'],
+                'nagad_enabled' => $validated['nagad_enabled'],
+                'delivery_fee' => $validated['delivery_fee'],
+            ],
+        );
 
         return back()->with('success', 'Payment settings updated successfully.');
     }

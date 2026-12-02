@@ -110,12 +110,16 @@ export function Footer() {
                         </ul>
                     </div>
 
-                    {/* Workshop Specialties (Dynamic) */}
+                    {/* Workshop Specialties (Dynamic & Clickable) */}
                     <div className="space-y-3 lg:col-span-2">
                         <h4 className="text-foreground text-[11px] font-bold tracking-[0.16em] uppercase">Specialties</h4>
                         <ul className="text-muted-foreground space-y-2 text-[13px]">
                             {settings.specialties.map((item, idx) => (
-                                <li key={idx}>{item}</li>
+                                <li key={idx}>
+                                    <Link href="/services" className="hover:text-primary transition-colors">
+                                        {item}
+                                    </Link>
+                                </li>
                             ))}
                         </ul>
                     </div>
@@ -172,10 +176,12 @@ export function Footer() {
                     <button
                         type="button"
                         onClick={scrollToTop}
-                        className="bg-card/95 text-foreground hover:bg-primary hover:text-primary-foreground inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-[0_4px_14px_-4px_rgba(0,0,0,0.08)] backdrop-blur-md transition-all duration-200 hover:shadow-[0_8px_20px_-6px_color-mix(in_oklch,var(--primary)_40%,transparent)]"
+                        className="group inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
                         <span>Back to top</span>
-                        <ArrowUp className="h-3.5 w-3.5" />
+                        <span className="bg-muted/70 text-foreground group-hover:bg-primary group-hover:text-primary-foreground flex h-7 w-7 items-center justify-center rounded-full shadow-2xs transition-all duration-200 group-hover:-translate-y-0.5">
+                            <ArrowUp className="h-3.5 w-3.5" />
+                        </span>
                     </button>
                 </div>
             </div>
