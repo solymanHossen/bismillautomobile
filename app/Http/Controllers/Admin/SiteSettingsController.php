@@ -65,6 +65,6 @@ class SiteSettingsController extends Controller
             ],
         );
 
-        return back()->with('success', 'Site, FAQ, Reviews & YouTube settings updated successfully.');
+        return back()->with('success', 'Footer, Social & YouTube settings updated successfully.');
     }
 }

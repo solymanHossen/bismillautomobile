@@ -79,7 +79,6 @@ export default function AdminFaqs({ faqs }: AdminFaqsProps) {
             preserveScroll: true,
             onSuccess: () => {
                 setFormOpen(false);
-                toast.success(editingIndex === null ? 'FAQ added.' : 'FAQ updated.');
             },
             onError: (errors: Record<string, string>) => {
                 const first = Object.values(errors)[0];
@@ -315,7 +314,6 @@ export default function AdminFaqs({ faqs }: AdminFaqsProps) {
                                     preserveScroll: true,
                                     onSuccess: () => {
                                         setDeleteIndex(null);
-                                        toast.success('FAQ deleted.');
                                     },
                                 });
                             }}

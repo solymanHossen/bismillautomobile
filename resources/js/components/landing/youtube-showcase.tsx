@@ -1,8 +1,9 @@
 import { ExternalLink, Play, Youtube } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Carousel, type CarouselApi, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export interface YoutubeVideoItem {
@@ -37,10 +38,28 @@ function extractYoutubeId(url: string): string | null {
 
 export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProps) {
     const [activeVideo, setActiveVideo] = useState<{ title: string; url: string; videoId: string } | null>(null);
+    const [carouselApi, setCarouselApi] = useState<CarouselApi>();
+    const [isPaused, setIsPaused] = useState(false);
 
     const validVideos = videos
         .map((v) => ({ ...v, videoId: extractYoutubeId(v.url) }))
         .filter((v): v is YoutubeVideoItem & { videoId: string } => Boolean(v.videoId));
+
+    useEffect(() => {
+        if (!carouselApi || isPaused || Boolean(activeVideo) || validVideos.length <= 1) {
+            return;
+        }
+
+        const timer = window.setInterval(() => {
+            if (carouselApi.canScrollNext()) {
+                carouselApi.scrollNext();
+            } else {
+                carouselApi.scrollTo(0);
+            }
+        }, 4200);
+
+        return () => window.clearInterval(timer);
+    }, [carouselApi, isPaused, activeVideo, validVideos.length]);
 
     if (validVideos.length === 0) return null;
 
@@ -93,45 +112,66 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
                     )}
                 </div>
 
-                {/* 3-Column Borderless Shadow-Driven Video Cards */}
-                <div className="grid grid-cols-1 gap-6 text-left md:grid-cols-3">
-                    {validVideos.map((video, idx) => (
-                        <button
-                            key={idx}
-                            type="button"
-                            onClick={() => setActiveVideo({ title: video.title, url: video.url, videoId: video.videoId })}
-                            className="group block cursor-pointer text-left"
-                        >
-                            <Card className="bg-card/95 flex h-full flex-col justify-between overflow-hidden rounded-3xl border-0 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.08),0_2px_10px_-3px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-all duration-500 hover:shadow-[0_26px_56px_-14px_rgba(0,0,0,0.14),0_8px_20px_-6px_rgba(0,0,0,0.06)]">
-                                <div className="bg-muted relative aspect-video overflow-hidden">
-                                    <img
-                                        src={`https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`}
-                                        alt={video.title}
-                                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06]"
-                                    />
-                                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/15 to-transparent transition-opacity duration-300 group-hover:opacity-90" />
+                {/* Full-Width Aligned Autoplay Video Carousel */}
+                <div
+                    className="relative"
+                    onMouseEnter={() => setIsPaused(true)}
+                    onMouseLeave={() => setIsPaused(false)}
+                >
+                    <Carousel
+                        setApi={setCarouselApi}
+                        opts={{
+                            align: 'start',
+                            loop: validVideos.length > 3,
+                        }}
+                        className="w-full"
+                    >
+                        <CarouselContent className="-ml-5 items-stretch py-3">
+                            {validVideos.map((video, idx) => (
+                                <CarouselItem
+                                    key={idx}
+                                    className="flex basis-full pl-5 text-left md:basis-1/2 lg:basis-1/3"
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveVideo({ title: video.title, url: video.url, videoId: video.videoId })}
+                                        className="group flex w-full cursor-pointer text-left"
+                                    >
+                                        <Card className="bg-card/95 border-border/65 flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border shadow-[0_8px_24px_-12px_rgba(0,0,0,0.08)] backdrop-blur-xl transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-primary/35 group-hover:shadow-[0_20px_42px_-14px_color-mix(in_oklch,var(--primary)_18%,transparent),0_8px_18px_-8px_rgba(0,0,0,0.08)]">
+                                            <div className="bg-muted relative aspect-video overflow-hidden">
+                                                <img
+                                                    src={`https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`}
+                                                    alt={video.title}
+                                                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                                                />
+                                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/15 to-transparent transition-opacity duration-300 group-hover:opacity-90" />
 
-                                    <div className="absolute top-3 left-3">
-                                        <Badge className="bg-background/90 text-foreground border-0 px-2.5 py-0.5 text-[10.5px] font-semibold shadow-md backdrop-blur-md">
-                                            {video.category}
-                                        </Badge>
-                                    </div>
+                                                <div className="absolute top-3 left-3">
+                                                    <Badge className="bg-background/90 text-foreground border-0 px-2.5 py-0.5 text-[10.5px] font-semibold shadow-md backdrop-blur-md">
+                                                        {video.category}
+                                                    </Badge>
+                                                </div>
 
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                        <span className="flex h-13 w-13 items-center justify-center rounded-full bg-white/95 text-primary shadow-xl transition-transform duration-300 group-hover:scale-110 group-hover:bg-red-600 group-hover:text-white">
-                                            <Play className="ml-0.5 h-5 w-5 fill-current" />
-                                        </span>
-                                    </div>
-                                </div>
+                                                <div className="absolute inset-0 flex items-center justify-center">
+                                                    <span className="flex h-13 w-13 items-center justify-center rounded-full bg-white/95 text-primary shadow-xl transition-transform duration-300 group-hover:scale-110 group-hover:bg-red-600 group-hover:text-white">
+                                                        <Play className="ml-0.5 h-5 w-5 fill-current" />
+                                                    </span>
+                                                </div>
+                                            </div>
 
-                                <div className="p-5">
-                                    <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-[15.5px] leading-snug font-bold tracking-tight transition-colors">
-                                        {video.title}
-                                    </h3>
-                                </div>
-                            </Card>
-                        </button>
-                    ))}
+                                            <div className="p-5">
+                                                <h3 className="text-foreground group-hover:text-primary line-clamp-2 text-[15.5px] leading-snug font-bold tracking-tight transition-colors">
+                                                    {video.title}
+                                                </h3>
+                                            </div>
+                                        </Card>
+                                    </button>
+                                </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                        <CarouselPrevious className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -left-4 hidden cursor-pointer shadow-md sm:flex xl:-left-5" />
+                        <CarouselNext className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -right-4 hidden cursor-pointer shadow-md sm:flex xl:-right-5" />
+                    </Carousel>
                 </div>
             </div>
 

@@ -102,7 +102,6 @@ export default function AdminSiteSettings({ footerSettings, landingContent }: Si
         e.preventDefault();
         form.patch('/admin/site-settings', {
             preserveScroll: true,
-            onSuccess: () => toast.success('Footer & YouTube settings saved.'),
             onError: () => toast.error('Please review the highlighted fields.'),
         });
     };

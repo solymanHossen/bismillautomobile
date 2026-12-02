@@ -148,7 +148,6 @@ export default function AdminReviews({ reviews }: AdminReviewsProps) {
                                                 onClick={() =>
                                                     router.patch(`/admin/reviews/${review.id}/toggle`, {}, {
                                                         preserveScroll: true,
-                                                        onSuccess: () => toast.success(review.isApproved ? 'Review hidden.' : 'Review approved.'),
                                                     })
                                                 }
                                                 className="h-9 gap-1.5 px-3"
@@ -193,7 +192,6 @@ export default function AdminReviews({ reviews }: AdminReviewsProps) {
                                     preserveScroll: true,
                                     onSuccess: () => {
                                         setDeleteTarget(null);
-                                        toast.success('Review deleted.');
                                     },
                                 });
                             }}
