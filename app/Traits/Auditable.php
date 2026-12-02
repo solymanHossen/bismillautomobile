@@ -17,7 +17,7 @@ trait Auditable
             AuditLogger::log(
                 event: 'created',
                 module: self::auditModule($model),
-                description: 'Created ' . self::auditLabel($model),
+                description: 'Created '.self::auditLabel($model),
                 auditable: $model,
                 oldValues: null,
                 newValues: self::filterWatchedFields($model, $model->getAttributes()),
@@ -49,7 +49,7 @@ trait Auditable
             AuditLogger::log(
                 event: 'updated',
                 module: self::auditModule($model),
-                description: 'Updated ' . self::auditLabel($model),
+                description: 'Updated '.self::auditLabel($model),
                 auditable: $model,
                 oldValues: $old,
                 newValues: $dirty,
@@ -64,7 +64,7 @@ trait Auditable
             AuditLogger::log(
                 event: 'deleted',
                 module: self::auditModule($model),
-                description: 'Deleted ' . self::auditLabel($model),
+                description: 'Deleted '.self::auditLabel($model),
                 auditable: $model,
                 oldValues: self::filterWatchedFields($model, $model->getOriginal()),
                 newValues: null,
@@ -129,8 +129,8 @@ trait Auditable
             ?? $model->getAttribute('name')
             ?? $model->getAttribute('to_location')
             ?? $model->getAttribute('permission')
-            ?? ('#' . $model->getKey());
+            ?? ('#'.$model->getKey());
 
-        return class_basename($model) . " ({$identifier})";
+        return class_basename($model)." ({$identifier})";
     }
 }

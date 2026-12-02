@@ -214,10 +214,10 @@ class ServiceController extends Controller
     private function storeInFolder(UploadedFile $file, string $folder): string
     {
         $ext = strtolower($file->getClientOriginalExtension() ?: 'webp');
-        $filename = Str::uuid()->toString() . '.' . $ext;
+        $filename = Str::uuid()->toString().'.'.$ext;
         $path = $file->storeAs($folder, $filename, 'public');
 
-        return '/storage/' . $path;
+        return '/storage/'.$path;
     }
 
     private function deleteLocalStorageFile(?string $url): void

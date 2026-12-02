@@ -72,7 +72,7 @@ class RentBookingController extends Controller
         ]);
 
         $car = ! empty($validated['rent_car_id']) ? RentCar::find($validated['rent_car_id']) : null;
-        $ref = 'SKY-' . strtoupper(Str::random(6));
+        $ref = 'SKY-'.strtoupper(Str::random(6));
 
         RentCarBooking::create([
             'reference_code' => $ref,

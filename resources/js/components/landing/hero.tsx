@@ -92,7 +92,7 @@ function ServicePillarCard({ item, hoverLift = false }: { item: ServiceDetail; h
     );
 }
 
-export function Hero({ onSelectBookingMode: _onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
+export function Hero({ services = WORKSHOP_SERVICES }: HeroProps) {
     return (
         <section
             id="hero"

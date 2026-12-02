@@ -26,6 +26,7 @@ class RolePermission extends Model
     {
         return ['role', 'permission', 'granted'];
     }
+
     protected $fillable = [
         'role',
         'permission',

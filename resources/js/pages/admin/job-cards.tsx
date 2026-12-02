@@ -123,7 +123,7 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                 jc.customerPhone.toLowerCase().includes(q)
             );
         });
-    }, [jobCards, search, stageFilter]);
+    }, [jobCards, search, stageFilter, onlyMine, currentUserId]);
 
     const addPartToJob = () => {
         const found = products.find((p) => String(p.id) === partPickerId);

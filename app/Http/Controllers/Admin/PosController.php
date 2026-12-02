@@ -80,7 +80,7 @@ class PosController extends Controller
             }
         }
 
-        $invoiceCode = 'INV-' . strtoupper(Str::random(6));
+        $invoiceCode = 'INV-'.strtoupper(Str::random(6));
         $actorName = $request->user()?->name ?? 'Staff';
 
         $invoice = DB::transaction(function () use ($validated, $invoiceCode, $actorName): PosInvoice {
@@ -158,14 +158,14 @@ class PosController extends Controller
         });
 
         return back()
-            ->with('success', "POS Invoice {$invoice->invoice_code} completed (৳" . number_format($invoice->total_amount) . ').')
+            ->with('success', "POS Invoice {$invoice->invoice_code} completed (৳".number_format($invoice->total_amount).').')
             ->with('posInvoice', $invoice->toFrontendArray());
     }
 
     public function updatePayment(Request $request, PosInvoice $posInvoice): RedirectResponse
     {
         $validated = $request->validate([
-            'paid_amount' => ['required', 'integer', 'min:0', 'max:' . $posInvoice->total_amount],
+            'paid_amount' => ['required', 'integer', 'min:0', 'max:'.$posInvoice->total_amount],
         ]);
 
         $paid = (int) $validated['paid_amount'];

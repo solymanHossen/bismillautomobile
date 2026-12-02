@@ -4,14 +4,22 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\UserRole;
 use App\Models\AuditLog;
+use App\Models\Booking;
+use App\Models\CustomerReview;
+use App\Models\JobCard;
+use App\Models\PosInvoice;
 use App\Models\Product;
 use App\Models\ProductOrder;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
 use App\Models\RolePermission;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Models\WorkshopService;
+use App\Notifications\BookingConfirmationMail;
+use App\Notifications\JobCardStageMail;
+use App\Services\SiteSettings;
 use Database\Seeders\ProductSeeder;
 use Database\Seeders\RentCarRouteSeeder;
 use Database\Seeders\RentCarSeeder;
@@ -19,8 +27,11 @@ use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\WorkshopServiceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Socialite\Facades\Socialite;
 use Tests\TestCase;
 
 class ServiceAndRoleManagementTest extends TestCase
@@ -696,7 +707,7 @@ class ServiceAndRoleManagementTest extends TestCase
             ])
             ->assertRedirect();
 
-        $faqs = \App\Services\SiteSettings::getAllFaqs();
+        $faqs = SiteSettings::getAllFaqs();
         $newIdx = count($faqs) - 1;
         $this->assertSame('Do you offer cash on delivery?', $faqs[$newIdx]['question']);
         $this->assertTrue($faqs[$newIdx]['isActive']);
@@ -709,14 +720,14 @@ class ServiceAndRoleManagementTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->assertSame('Do you offer COD & bKash?', \App\Services\SiteSettings::getAllFaqs()[$newIdx]['question']);
+        $this->assertSame('Do you offer COD & bKash?', SiteSettings::getAllFaqs()[$newIdx]['question']);
 
         // Hide FAQ -> excluded from public landingContent
         $this->actingAs($admin)
             ->patch("/admin/faqs/{$newIdx}/toggle")
             ->assertRedirect();
 
-        $publicQuestions = array_column(\App\Services\SiteSettings::getLandingContent()['faqs'], 'question');
+        $publicQuestions = array_column(SiteSettings::getLandingContent()['faqs'], 'question');
         $this->assertNotContains('Do you offer COD & bKash?', $publicQuestions);
 
         // Delete FAQ
@@ -724,7 +735,7 @@ class ServiceAndRoleManagementTest extends TestCase
             ->delete("/admin/faqs/{$newIdx}")
             ->assertRedirect();
 
-        $allQuestions = array_column(\App\Services\SiteSettings::getAllFaqs(), 'question');
+        $allQuestions = array_column(SiteSettings::getAllFaqs(), 'question');
         $this->assertNotContains('Do you offer COD & bKash?', $allQuestions);
     }
 
@@ -767,10 +778,10 @@ class ServiceAndRoleManagementTest extends TestCase
             ])
             ->assertSessionHasErrors('comment');
 
-        $review = \App\Models\CustomerReview::where('reference_id', 101)->firstOrFail();
+        $review = CustomerReview::where('reference_id', 101)->firstOrFail();
 
         // Unapproved review is NOT visible on public homepage
-        $publicCommentsBefore = array_column(\App\Services\SiteSettings::getLandingContent()['reviews'], 'comment');
+        $publicCommentsBefore = array_column(SiteSettings::getLandingContent()['reviews'], 'comment');
         $this->assertNotContains('Awesome factory gloss paint finish!', $publicCommentsBefore);
 
         // Super Admin views moderation page & approves review
@@ -789,7 +800,7 @@ class ServiceAndRoleManagementTest extends TestCase
         $this->assertTrue($review->fresh()->is_approved);
 
         // Now approved review IS visible on public homepage
-        $publicCommentsAfter = array_column(\App\Services\SiteSettings::getLandingContent()['reviews'], 'comment');
+        $publicCommentsAfter = array_column(SiteSettings::getLandingContent()['reviews'], 'comment');
         $this->assertContains('Awesome factory gloss paint finish!', $publicCommentsAfter);
 
         // Super Admin deletes review
@@ -837,7 +848,7 @@ class ServiceAndRoleManagementTest extends TestCase
 
         $this->assertSame(8, $product->fresh()->stock_qty);
 
-        $invoice = \App\Models\PosInvoice::latest('id')->firstOrFail();
+        $invoice = PosInvoice::latest('id')->firstOrFail();
         $this->assertSame(8000, $invoice->total_amount);
         $this->assertSame('paid', $invoice->payment_status);
 
@@ -903,7 +914,7 @@ class ServiceAndRoleManagementTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(9, $product->fresh()->stock_qty);
-        $jobCard = \App\Models\JobCard::latest('id')->firstOrFail();
+        $jobCard = JobCard::latest('id')->firstOrFail();
         $this->assertSame(5700, $jobCard->total_amount);
 
         // Update stage to ready
@@ -920,7 +931,7 @@ class ServiceAndRoleManagementTest extends TestCase
             ])
             ->assertRedirect();
 
-        $supplier = \App\Models\Supplier::latest('id')->firstOrFail();
+        $supplier = Supplier::latest('id')->firstOrFail();
 
         $this->actingAs($admin)
             ->post('/admin/suppliers/purchases', [
@@ -1033,7 +1044,7 @@ class ServiceAndRoleManagementTest extends TestCase
             'order_status' => 'pending',
         ]);
 
-        \App\Models\Booking::create([
+        Booking::create([
             'reference_code' => 'BSM-NOTIF-1',
             'division' => 'workshop',
             'service_or_vehicle' => 'Dent Repair',
@@ -1127,7 +1138,7 @@ class ServiceAndRoleManagementTest extends TestCase
 
     public function test_super_admin_email_verification_toggle_google_oauth_and_transactional_emails(): void
     {
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
 
         $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
         $unverifiedCustomer = User::factory()->unverified()->create([
@@ -1162,10 +1173,10 @@ class ServiceAndRoleManagementTest extends TestCase
         $abstractUser->shouldReceive('getName')->andReturn('Google Customer');
         $abstractUser->shouldReceive('getAvatar')->andReturn('https://example.com/avatar.jpg');
 
-        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')
+        Socialite::shouldReceive('driver')
             ->with('google')
             ->andReturnSelf();
-        \Laravel\Socialite\Facades\Socialite::shouldReceive('user')
+        Socialite::shouldReceive('user')
             ->andReturn($abstractUser);
 
         $this->get('/auth/google/callback')
@@ -1186,14 +1197,14 @@ class ServiceAndRoleManagementTest extends TestCase
             ])
             ->assertRedirect();
 
-        \Illuminate\Support\Facades\Notification::assertSentOnDemand(
-            \App\Notifications\BookingConfirmationMail::class,
+        Notification::assertSentOnDemand(
+            BookingConfirmationMail::class,
         );
     }
 
     public function test_one_click_booking_assignment_updates_customer_account_and_sends_stage_email(): void
     {
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
 
         $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
         $mechanic = User::factory()->create(['role' => UserRole::Staff->value, 'name' => 'Master Mechanic']);
@@ -1214,7 +1225,7 @@ class ServiceAndRoleManagementTest extends TestCase
             ])
             ->assertRedirect();
 
-        $booking = \App\Models\Booking::latest('id')->firstOrFail();
+        $booking = Booking::latest('id')->firstOrFail();
 
         // Admin 1-click assigns the booking to the mechanic
         $this->actingAs($admin)
@@ -1229,14 +1240,14 @@ class ServiceAndRoleManagementTest extends TestCase
         $booking->refresh();
         $this->assertSame('confirmed', $booking->status);
 
-        $jobCard = \App\Models\JobCard::where('booking_id', $booking->id)->firstOrFail();
+        $jobCard = JobCard::where('booking_id', $booking->id)->firstOrFail();
         $this->assertSame($mechanic->id, $jobCard->assigned_mechanic_id);
         $this->assertSame('inspection', $jobCard->stage);
 
         // No stage email sent on assignment or intermediate 'working' stage
-        \Illuminate\Support\Facades\Notification::assertNotSentTo(
-            new \Illuminate\Notifications\AnonymousNotifiable,
-            \App\Notifications\JobCardStageMail::class,
+        Notification::assertNotSentTo(
+            new AnonymousNotifiable,
+            JobCardStageMail::class,
         );
 
         // Customer sees the live Job Card on /my-account even though phone differed
@@ -1255,7 +1266,7 @@ class ServiceAndRoleManagementTest extends TestCase
             ->put("/admin/job-cards/{$jobCard->id}", ['stage' => 'working'])
             ->assertRedirect();
 
-        \Illuminate\Support\Facades\Notification::assertNothingSentTo($customer);
+        Notification::assertNothingSentTo($customer);
 
         // Mechanic marks job 'ready' (done) -> sends completion email to customer
         $this->actingAs($mechanic)
@@ -1264,8 +1275,8 @@ class ServiceAndRoleManagementTest extends TestCase
 
         $this->assertSame('ready', $jobCard->fresh()->stage);
 
-        \Illuminate\Support\Facades\Notification::assertSentOnDemand(
-            \App\Notifications\JobCardStageMail::class,
+        Notification::assertSentOnDemand(
+            JobCardStageMail::class,
         );
     }
 }

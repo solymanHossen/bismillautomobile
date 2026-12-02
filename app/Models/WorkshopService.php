@@ -20,6 +20,7 @@ class WorkshopService extends Model
     {
         return ['title', 'slug', 'is_active'];
     }
+
     protected $fillable = [
         'slug',
         'title',

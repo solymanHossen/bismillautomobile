@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,7 +18,7 @@ class DashboardTest extends TestCase
 
     public function test_customers_are_redirected_away_from_the_dashboard()
     {
-        $customer = User::factory()->create(['role' => \App\Enums\UserRole::Customer]);
+        $customer = User::factory()->create(['role' => UserRole::Customer]);
         $this->actingAs($customer);
 
         $this->get('/dashboard')->assertRedirect(route('home', absolute: false));
@@ -25,7 +26,7 @@ class DashboardTest extends TestCase
 
     public function test_staff_and_admin_users_can_visit_the_dashboard()
     {
-        $staff = User::factory()->create(['role' => \App\Enums\UserRole::Staff]);
+        $staff = User::factory()->create(['role' => UserRole::Staff]);
         $this->actingAs($staff);
 
         $this->get('/dashboard')->assertOk();

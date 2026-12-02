@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AuditReportController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FaqController;
@@ -27,10 +28,13 @@ use App\Models\ProductOrder;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
+use App\Models\RolePermission;
 use App\Models\User;
 use App\Models\WorkshopService;
 use App\Services\PaymentSettings;
 use App\Services\SiteSettings;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -173,9 +177,9 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
                 }
             });
 
-        $canSeeLowStock = $user && ($user->isSuperAdmin() || \App\Models\RolePermission::hasPermission($user->role, 'manage_products'));
+        $canSeeLowStock = $user && ($user->isSuperAdmin() || RolePermission::hasPermission($user->role, 'manage_products'));
         $lowStockProducts = $canSeeLowStock
-            ? \App\Models\Product::query()
+            ? Product::query()
                 ->where('is_active', true)
                 ->where('stock_qty', '<=', 5)
                 ->orderBy('stock_qty')
@@ -183,10 +187,10 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
                 ->get(['id', 'name', 'sku', 'stock_qty'])
             : [];
 
-        $canAssignBookings = $user && ($user->isSuperAdmin() || \App\Models\RolePermission::hasPermission($user->role, 'manage_bookings'));
+        $canAssignBookings = $user && ($user->isSuperAdmin() || RolePermission::hasPermission($user->role, 'manage_bookings'));
         $mechanics = $canAssignBookings
             ? User::query()
-                ->whereIn('role', [\App\Enums\UserRole::SuperAdmin->value, \App\Enums\UserRole::Staff->value])
+                ->whereIn('role', [UserRole::SuperAdmin->value, UserRole::Staff->value])
                 ->orderBy('name')
                 ->get(['id', 'name'])
             : [];
@@ -361,7 +365,7 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
             'rentBookings' => $rentBookings,
             'jobCards' => $jobCards,
             'reviewedKeys' => $reviewedKeys,
-            'mustVerifyEmail' => $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),
             'initialTab' => (string) request()->query('tab', 'all'),
         ]);
@@ -369,7 +373,7 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
 });
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    Route::post('notifications/seen', function (\Illuminate\Http\Request $request) {
+    Route::post('notifications/seen', function (Request $request) {
         $user = $request->user();
         if (! $user || (! $user->isSuperAdmin() && ! $user->isStaff())) {
             abort(403);

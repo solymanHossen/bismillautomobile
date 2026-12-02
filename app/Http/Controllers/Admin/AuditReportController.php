@@ -8,6 +8,7 @@ use App\Models\SystemSetting;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -68,7 +69,7 @@ class AuditReportController extends Controller
                 'totalLogs' => AuditLog::query()->count(),
                 'todayLogs' => AuditLog::query()->whereDate('created_at', today())->count(),
                 'expiredCount' => AuditLog::query()->where('created_at', '<', $cutoff)->count(),
-                'oldestDate' => $oldest ? \Illuminate\Support\Carbon::parse($oldest)->format('Y-m-d') : null,
+                'oldestDate' => $oldest ? Carbon::parse($oldest)->format('Y-m-d') : null,
             ],
         ]);
     }
@@ -92,14 +93,14 @@ class AuditReportController extends Controller
         AuditLogger::log(
             event: 'updated',
             module: 'audit',
-            description: "Updated audit retention policy from {$previous} to {$days} day(s)" . ($pruned > 0 ? " & pruned {$pruned} expired log(s)" : ''),
+            description: "Updated audit retention policy from {$previous} to {$days} day(s)".($pruned > 0 ? " & pruned {$pruned} expired log(s)" : ''),
             oldValues: ['retention_days' => $previous],
             newValues: ['retention_days' => $days, 'pruned' => $pruned],
         );
 
         return back()->with(
             'success',
-            "Audit retention set to {$days} day(s)." . ($pruned > 0 ? " Pruned {$pruned} old log(s)." : ''),
+            "Audit retention set to {$days} day(s).".($pruned > 0 ? " Pruned {$pruned} old log(s)." : ''),
         );
     }
 

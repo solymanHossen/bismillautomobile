@@ -9,7 +9,6 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { ExternalLink, Eye, EyeOff, MessageSquareQuote, Search, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 
 interface AdminReviewItem {
     id: number;

@@ -11,7 +11,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -70,7 +69,7 @@ class SupplierController extends Controller
 
         $supplier = ! empty($validated['supplier_id']) ? Supplier::find($validated['supplier_id']) : null;
         $supplierName = $supplier?->name ?? (trim((string) ($validated['supplier_name'] ?? '')) ?: 'General Supplier');
-        $purchaseCode = 'PUR-' . strtoupper(Str::random(6));
+        $purchaseCode = 'PUR-'.strtoupper(Str::random(6));
         $actorName = $request->user()?->name ?? 'Admin';
 
         DB::transaction(function () use ($validated, $supplier, $supplierName, $purchaseCode, $actorName): void {
@@ -141,7 +140,7 @@ class SupplierController extends Controller
     public function updatePurchasePayment(Request $request, StockPurchase $stockPurchase): RedirectResponse
     {
         $validated = $request->validate([
-            'paid_amount' => ['required', 'integer', 'min:0', 'max:' . $stockPurchase->total_amount],
+            'paid_amount' => ['required', 'integer', 'min:0', 'max:'.$stockPurchase->total_amount],
         ]);
 
         $paid = (int) $validated['paid_amount'];
