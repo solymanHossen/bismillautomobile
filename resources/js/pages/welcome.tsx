@@ -2,7 +2,6 @@ import { FleetRental } from '@/components/landing/fleet-rental';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { Hero } from '@/components/landing/hero';
-import { ProcessJourney } from '@/components/landing/process-journey';
 import { ProductsCarousel } from '@/components/landing/products-carousel';
 import { SpareParts } from '@/components/landing/spare-parts';
 import { type AutoProduct } from '@/data/products';
@@ -35,7 +34,6 @@ export default function Welcome({ services = WORKSHOP_SERVICES, products }: Welc
                     <ProductsCarousel products={products} />
                     <FleetRental onSelectBookingMode={handleSelectBookingMode} />
                     <SpareParts onSelectBookingMode={handleSelectBookingMode} />
-                    <ProcessJourney />
                 </main>
 
                 <div id="contact">
