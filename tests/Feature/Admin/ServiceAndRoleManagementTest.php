@@ -989,4 +989,79 @@ class ServiceAndRoleManagementTest extends TestCase
                 ->where('report.netProfit', 4400)
             );
     }
+
+    public function test_permission_scoped_notifications_clear_on_view_and_low_stock_dashboard_alert(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $staff = User::factory()->create(['role' => UserRole::Staff->value]);
+
+        // Grant staff only manage_products (and revoke manage_bookings / view_all_bookings)
+        RolePermission::updateOrCreate(
+            ['role' => UserRole::Staff->value, 'permission' => 'manage_products'],
+            ['granted' => true],
+        );
+        RolePermission::updateOrCreate(
+            ['role' => UserRole::Staff->value, 'permission' => 'manage_bookings'],
+            ['granted' => false],
+        );
+        RolePermission::updateOrCreate(
+            ['role' => UserRole::Staff->value, 'permission' => 'view_all_bookings'],
+            ['granted' => false],
+        );
+        RolePermission::updateOrCreate(
+            ['role' => UserRole::Staff->value, 'permission' => 'manage_rent_cars'],
+            ['granted' => false],
+        );
+
+        $product = Product::query()->firstOrFail();
+        $product->update(['stock_qty' => 2]);
+
+        // Create a pending product order and a pending workshop booking
+        ProductOrder::create([
+            'order_code' => 'ORD-TEST-001',
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'unit_price' => $product->price,
+            'quantity' => 1,
+            'total_amount' => $product->price,
+            'customer_name' => 'Order Buyer',
+            'customer_phone' => '01711112222',
+            'delivery_address' => 'Gazipur',
+            'payment_method' => 'cod',
+            'payment_status' => 'unpaid',
+            'order_status' => 'pending',
+        ]);
+
+        \App\Models\Booking::create([
+            'reference_code' => 'BSM-NOTIF-1',
+            'division' => 'workshop',
+            'service_or_vehicle' => 'Dent Repair',
+            'full_name' => 'Workshop Client',
+            'phone' => '01811112222',
+            'status' => 'pending',
+        ]);
+
+        // Staff sees orders=1 and lowStock>=1 on dashboard, but bookings=0 (no permission)
+        $this->actingAs($staff)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('dashboard', false)
+                ->where('adminNotifications.counts.orders', 1)
+                ->where('adminNotifications.counts.bookings', 0)
+                ->where('adminNotifications.counts.rentBookings', 0)
+                ->where('adminNotifications.counts.lowStock', fn ($count) => $count >= 1)
+                ->where('lowStockProducts', fn ($items) => count($items) >= 1)
+            );
+
+        // Visiting /admin/product-orders clears the 'orders' notification for this staff user
+        $this->actingAs($staff)
+            ->get('/admin/product-orders')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/product-orders', false)
+                ->where('adminNotifications.counts.orders', 0)
+            );
+    }
 }

@@ -2,7 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Booking;
+use App\Models\Product;
+use App\Models\ProductOrder;
+use App\Models\RentCarBooking;
 use App\Models\RolePermission;
+use App\Models\User;
 use App\Services\SiteSettings;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -58,6 +63,140 @@ class HandleInertiaRequests extends Middleware
                 'orderSuccess' => fn () => $request->session()->get('orderSuccess'),
             ],
             'siteSettings' => fn () => SiteSettings::getFooterConfig(),
+            'adminNotifications' => fn () => $this->buildAdminNotifications($user, $permissions),
         ]);
+    }
+
+    /**
+     * Build permission-scoped unread notifications & low-stock alerts for admin/staff.
+     *
+     * @param  array<string, bool>  $permissions
+     * @return array<string, mixed>|null
+     */
+    private function buildAdminNotifications(?User $user, array $permissions): ?array
+    {
+        if (! $user || (! $user->isSuperAdmin() && ! $user->isStaff())) {
+            return null;
+        }
+
+        $isSuperAdmin = $user->isSuperAdmin();
+        $canManageProducts = $isSuperAdmin || ($permissions['manage_products'] ?? false);
+        $canManageBookings = $isSuperAdmin || ($permissions['manage_bookings'] ?? false) || ($permissions['view_all_bookings'] ?? false);
+        $canManageRent = $isSuperAdmin || ($permissions['manage_rent_cars'] ?? false);
+
+        $items = collect();
+        $ordersCount = 0;
+        $bookingsCount = 0;
+        $rentCount = 0;
+        $lowStockCount = 0;
+        $lowStockItems = [];
+
+        if ($canManageProducts) {
+            $ordersSeenAt = $user->notificationSeenAt('orders');
+            $ordersQuery = ProductOrder::query()->when(
+                $ordersSeenAt,
+                fn ($q) => $q->where('created_at', '>', $ordersSeenAt),
+                fn ($q) => $q->where('order_status', 'pending'),
+            );
+            $ordersCount = (clone $ordersQuery)->count();
+
+            foreach ((clone $ordersQuery)->latest()->take(5)->get(['id', 'order_code', 'customer_name', 'total_amount', 'created_at']) as $order) {
+                $items->push([
+                    'id' => 'order-'.$order->id,
+                    'category' => 'orders',
+                    'title' => 'New Order '.$order->order_code,
+                    'subtitle' => $order->customer_name.' • ৳'.number_format((int) $order->total_amount),
+                    'time' => $order->created_at?->diffForHumans() ?? 'Just now',
+                    'href' => '/admin/product-orders',
+                    'timestamp' => $order->created_at?->timestamp ?? 0,
+                ]);
+            }
+
+            $lowStockProducts = Product::query()
+                ->where('is_active', true)
+                ->where('stock_qty', '<=', 5)
+                ->orderBy('stock_qty')
+                ->get(['id', 'name', 'stock_qty']);
+
+            $lowStockCount = $lowStockProducts->count();
+            $lowStockItems = $lowStockProducts->take(6)->map(fn (Product $p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'stockQty' => (int) $p->stock_qty,
+                'lowStockThreshold' => 5,
+                'href' => '/admin/stock',
+            ])->values()->all();
+        }
+
+        if ($canManageBookings) {
+            $bookingsSeenAt = $user->notificationSeenAt('bookings');
+            $bookingsQuery = Booking::query()->when(
+                $bookingsSeenAt,
+                fn ($q) => $q->where('created_at', '>', $bookingsSeenAt),
+                fn ($q) => $q->where('status', 'pending'),
+            );
+            $bookingsCount = (clone $bookingsQuery)->count();
+
+            foreach ((clone $bookingsQuery)->latest()->take(5)->get(['id', 'reference_code', 'full_name', 'service_or_vehicle', 'created_at']) as $booking) {
+                $items->push([
+                    'id' => 'booking-'.$booking->id,
+                    'category' => 'bookings',
+                    'title' => 'New Booking '.$booking->reference_code,
+                    'subtitle' => $booking->full_name.' • '.$booking->service_or_vehicle,
+                    'time' => $booking->created_at?->diffForHumans() ?? 'Just now',
+                    'href' => '/dashboard',
+                    'timestamp' => $booking->created_at?->timestamp ?? 0,
+                ]);
+            }
+        }
+
+        if ($canManageRent) {
+            $rentSeenAt = $user->notificationSeenAt('rent_bookings');
+            $rentQuery = RentCarBooking::query()->when(
+                $rentSeenAt,
+                fn ($q) => $q->where('created_at', '>', $rentSeenAt),
+                fn ($q) => $q->where('trip_status', 'pending'),
+            );
+            $rentCount = (clone $rentQuery)->count();
+
+            foreach ((clone $rentQuery)->latest()->take(5)->get(['id', 'reference_code', 'customer_name', 'car_name', 'created_at']) as $trip) {
+                $items->push([
+                    'id' => 'rent-'.$trip->id,
+                    'category' => 'rent_bookings',
+                    'title' => 'Rent Trip '.$trip->reference_code,
+                    'subtitle' => $trip->customer_name.' • '.$trip->car_name,
+                    'time' => $trip->created_at?->diffForHumans() ?? 'Just now',
+                    'href' => '/admin/rent-bookings',
+                    'timestamp' => $trip->created_at?->timestamp ?? 0,
+                ]);
+            }
+        }
+
+        $sortedItems = $items
+            ->sortByDesc('timestamp')
+            ->take(10)
+            ->map(fn (array $item) => [
+                'id' => $item['id'],
+                'category' => $item['category'],
+                'title' => $item['title'],
+                'subtitle' => $item['subtitle'],
+                'time' => $item['time'],
+                'href' => $item['href'],
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'unreadCount' => $ordersCount + $bookingsCount + $rentCount,
+            'lowStockCount' => $lowStockCount,
+            'counts' => [
+                'orders' => $ordersCount,
+                'bookings' => $bookingsCount,
+                'rentBookings' => $rentCount,
+                'lowStock' => $lowStockCount,
+            ],
+            'items' => $sortedItems,
+            'lowStockItems' => $lowStockItems,
+        ];
     }
 }

@@ -18,6 +18,8 @@ class RentBookingController extends Controller
 {
     public function index(): Response
     {
+        request()->user()?->markNotificationCategorySeen('rent_bookings');
+
         $allBookings = RentCarBooking::query()->latest()->get();
 
         $paidRevenue = (int) $allBookings->where('payment_status', 'paid')->sum('fare_amount');

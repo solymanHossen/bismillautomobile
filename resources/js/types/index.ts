@@ -20,17 +20,50 @@ export interface NavItem {
     url: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    badge?: number;
     items?: {
         title: string;
         url: string;
         icon?: LucideIcon | null;
+        badge?: number;
     }[];
+}
+
+export interface AdminNotificationItem {
+    id: string;
+    category: 'orders' | 'bookings' | 'rent_bookings';
+    title: string;
+    subtitle: string;
+    time: string;
+    href: string;
+}
+
+export interface AdminLowStockItem {
+    id: number;
+    name: string;
+    stockQty: number;
+    lowStockThreshold: number;
+    href: string;
+}
+
+export interface AdminNotifications {
+    unreadCount: number;
+    lowStockCount: number;
+    counts: {
+        orders: number;
+        bookings: number;
+        rentBookings: number;
+        lowStock: number;
+    };
+    items: AdminNotificationItem[];
+    lowStockItems: AdminLowStockItem[];
 }
 
 export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    adminNotifications?: AdminNotifications | null;
     [key: string]: unknown;
 }
 

@@ -165,6 +165,16 @@ Route::middleware(['auth'])->group(function () {
                 }
             });
 
+        $canSeeLowStock = $user && ($user->isSuperAdmin() || \App\Models\RolePermission::hasPermission($user->role, 'manage_products'));
+        $lowStockProducts = $canSeeLowStock
+            ? \App\Models\Product::query()
+                ->where('is_active', true)
+                ->where('stock_qty', '<=', 5)
+                ->orderBy('stock_qty')
+                ->take(8)
+                ->get(['id', 'name', 'sku', 'stock_qty'])
+            : [];
+
         return Inertia::render('dashboard', [
             'stats' => [
                 'totalBookings' => (clone $bookingsQuery)->count(),
@@ -183,6 +193,7 @@ Route::middleware(['auth'])->group(function () {
                 'status',
                 'created_at',
             ]),
+            'lowStockProducts' => $lowStockProducts,
         ]);
     })->name('dashboard');
 
@@ -270,6 +281,22 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::post('notifications/seen', function (\Illuminate\Http\Request $request) {
+        $user = $request->user();
+        if (! $user || (! $user->isSuperAdmin() && ! $user->isStaff())) {
+            abort(403);
+        }
+
+        $category = (string) $request->input('category', 'all');
+        if ($category === 'all') {
+            $user->markNotificationCategorySeen(['orders', 'bookings', 'rent_bookings']);
+        } elseif (in_array($category, ['orders', 'bookings', 'rent_bookings'], true)) {
+            $user->markNotificationCategorySeen($category);
+        }
+
+        return back();
+    })->name('notifications.seen');
+
     Route::middleware('permission:manage_services')->group(function () {
         Route::get('services', [ServiceController::class, 'index'])->name('services.index');
         Route::get('services/create', [ServiceController::class, 'create'])->name('services.create');

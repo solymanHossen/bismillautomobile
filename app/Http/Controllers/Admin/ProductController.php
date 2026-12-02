@@ -29,6 +29,8 @@ class ProductController extends Controller
 
     public function ordersIndex(): Response
     {
+        request()->user()?->markNotificationCategorySeen('orders');
+
         $orders = ProductOrder::query()->latest()->get();
         $paidRevenue = (int) $orders->where('payment_status', 'paid')->sum('total_amount');
         $pendingDue = (int) $orders

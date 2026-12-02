@@ -16,9 +16,10 @@ const footerNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, adminNotifications } = usePage<SharedData>().props;
     const isSuperAdmin = auth?.user?.role === 'super-admin';
     const permissions = auth?.permissions ?? {};
+    const counts = adminNotifications?.counts;
 
     const navItems: NavItem[] = [
         {
@@ -71,6 +72,7 @@ export function AppSidebar() {
                               title: 'Rent Bookings',
                               url: '/admin/rent-bookings',
                               icon: CalendarCheck,
+                              badge: counts?.rentBookings ?? 0,
                           },
                           {
                               title: 'Routes & Fares',
@@ -97,11 +99,13 @@ export function AppSidebar() {
                               title: 'Product Orders',
                               url: '/admin/product-orders',
                               icon: ClipboardList,
+                              badge: counts?.orders ?? 0,
                           },
                           {
                               title: 'Stock Management',
                               url: '/admin/stock',
                               icon: Boxes,
+                              badge: counts?.lowStock ?? 0,
                           },
                           {
                               title: 'Suppliers & Purchases',

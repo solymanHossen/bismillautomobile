@@ -5,7 +5,7 @@ import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData, type UserRole } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowUpRight, CalendarCheck, Car, Users, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Boxes, CalendarCheck, Car, Users, Wrench } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -26,6 +26,13 @@ interface BookingRow {
     created_at: string;
 }
 
+interface LowStockProductRow {
+    id: number;
+    name: string;
+    sku: string | null;
+    stock_qty: number;
+}
+
 interface DashboardProps {
     stats?: {
         totalBookings: number;
@@ -34,11 +41,13 @@ interface DashboardProps {
         totalUsers: number | null;
     };
     recentBookings?: BookingRow[];
+    lowStockProducts?: LowStockProductRow[];
 }
 
 export default function Dashboard({
     stats = { totalBookings: 0, workshopBookings: 0, rentalBookings: 0, totalUsers: null },
     recentBookings = [],
+    lowStockProducts = [],
 }: DashboardProps) {
     const { auth } = usePage<SharedData>().props;
     const userRole = auth.user?.role ?? 'customer';
@@ -123,6 +132,52 @@ export default function Dashboard({
                         </div>
                     </CardHeader>
                 </Card>
+
+                {/* Low Stock Alert Card */}
+                {lowStockProducts.length > 0 && (
+                    <Card className="border-amber-500/40 bg-amber-500/5 shadow-xs">
+                        <CardHeader className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-start gap-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                                    <AlertTriangle className="h-5 w-5" />
+                                </div>
+                                <div>
+                                    <CardTitle className="text-base font-bold text-foreground">
+                                        Low Stock Alert ({lowStockProducts.length} {lowStockProducts.length === 1 ? 'Product' : 'Products'})
+                                    </CardTitle>
+                                    <CardDescription className="text-xs sm:text-sm">
+                                        These active items are at or below their minimum stock threshold.
+                                    </CardDescription>
+                                </div>
+                            </div>
+                            <Button size="sm" asChild className="h-9 self-start rounded-full px-4 text-xs font-semibold sm:self-auto">
+                                <Link href="/admin/stock" className="flex items-center gap-1.5">
+                                    <Boxes className="h-3.5 w-3.5" />
+                                    <span>Manage Stock</span>
+                                </Link>
+                            </Button>
+                        </CardHeader>
+                        <CardContent className="grid gap-2.5 px-5 pt-0 pb-5 sm:grid-cols-2 lg:grid-cols-4">
+                            {lowStockProducts.map((product) => (
+                                <div
+                                    key={product.id}
+                                    className="border-border bg-card flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="truncate text-xs font-bold text-foreground">{product.name}</p>
+                                        <p className="text-[11px] text-muted-foreground">
+                                            Threshold: 5
+                                            {product.sku ? ` • ${product.sku}` : ''}
+                                        </p>
+                                    </div>
+                                    <Badge variant="destructive" className="shrink-0 font-mono text-[11px]">
+                                        {product.stock_qty} left
+                                    </Badge>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                )}
 
                 {/* Real Metric Cards */}
                 <div className={`grid gap-5 sm:grid-cols-2 ${statCards.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>

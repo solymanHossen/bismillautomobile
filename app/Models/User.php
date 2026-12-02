@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Traits\Auditable;
+use Carbon\Carbon;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -53,7 +54,35 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'notification_seen_at' => 'array',
         ];
+    }
+
+    public function notificationSeenAt(string $category): ?Carbon
+    {
+        $timestamps = $this->notification_seen_at ?? [];
+        $raw = $timestamps[$category] ?? null;
+
+        return $raw ? Carbon::parse($raw) : null;
+    }
+
+    /**
+     * Record the current timestamp as seen for one or more notification categories.
+     *
+     * @param  string|list<string>  $categories
+     */
+    public function markNotificationCategorySeen(string|array $categories): void
+    {
+        $list = is_array($categories) ? $categories : [$categories];
+        $timestamps = $this->notification_seen_at ?? [];
+        $now = now()->toIso8601String();
+
+        foreach ($list as $category) {
+            $timestamps[$category] = $now;
+        }
+
+        $this->notification_seen_at = $timestamps;
+        $this->saveQuietly();
     }
 
     public function hasRole(UserRole|string ...$roles): bool
