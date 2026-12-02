@@ -1190,4 +1190,82 @@ class ServiceAndRoleManagementTest extends TestCase
             \App\Notifications\BookingConfirmationMail::class,
         );
     }
+
+    public function test_one_click_booking_assignment_updates_customer_account_and_sends_stage_email(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $mechanic = User::factory()->create(['role' => UserRole::Staff->value, 'name' => 'Master Mechanic']);
+        $customer = User::factory()->create([
+            'role' => UserRole::Customer->value,
+            'phone' => '+880 1700-000000',
+        ]);
+
+        // Customer books a workshop service
+        $this->actingAs($customer)
+            ->post('/bookings', [
+                'division' => 'workshop',
+                'service_or_vehicle' => 'Engine Diagnostics & Tuning',
+                'full_name' => $customer->name,
+                'phone' => '01988776655',
+                'email' => $customer->email,
+                'vehicle_model_or_pickup' => 'Toyota Axio 2018',
+            ])
+            ->assertRedirect();
+
+        $booking = \App\Models\Booking::latest('id')->firstOrFail();
+
+        // Admin 1-click assigns the booking to the mechanic
+        $this->actingAs($admin)
+            ->post("/admin/bookings/{$booking->id}/assign", [
+                'assigned_mechanic_id' => $mechanic->id,
+                'vehicle_number' => 'DHA-GA-15-9900',
+                'service_charge' => 1500,
+                'estimated_delivery' => 'Tomorrow 4 PM',
+            ])
+            ->assertRedirect();
+
+        $booking->refresh();
+        $this->assertSame('confirmed', $booking->status);
+
+        $jobCard = \App\Models\JobCard::where('booking_id', $booking->id)->firstOrFail();
+        $this->assertSame($mechanic->id, $jobCard->assigned_mechanic_id);
+        $this->assertSame('inspection', $jobCard->stage);
+
+        // No stage email sent on assignment or intermediate 'working' stage
+        \Illuminate\Support\Facades\Notification::assertNotSentTo(
+            new \Illuminate\Notifications\AnonymousNotifiable,
+            \App\Notifications\JobCardStageMail::class,
+        );
+
+        // Customer sees the live Job Card on /my-account even though phone differed
+        $this->actingAs($customer)
+            ->get('/my-account')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('customer/account', false)
+                ->where('jobCards.0.jobCode', $jobCard->job_code)
+                ->where('jobCards.0.mechanicName', 'Master Mechanic')
+                ->where('jobCards.0.stage', 'inspection')
+            );
+
+        // Intermediate stage ('working') does NOT send email
+        $this->actingAs($mechanic)
+            ->put("/admin/job-cards/{$jobCard->id}", ['stage' => 'working'])
+            ->assertRedirect();
+
+        \Illuminate\Support\Facades\Notification::assertNothingSentTo($customer);
+
+        // Mechanic marks job 'ready' (done) -> sends completion email to customer
+        $this->actingAs($mechanic)
+            ->put("/admin/job-cards/{$jobCard->id}", ['stage' => 'ready'])
+            ->assertRedirect();
+
+        $this->assertSame('ready', $jobCard->fresh()->stage);
+
+        \Illuminate\Support\Facades\Notification::assertSentOnDemand(
+            \App\Notifications\JobCardStageMail::class,
+        );
+    }
 }

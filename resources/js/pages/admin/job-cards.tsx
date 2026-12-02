@@ -8,8 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router } from '@inertiajs/react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
 import { CheckCircle2, MessageCircle, Plus, Search, Trash2, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -81,8 +81,11 @@ function toWhatsappUrl(phone: string, text: string): string {
 }
 
 export default function AdminJobCards({ jobCards, mechanics, products, pendingBookings }: AdminJobCardsProps) {
+    const { auth } = usePage<SharedData>().props;
+    const currentUserId = auth?.user?.id;
     const [search, setSearch] = useState('');
     const [stageFilter, setStageFilter] = useState<'all' | JobCardRecord['stage']>('all');
+    const [onlyMine, setOnlyMine] = useState(false);
 
     const [createOpen, setCreateOpen] = useState(false);
     const [bookingId, setBookingId] = useState('');
@@ -101,9 +104,15 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
     const [submitting, setSubmitting] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<JobCardRecord | null>(null);
 
+    const myAssignedCount = useMemo(
+        () => (currentUserId ? jobCards.filter((jc) => jc.assignedMechanicId === currentUserId).length : 0),
+        [jobCards, currentUserId],
+    );
+
     const filteredCards = useMemo(() => {
         const q = search.trim().toLowerCase();
         return jobCards.filter((jc) => {
+            if (onlyMine && currentUserId && jc.assignedMechanicId !== currentUserId) return false;
             if (stageFilter !== 'all' && jc.stage !== stageFilter) return false;
             if (!q) return true;
             return (
@@ -230,6 +239,16 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                 />
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5">
+                                {currentUserId && (
+                                    <Button
+                                        size="sm"
+                                        variant={onlyMine ? 'default' : 'outline'}
+                                        onClick={() => setOnlyMine((prev) => !prev)}
+                                        className="h-8 rounded-full px-3 text-xs font-semibold"
+                                    >
+                                        My Assigned ({myAssignedCount})
+                                    </Button>
+                                )}
                                 {(['all', 'inspection', 'working', 'painting', 'ready', 'delivered', 'cancelled'] as const).map((st) => (
                                     <Button
                                         key={st}

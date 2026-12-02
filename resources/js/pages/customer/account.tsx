@@ -961,6 +961,33 @@ export default function CustomerAccount({
                                                                                 </p>
                                                                             </div>
 
+                                                                            {/* 5-Step Live Repair Progress */}
+                                                                            <div className="space-y-1.5 pt-1">
+                                                                                <div className="grid grid-cols-5 gap-1">
+                                                                                    {(['inspection', 'working', 'painting', 'ready', 'delivered'] as const).map((step, idx) => {
+                                                                                        const stageOrder = ['inspection', 'working', 'painting', 'ready', 'delivered'];
+                                                                                        const activeIdx = stageOrder.indexOf(job.stage);
+                                                                                        const done = activeIdx >= idx;
+                                                                                        return (
+                                                                                            <div key={step} className="space-y-1 text-center">
+                                                                                                <div
+                                                                                                    className={`h-1.5 rounded-full transition-colors ${
+                                                                                                        done ? 'bg-primary' : 'bg-muted'
+                                                                                                    }`}
+                                                                                                />
+                                                                                                <span
+                                                                                                    className={`block text-[10px] capitalize ${
+                                                                                                        done ? 'font-bold text-foreground' : 'text-muted-foreground'
+                                                                                                    }`}
+                                                                                                >
+                                                                                                    {step}
+                                                                                                </span>
+                                                                                            </div>
+                                                                                        );
+                                                                                    })}
+                                                                                </div>
+                                                                            </div>
+
                                                                             {job.items.length > 0 && (
                                                                                 <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-3 text-xs">
                                                                                     <p className="font-semibold text-foreground">Parts &amp; Items Used</p>

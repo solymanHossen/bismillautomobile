@@ -175,6 +175,17 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
                 ->get(['id', 'name', 'sku', 'stock_qty'])
             : [];
 
+        $canAssignBookings = $user && ($user->isSuperAdmin() || \App\Models\RolePermission::hasPermission($user->role, 'manage_bookings'));
+        $mechanics = $canAssignBookings
+            ? User::query()
+                ->whereIn('role', [\App\Enums\UserRole::SuperAdmin->value, \App\Enums\UserRole::Staff->value])
+                ->orderBy('name')
+                ->get(['id', 'name'])
+            : [];
+        $assignedBookingIds = $canAssignBookings
+            ? JobCard::query()->whereNotNull('booking_id')->pluck('booking_id')->values()->all()
+            : [];
+
         return Inertia::render('dashboard', [
             'stats' => [
                 'totalBookings' => (clone $bookingsQuery)->count(),
@@ -189,11 +200,14 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
                 'full_name',
                 'phone',
                 'service_or_vehicle',
+                'vehicle_model_or_pickup',
                 'preferred_date',
                 'status',
                 'created_at',
             ]),
             'lowStockProducts' => $lowStockProducts,
+            'mechanics' => $mechanics,
+            'assignedBookingIds' => $assignedBookingIds,
         ]);
     })->name('dashboard');
 
@@ -309,10 +323,23 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
                 ->all()
             : [];
 
-        $jobCards = $phoneVariants !== []
+        $bookingIds = $bookings->pluck('id')->all();
+
+        $jobCards = ($bookingIds !== [] || $phoneVariants !== [])
             ? JobCard::query()
                 ->with(['items', 'mechanic:id,name'])
-                ->where(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'))
+                ->where(function ($q) use ($bookingIds, $phoneVariants, $applyPhoneMatch) {
+                    if ($bookingIds !== []) {
+                        $q->whereIn('booking_id', $bookingIds);
+                    }
+                    if ($phoneVariants !== []) {
+                        if ($bookingIds !== []) {
+                            $q->orWhere(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'));
+                        } else {
+                            $applyPhoneMatch($q, 'customer_phone');
+                        }
+                    }
+                })
                 ->latest()
                 ->get()
                 ->map
@@ -408,6 +435,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     });
 
     Route::middleware('permission:manage_bookings')->group(function () {
+        Route::post('bookings/{booking}/assign', [JobCardController::class, 'assignFromBooking'])->name('bookings.assign');
         Route::get('job-cards', [JobCardController::class, 'index'])->name('job-cards.index');
         Route::post('job-cards', [JobCardController::class, 'store'])->name('job-cards.store');
         Route::put('job-cards/{jobCard}', [JobCardController::class, 'update'])->name('job-cards.update');

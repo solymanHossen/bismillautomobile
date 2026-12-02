@@ -9,9 +9,11 @@ use App\Models\JobCard;
 use App\Models\JobCardItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\JobCardStageMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -47,12 +49,17 @@ class JobCardController extends Controller
             ->toFrontendArray()
             ->values();
 
+        $assignedBookingIds = JobCard::query()
+            ->whereNotNull('booking_id')
+            ->pluck('booking_id');
+
         $pendingBookings = Booking::query()
             ->where('division', 'workshop')
             ->whereIn('status', ['pending', 'confirmed'])
+            ->whereNotIn('id', $assignedBookingIds)
             ->latest()
             ->limit(20)
-            ->get(['id', 'reference_code', 'full_name', 'phone', 'service_or_vehicle', 'vehicle_model_or_pickup']);
+            ->get(['id', 'reference_code', 'full_name', 'phone', 'service_or_vehicle', 'vehicle_model_or_pickup', 'preferred_date']);
 
         return Inertia::render('admin/job-cards', [
             'jobCards' => $jobCards,
@@ -178,6 +185,58 @@ class JobCardController extends Controller
         return back()->with('success', "Job Card {$jobCode} created.");
     }
 
+    public function assignFromBooking(Request $request, Booking $booking): RedirectResponse
+    {
+        $validated = $request->validate([
+            'assigned_mechanic_id' => ['required', 'exists:users,id'],
+            'vehicle_number' => ['nullable', 'string', 'max:60'],
+            'service_charge' => ['nullable', 'integer', 'min:0'],
+            'estimated_delivery' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $existing = JobCard::where('booking_id', $booking->id)->first();
+
+        if ($existing) {
+            $existing->update([
+                'assigned_mechanic_id' => (int) $validated['assigned_mechanic_id'],
+            ]);
+            $jobCard = $existing->fresh(['mechanic:id,name']);
+        } else {
+            $jobCode = 'JC-' . strtoupper(Str::random(6));
+            $serviceCharge = (int) ($validated['service_charge'] ?? 0);
+            $vehicleNumber = trim((string) ($validated['vehicle_number'] ?? ''));
+
+            $jobCard = DB::transaction(function () use ($booking, $validated, $jobCode, $serviceCharge, $vehicleNumber): JobCard {
+                $created = JobCard::create([
+                    'job_code' => $jobCode,
+                    'booking_id' => $booking->id,
+                    'vehicle_number' => $vehicleNumber !== '' ? strtoupper($vehicleNumber) : $booking->reference_code,
+                    'vehicle_model' => $booking->vehicle_model_or_pickup ?: $booking->service_or_vehicle,
+                    'customer_name' => $booking->full_name,
+                    'customer_phone' => $booking->phone,
+                    'assigned_mechanic_id' => (int) $validated['assigned_mechanic_id'],
+                    'stage' => 'inspection',
+                    'service_charge' => $serviceCharge,
+                    'parts_total' => 0,
+                    'discount' => 0,
+                    'total_amount' => $serviceCharge,
+                    'paid_amount' => 0,
+                    'payment_status' => 'unpaid',
+                    'estimated_delivery' => $validated['estimated_delivery'] ?: $booking->preferred_date,
+                    'notes' => $booking->notes ?: "Service: {$booking->service_or_vehicle}",
+                ]);
+
+                $booking->update(['status' => 'confirmed']);
+
+                return $created;
+            });
+
+            $jobCard->load('mechanic:id,name');
+        }
+
+        return back()->with('success', "Assigned {$booking->reference_code} to {$jobCard->mechanic?->name} ({$jobCard->job_code}).");
+    }
+
     public function update(Request $request, JobCard $jobCard): RedirectResponse
     {
         $validated = $request->validate([
@@ -188,8 +247,9 @@ class JobCardController extends Controller
             'paid_amount' => ['sometimes', 'required', 'integer', 'min:0'],
         ]);
 
-        DB::transaction(function () use ($jobCard, $validated): void {
-            $previousStage = $jobCard->stage;
+        $previousStage = $jobCard->stage;
+
+        DB::transaction(function () use ($jobCard, $validated, $previousStage): void {
 
             $serviceCharge = array_key_exists('service_charge', $validated)
                 ? (int) $validated['service_charge']
@@ -236,7 +296,29 @@ class JobCardController extends Controller
             }
         });
 
+        $jobCard->refresh()->load(['mechanic:id,name', 'booking.user:id,email']);
+        $becameDone = ($jobCard->stage === 'ready' && $previousStage !== 'ready')
+            || ($jobCard->stage === 'delivered' && ! in_array($previousStage, ['ready', 'delivered'], true));
+
+        if ($becameDone) {
+            $this->notifyCustomerStage($jobCard, $jobCard->booking, isNewAssignment: false);
+        }
+
         return back()->with('success', "Job Card {$jobCard->job_code} updated.");
+    }
+
+    private function notifyCustomerStage(JobCard $jobCard, ?Booking $booking, bool $isNewAssignment): void
+    {
+        $email = $booking?->email ?: $booking?->user?->email;
+        if (! filled($email)) {
+            return;
+        }
+
+        try {
+            Notification::route('mail', $email)->notify(new JobCardStageMail($jobCard, $isNewAssignment));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function destroy(JobCard $jobCard): RedirectResponse

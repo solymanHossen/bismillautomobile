@@ -1,11 +1,17 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem, type SharedData, type UserRole } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/react';
-import { AlertTriangle, ArrowUpRight, Boxes, CalendarCheck, Car, Users, Wrench } from 'lucide-react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { AlertTriangle, ArrowUpRight, Boxes, CalendarCheck, Car, UserCheck, Users, Wrench } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -33,6 +39,11 @@ interface LowStockProductRow {
     stock_qty: number;
 }
 
+interface MechanicOption {
+    id: number;
+    name: string;
+}
+
 interface DashboardProps {
     stats?: {
         totalBookings: number;
@@ -42,17 +53,61 @@ interface DashboardProps {
     };
     recentBookings?: BookingRow[];
     lowStockProducts?: LowStockProductRow[];
+    mechanics?: MechanicOption[];
+    assignedBookingIds?: number[];
 }
 
 export default function Dashboard({
     stats = { totalBookings: 0, workshopBookings: 0, rentalBookings: 0, totalUsers: null },
     recentBookings = [],
     lowStockProducts = [],
+    mechanics = [],
+    assignedBookingIds = [],
 }: DashboardProps) {
     const { auth } = usePage<SharedData>().props;
     const userRole = auth.user?.role ?? 'customer';
     const permissions = auth.permissions ?? {};
     const isAdminOrStaff = userRole === 'super-admin' || userRole === 'staff';
+    const canAssignBookings = userRole === 'super-admin' || Boolean(permissions.manage_bookings);
+
+    const [assignTarget, setAssignTarget] = useState<BookingRow | null>(null);
+    const [mechanicId, setMechanicId] = useState<string>(mechanics[0] ? String(mechanics[0].id) : '');
+    const [vehicleNumber, setVehicleNumber] = useState('');
+    const [serviceCharge, setServiceCharge] = useState('0');
+    const [estimatedDelivery, setEstimatedDelivery] = useState('');
+    const [assigning, setAssigning] = useState(false);
+
+    const openAssignDialog = (booking: BookingRow) => {
+        setAssignTarget(booking);
+        setMechanicId(mechanics[0] ? String(mechanics[0].id) : '');
+        setVehicleNumber('');
+        setServiceCharge('0');
+        setEstimatedDelivery(booking.preferred_date ?? '');
+    };
+
+    const submitAssignment = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!assignTarget || !mechanicId) return;
+        setAssigning(true);
+        router.post(
+            `/admin/bookings/${assignTarget.id}/assign`,
+            {
+                assigned_mechanic_id: Number(mechanicId),
+                vehicle_number: vehicleNumber || null,
+                service_charge: Number(serviceCharge || 0),
+                estimated_delivery: estimatedDelivery || null,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setAssignTarget(null),
+                onError: (errors) => {
+                    const first = Object.values(errors)[0];
+                    if (first) toast.error(String(first));
+                },
+                onFinish: () => setAssigning(false),
+            },
+        );
+    };
 
     const statCards = [
         {
@@ -253,9 +308,29 @@ export default function Dashboard({
                                                 {booking.preferred_date ? ` • ${booking.preferred_date}` : ''}
                                             </div>
                                         </div>
-                                        <Badge variant="secondary" className="w-fit px-3 py-1 text-xs capitalize">
-                                            {booking.status}
-                                        </Badge>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <Badge variant="secondary" className="w-fit px-3 py-1 text-xs capitalize">
+                                                {booking.status}
+                                            </Badge>
+                                            {canAssignBookings && booking.division === 'workshop' && (
+                                                assignedBookingIds.includes(booking.id) ? (
+                                                    <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs">
+                                                        <Link href="/admin/job-cards">Assigned (Job Card)</Link>
+                                                    </Badge>
+                                                ) : (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => openAssignDialog(booking)}
+                                                        className="h-7 gap-1 rounded-full px-3 text-xs font-semibold"
+                                                    >
+                                                        <UserCheck className="h-3.5 w-3.5 text-primary" />
+                                                        <span>Assign Mechanic</span>
+                                                    </Button>
+                                                )
+                                            )}
+                                        </div>
                                     </div>
                                 ))}
                             </div>
@@ -263,6 +338,72 @@ export default function Dashboard({
                     </CardContent>
                 </Card>
             </div>
+
+            <Dialog open={Boolean(assignTarget)} onOpenChange={(open) => !open && setAssignTarget(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Assign Mechanic — {assignTarget?.reference_code}</DialogTitle>
+                        <DialogDescription>
+                            Create a live Job Card for {assignTarget?.full_name} ({assignTarget?.service_or_vehicle}).
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitAssignment} className="space-y-4">
+                        <div className="space-y-1.5">
+                            <Label>Select Mechanic / Staff</Label>
+                            <Select value={mechanicId} onValueChange={setMechanicId}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Choose mechanic" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {mechanics.map((m) => (
+                                        <SelectItem key={m.id} value={String(m.id)}>
+                                            {m.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <Label>Vehicle Reg. No (Optional)</Label>
+                                <Input
+                                    value={vehicleNumber}
+                                    onChange={(e) => setVehicleNumber(e.target.value)}
+                                    placeholder="e.g. DHA-GA-21-4455"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Est. Service Charge (৳)</Label>
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    value={serviceCharge}
+                                    onChange={(e) => setServiceCharge(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <Label>Estimated Delivery (Optional)</Label>
+                            <Input
+                                value={estimatedDelivery}
+                                onChange={(e) => setEstimatedDelivery(e.target.value)}
+                                placeholder="e.g. Tomorrow 5 PM"
+                            />
+                        </div>
+
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setAssignTarget(null)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={assigning || !mechanicId}>
+                                {assigning ? 'Assigning...' : 'Assign & Create Job Card'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }
