@@ -9,6 +9,11 @@ class ProductSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command?->warn(static::class . ' is disabled in production to protect live data.');
+
+            return;
+        }
         $products = [
             [
                 'slug' => 'toyota-genuine-engine-oil-0w20',
