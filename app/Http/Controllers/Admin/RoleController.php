@@ -44,7 +44,7 @@ class RoleController extends Controller
 
         return Inertia::render('admin/roles', [
             'users' => User::query()
-                ->orderByRaw("FIELD(role, 'super-admin', 'staff', 'customer')")
+                ->orderByRaw("CASE role WHEN 'super-admin' THEN 1 WHEN 'staff' THEN 2 WHEN 'customer' THEN 3 ELSE 4 END")
                 ->latest()
                 ->get(['id', 'name', 'email', 'phone', 'role', 'created_at']),
             'roles' => $roles,
