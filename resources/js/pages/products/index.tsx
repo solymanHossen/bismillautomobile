@@ -10,6 +10,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
+import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { ProductCard } from '@/components/products/product-card';
 import {
     MobileFilterSheet,
@@ -270,7 +271,7 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground font-sans">
             <Head title="Auto Parts & Cars Marketplace | Bismillah Automobile" />
-            <Header onSelectBookingMode={() => router.visit('/#booking')} />
+            <Header onSelectBookingMode={(mode, preset) => openQuickBooking(mode, preset)} />
 
             {/* Main Catalog Workspace: Minimal Shadcn Header + Sticky Sidebar + Responsive Grid */}
             <main className="flex-1 py-6 sm:py-8">

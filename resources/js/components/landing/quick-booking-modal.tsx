@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 import { type SharedData } from '@/types';
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, Car, CheckCircle2, Loader2, ShieldCheck, Wrench } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -36,6 +36,12 @@ const RENTAL_OPTIONS = [
     'Dhaka Airport Transfer',
     'Outstation Tour Package',
 ];
+
+export function openQuickBooking(mode: 'workshop' | 'rental' = 'workshop', preset?: string) {
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('open-quick-booking', { detail: { mode, preset } }));
+    }
+}
 
 export function QuickBookingModal({
     open,
@@ -85,15 +91,6 @@ export function QuickBookingModal({
     const activeOptions = currentOptions.includes(form.data.service_or_vehicle)
         ? currentOptions
         : [form.data.service_or_vehicle, ...currentOptions];
-
-    const switchMode = (mode: 'workshop' | 'rental') => {
-        const nextDefault = mode === 'rental' ? RENTAL_OPTIONS[0] : (workshopOptions[0] ?? 'Dent Removal & Chassis');
-        form.setData((prev) => ({
-            ...prev,
-            division: mode,
-            service_or_vehicle: nextDefault,
-        }));
-    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -169,34 +166,6 @@ export function QuickBookingModal({
                                 Submit your booking in seconds — our Porabari Bazar team will confirm shortly.
                             </DialogDescription>
                         </DialogHeader>
-
-                        {/* Division Switch */}
-                        <div className="bg-muted grid grid-cols-2 gap-1.5 rounded-xl p-1">
-                            <button
-                                type="button"
-                                onClick={() => switchMode('workshop')}
-                                className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all ${
-                                    form.data.division === 'workshop'
-                                        ? 'bg-background text-foreground shadow-xs'
-                                        : 'text-muted-foreground hover:text-foreground'
-                                }`}
-                            >
-                                <Wrench className="h-3.5 w-3.5 text-primary" />
-                                <span>Workshop Service</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => switchMode('rental')}
-                                className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all ${
-                                    form.data.division === 'rental'
-                                        ? 'bg-background text-foreground shadow-xs'
-                                        : 'text-muted-foreground hover:text-foreground'
-                                }`}
-                            >
-                                <Car className="h-3.5 w-3.5 text-primary" />
-                                <span>Rent A Car</span>
-                            </button>
-                        </div>
 
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div className="space-y-1.5">

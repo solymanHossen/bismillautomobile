@@ -12,6 +12,7 @@ import {
     Wrench,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { QuickBookingModal, openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,29 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
     const getInitials = useInitials();
     const [scrolled, setScrolled] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [quickBookingOpen, setQuickBookingOpen] = useState(false);
+    const [quickBookingMode, setQuickBookingMode] = useState<'workshop' | 'rental'>('workshop');
+    const [quickBookingPreset, setQuickBookingPreset] = useState<string | undefined>(undefined);
+
+    useEffect(() => {
+        const handleOpenBooking = (event: Event) => {
+            const custom = event as CustomEvent<{ mode?: 'workshop' | 'rental'; preset?: string }>;
+            setQuickBookingMode(custom.detail?.mode ?? 'workshop');
+            setQuickBookingPreset(custom.detail?.preset);
+            setQuickBookingOpen(true);
+        };
+
+        window.addEventListener('open-quick-booking', handleOpenBooking);
+
+        if (window.location.hash === '#booking') {
+            setQuickBookingMode('workshop');
+            setQuickBookingPreset(undefined);
+            setQuickBookingOpen(true);
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+
+        return () => window.removeEventListener('open-quick-booking', handleOpenBooking);
+    }, []);
 
     const user = auth?.user;
     const isStaffOrAdmin = Boolean(user && user.role !== 'customer');
@@ -422,7 +446,13 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                 </div>
             </div>
         </header>
-        <FloatingContactWidget onSelectBookingMode={onSelectBookingMode} />
+        <FloatingContactWidget onSelectBookingMode={onSelectBookingMode ?? ((mode, preset) => openQuickBooking(mode, preset))} />
+        <QuickBookingModal
+            open={quickBookingOpen}
+            onOpenChange={setQuickBookingOpen}
+            initialMode={quickBookingMode}
+            initialPreset={quickBookingPreset}
+        />
         </>
     );
 }

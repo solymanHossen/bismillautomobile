@@ -1,5 +1,6 @@
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
+import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,12 +55,12 @@ export default function ServiceShow({ slug, service: propService, services: prop
     const [activePhotoIdx, setActivePhotoIdx] = useState(0);
     const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
-    const handleSelectBookingMode = () => {
-        router.visit('/#booking');
+    const handleSelectBookingMode = (mode: 'workshop' | 'rental' = 'workshop', preset?: string) => {
+        openQuickBooking(mode, preset ?? service.title);
     };
 
     const scrollToBooking = () => {
-        router.visit('/#booking');
+        openQuickBooking('workshop', service.title);
     };
 
     const processSteps = [

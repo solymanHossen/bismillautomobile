@@ -1,5 +1,6 @@
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
+import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -124,6 +125,17 @@ export interface RentCarRouteItem {
 
 type VehicleCategoryFilter = 'all' | RentalVehicle['category'];
 
+const VALID_CATEGORIES: VehicleCategoryFilter[] = ['all', 'Private Car', 'Noah Microbus', 'HiAce Van', 'SUV'];
+
+function resolveInitialCategory(): VehicleCategoryFilter {
+    if (typeof window === 'undefined') return 'all';
+    const param = new URLSearchParams(window.location.search).get('category');
+    if (param && VALID_CATEGORIES.includes(param as VehicleCategoryFilter)) {
+        return param as VehicleCategoryFilter;
+    }
+    return 'all';
+}
+
 export default function RentCarIndex({
     cars = RENTAL_VEHICLES,
     routes = [],
@@ -132,7 +144,7 @@ export default function RentCarIndex({
     routes?: RentCarRouteItem[];
 }) {
     const [searchQuery, setSearchQuery] = useState('');
-    const [category, setCategory] = useState<VehicleCategoryFilter>('all');
+    const [category, setCategory] = useState<VehicleCategoryFilter>(resolveInitialCategory);
 
     const [bookingTarget, setBookingTarget] = useState<RentalVehicle | null>(null);
     const [selectedRouteId, setSelectedRouteId] = useState<string>('custom');
@@ -197,8 +209,8 @@ export default function RentCarIndex({
         }
     };
 
-    const handleSelectBookingMode = () => {
-        router.visit('/#booking');
+    const handleSelectBookingMode = (mode: 'workshop' | 'rental' = 'workshop', preset?: string) => {
+        openQuickBooking(mode, preset);
     };
 
     const filteredCars = useMemo(() => {

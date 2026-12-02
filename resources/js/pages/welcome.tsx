@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { CustomerReviews, type ReviewItem } from '@/components/landing/customer-reviews';
 import { FaqSection, type FaqItem } from '@/components/landing/faq-section';
 import { FleetRental } from '@/components/landing/fleet-rental';
@@ -7,7 +6,7 @@ import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { Hero } from '@/components/landing/hero';
 import { ProductsCarousel } from '@/components/landing/products-carousel';
-import { QuickBookingModal } from '@/components/landing/quick-booking-modal';
+import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { SpareParts } from '@/components/landing/spare-parts';
 import { YoutubeShowcase, type YoutubeVideoItem } from '@/components/landing/youtube-showcase';
 import { type AutoProduct } from '@/data/products';
@@ -25,21 +24,9 @@ interface WelcomeProps {
 }
 
 export default function Welcome({ services = WORKSHOP_SERVICES, products, landingContent }: WelcomeProps) {
-    const [bookingOpen, setBookingOpen] = useState(false);
-    const [bookingMode, setBookingMode] = useState<'workshop' | 'rental'>('workshop');
-    const [bookingPreset, setBookingPreset] = useState<string | undefined>(undefined);
-
     const handleSelectBookingMode = (mode: 'workshop' | 'rental', preset?: string) => {
-        setBookingMode(mode);
-        setBookingPreset(preset);
-        setBookingOpen(true);
+        openQuickBooking(mode, preset);
     };
-
-    useEffect(() => {
-        if (typeof window !== 'undefined' && window.location.hash === '#booking') {
-            setBookingOpen(true);
-        }
-    }, []);
 
     return (
         <>
@@ -70,14 +57,6 @@ export default function Welcome({ services = WORKSHOP_SERVICES, products, landin
                 <div id="contact">
                     <Footer />
                 </div>
-
-                <QuickBookingModal
-                    open={bookingOpen}
-                    onOpenChange={setBookingOpen}
-                    initialMode={bookingMode}
-                    initialPreset={bookingPreset}
-                    services={services}
-                />
             </div>
         </>
     );

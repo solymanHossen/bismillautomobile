@@ -27,6 +27,7 @@ import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
+import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -345,7 +346,7 @@ export default function CustomerAccount({
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground font-sans">
             <Head title="My Account & Orders | Bismillah Automobile" />
-            <Header onSelectBookingMode={() => router.visit('/#booking')} />
+            <Header onSelectBookingMode={(mode, preset) => openQuickBooking(mode, preset)} />
 
             <main className="relative flex-1 py-6 sm:py-10">
                 <div

@@ -1,5 +1,6 @@
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
+import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -166,8 +167,8 @@ export default function ProductShow({
         });
     };
 
-    const handleSelectBookingMode = () => {
-        router.visit('/#booking');
+    const handleSelectBookingMode = (mode: 'workshop' | 'rental' = 'workshop', preset?: string) => {
+        openQuickBooking(mode, preset);
     };
 
     return (
@@ -324,7 +325,7 @@ export default function ProductShow({
                                         <Button
                                             size="lg"
                                             variant="outline"
-                                            onClick={() => router.visit('/#booking')}
+                                            onClick={() => openQuickBooking('workshop')}
                                             className="bg-background hover:bg-muted text-foreground border-border flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold"
                                         >
                                             <Wrench className="text-primary h-4 w-4" />

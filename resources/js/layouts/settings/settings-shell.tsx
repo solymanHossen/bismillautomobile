@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
+import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -32,7 +33,7 @@ export default function SettingsShell({ breadcrumbs, children }: SettingsShellPr
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground font-sans">
-            <Header onSelectBookingMode={() => router.visit('/#booking')} />
+            <Header onSelectBookingMode={(mode, preset) => openQuickBooking(mode, preset)} />
 
             <main className="flex-1 py-6 sm:py-10">
                 <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">

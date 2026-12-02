@@ -1,5 +1,6 @@
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
+import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -73,8 +74,8 @@ export default function ServicesIndex({ services = WORKSHOP_SERVICES }: Services
     const [searchQuery, setSearchQuery] = useState('');
     const [category, setCategory] = useState<CategoryFilter>('all');
 
-    const handleSelectBookingMode = () => {
-        router.visit('/#booking');
+    const handleSelectBookingMode = (mode: 'workshop' | 'rental' = 'workshop', preset?: string) => {
+        openQuickBooking(mode, preset);
     };
 
     const filteredServices = useMemo(() => {

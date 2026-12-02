@@ -104,7 +104,10 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                             key={item.id}
                             className="bg-card/95 group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border-0 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.08),0_2px_10px_-3px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-all duration-500 hover:shadow-[0_26px_56px_-14px_rgba(0,0,0,0.14),0_8px_20px_-6px_rgba(0,0,0,0.06)]"
                         >
-                            <div>
+                            <Link
+                                href={`/rent-car?category=${encodeURIComponent(item.category)}`}
+                                className="block cursor-pointer"
+                            >
                                 {/* Studio Image Showcase */}
                                 <div className="bg-muted/40 relative aspect-[16/10] overflow-hidden">
                                     <img
@@ -155,7 +158,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                                         </div>
                                     </div>
                                 </CardContent>
-                            </div>
+                            </Link>
 
                             <CardFooter className="bg-muted/[0.22] flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
                                 <a
