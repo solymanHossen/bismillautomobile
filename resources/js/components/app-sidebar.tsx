@@ -187,7 +187,7 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+            <SidebarHeader className="border-sidebar-border/60 border-b pb-3">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
@@ -203,9 +203,11 @@ export function AppSidebar() {
                 <NavMain items={navItems} />
             </SidebarContent>
 
-            <SidebarFooter>
+            <SidebarFooter className="gap-2">
                 <NavFooter items={footerNavItems} className="mt-auto" />
-                <NavUser />
+                <div className="border-sidebar-border/60 border-t pt-2">
+                    <NavUser />
+                </div>
             </SidebarFooter>
         </Sidebar>
     );
