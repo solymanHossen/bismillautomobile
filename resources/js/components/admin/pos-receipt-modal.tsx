@@ -1,0 +1,360 @@
+import { BrandLogo } from '@/components/landing/brand-logo';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Separator } from '@/components/ui/separator';
+import { MapPin, Phone, Printer, Receipt, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+
+export interface PosReceiptItem {
+    id: number;
+    itemName: string;
+    itemSku?: string;
+    unitPrice: number;
+    quantity: number;
+    lineTotal: number;
+}
+
+export interface PosReceiptData {
+    invoiceCode: string;
+    customerName: string;
+    customerPhone?: string;
+    subtotal: number;
+    discount: number;
+    totalAmount: number;
+    paidAmount: number;
+    dueAmount: number;
+    paymentMethod: string;
+    paymentStatus: 'paid' | 'partial' | 'unpaid';
+    actorName?: string;
+    items: PosReceiptItem[];
+    createdAt: string;
+}
+
+interface PosReceiptModalProps {
+    invoice: PosReceiptData | null;
+    onClose: () => void;
+}
+
+function escapeHtml(text: string): string {
+    return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
+    const [paperSize, setPaperSize] = useState<'standard' | 'thermal'>('standard');
+
+    const handlePrint = () => {
+        if (!invoice || typeof window === 'undefined') return;
+
+        const isThermal = paperSize === 'thermal';
+        const origin = window.location.origin;
+        const rowsHtml = invoice.items
+            .map(
+                (item, idx) => `
+                <tr>
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;color:#6b7280;">${idx + 1}</td>
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#111827;">
+                        ${escapeHtml(item.itemName)}
+                        ${item.itemSku ? `<div style="font-size:10px;color:#6b7280;font-family:monospace;">${escapeHtml(item.itemSku)}</div>` : ''}
+                    </td>
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:center;font-family:monospace;">${item.quantity}</td>
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-family:monospace;">৳${item.unitPrice.toLocaleString()}</td>
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;font-family:monospace;">৳${item.lineTotal.toLocaleString()}</td>
+                </tr>`,
+            )
+            .join('');
+
+        const printWindow = window.open('', '_blank', isThermal ? 'width=380,height=720' : 'width=840,height=900');
+        if (!printWindow) {
+            window.print();
+            return;
+        }
+
+        printWindow.document.write(`<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Receipt ${escapeHtml(invoice.invoiceCode)} — Bismillah Automobile</title>
+    <style>
+        @page { margin: ${isThermal ? '6mm' : '14mm'}; size: ${isThermal ? '80mm auto' : 'A4'}; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #111827;
+            margin: 0;
+            padding: ${isThermal ? '10px' : '24px'};
+            background: #ffffff;
+            font-size: ${isThermal ? '11px' : '13px'};
+        }
+        .wrap { max-width: ${isThermal ? '300px' : '720px'}; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #dc2626; padding-bottom: 14px; margin-bottom: 16px; gap: 12px; }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand img { height: ${isThermal ? '34px' : '44px'}; width: auto; }
+        .brand-title { font-size: ${isThermal ? '15px' : '19px'}; font-weight: 900; letter-spacing: 0.04em; line-height: 1.1; }
+        .brand-sub { font-size: 10px; font-weight: 800; letter-spacing: 0.35em; color: #dc2626; margin-top: 3px; }
+        .meta-right { text-align: right; }
+        .inv-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: #6b7280; font-weight: 700; }
+        .inv-code { font-family: monospace; font-size: ${isThermal ? '13px' : '16px'}; font-weight: 800; color: #111827; margin-top: 2px; }
+        .badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; text-transform: uppercase; background: ${invoice.paymentStatus === 'paid' ? '#dcfce7' : '#fef3c7'}; color: ${invoice.paymentStatus === 'paid' ? '#166534' : '#92400e'}; }
+        .info-grid { display: grid; grid-template-columns: ${isThermal ? '1fr' : '1fr 1fr'}; gap: 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+        th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; border-bottom: 2px solid #e5e7eb; padding: 8px 6px; }
+        .totals { margin-left: auto; width: ${isThermal ? '100%' : '280px'}; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; }
+        .t-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; }
+        .t-total { border-top: 1px dashed #d1d5db; padding-top: 8px; margin-top: 6px; font-size: 15px; font-weight: 900; color: #dc2626; }
+        .footer { margin-top: 22px; padding-top: 12px; border-top: 1px dashed #d1d5db; text-align: center; font-size: 11px; color: #6b7280; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="header">
+            <div>
+                <div class="brand">
+                    <img src="${origin}/images/bismillah-emblem.png" alt="Bismillah Auto" />
+                    <div>
+                        <div class="brand-title">BISMILLAH</div>
+                        <div class="brand-sub">// AUTO</div>
+                    </div>
+                </div>
+                <div style="margin-top:8px;font-size:11px;color:#4b5563;">
+                    Porabari Bazar, Gazipur • Hotline: 01723-955460
+                </div>
+            </div>
+            <div class="meta-right">
+                <div class="inv-tag">Official Receipt</div>
+                <div class="inv-code">${escapeHtml(invoice.invoiceCode)}</div>
+                <span class="badge">${escapeHtml(invoice.paymentStatus)}</span>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div>
+                <div style="font-size:10px;text-transform:uppercase;color:#6b7280;font-weight:700;">Billed To</div>
+                <div style="font-weight:700;margin-top:2px;">${escapeHtml(invoice.customerName)}</div>
+                ${invoice.customerPhone ? `<div style="font-family:monospace;color:#4b5563;">${escapeHtml(invoice.customerPhone)}</div>` : ''}
+            </div>
+            <div style="${isThermal ? '' : 'text-align:right;'}">
+                <div style="font-size:10px;text-transform:uppercase;color:#6b7280;font-weight:700;">Invoice Details</div>
+                <div style="margin-top:2px;">Date: <strong>${escapeHtml(invoice.createdAt)}</strong></div>
+                <div>Payment: <strong style="text-transform:uppercase;">${escapeHtml(invoice.paymentMethod)}</strong></div>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:28px;">#</th>
+                    <th>Item / Service</th>
+                    <th style="text-align:center;">Qty</th>
+                    <th style="text-align:right;">Rate</th>
+                    <th style="text-align:right;">Total</th>
+                </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+        </table>
+
+        <div class="totals">
+            <div class="t-row"><span>Subtotal</span><span style="font-family:monospace;">৳${invoice.subtotal.toLocaleString()}</span></div>
+            ${invoice.discount > 0 ? `<div class="t-row" style="color:#059669;"><span>Discount</span><span style="font-family:monospace;">-৳${invoice.discount.toLocaleString()}</span></div>` : ''}
+            <div class="t-row t-total"><span>Net Total</span><span style="font-family:monospace;">৳${invoice.totalAmount.toLocaleString()}</span></div>
+            <div class="t-row" style="margin-top:6px;"><span>Paid (${escapeHtml(invoice.paymentMethod.toUpperCase())})</span><span style="font-family:monospace;font-weight:700;">৳${invoice.paidAmount.toLocaleString()}</span></div>
+            ${invoice.dueAmount > 0 ? `<div class="t-row" style="color:#dc2626;font-weight:700;"><span>Balance Due</span><span style="font-family:monospace;">৳${invoice.dueAmount.toLocaleString()}</span></div>` : ''}
+        </div>
+
+        <div class="footer">
+            <div><strong>Thank you for choosing Bismillah Automobile &amp; Servicing Center!</strong></div>
+            <div style="margin-top:4px;">Genuine Parts · Master Workshop · Sky Net Rent A Car</div>
+        </div>
+    </div>
+    <script>
+        window.onload = function () { setTimeout(function () { window.print(); }, 250); };
+    </script>
+</body>
+</html>`);
+        printWindow.document.close();
+    };
+
+    return (
+        <Dialog open={Boolean(invoice)} onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="max-h-[92vh] overflow-y-auto p-0 sm:max-w-2xl">
+                <DialogHeader className="border-border flex flex-row items-center justify-between border-b px-6 py-4">
+                    <div className="flex items-center gap-2">
+                        <Receipt className="text-primary h-4 w-4" />
+                        <DialogTitle className="text-base font-extrabold">
+                            Official Receipt — {invoice?.invoiceCode}
+                        </DialogTitle>
+                    </div>
+                    <div className="bg-muted mr-6 flex items-center gap-1 rounded-full p-0.5 text-[11px] font-semibold">
+                        <button
+                            type="button"
+                            onClick={() => setPaperSize('standard')}
+                            className={`rounded-full px-2.5 py-1 transition-colors ${
+                                paperSize === 'standard' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground'
+                            }`}
+                        >
+                            A4 Invoice
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setPaperSize('thermal')}
+                            className={`rounded-full px-2.5 py-1 transition-colors ${
+                                paperSize === 'thermal' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground'
+                            }`}
+                        >
+                            80mm POS
+                        </button>
+                    </div>
+                </DialogHeader>
+
+                {invoice && (
+                    <div className="p-6">
+                        <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-xs">
+                            {/* Top Branded Banner */}
+                            <div className="border-primary/80 bg-muted/30 flex flex-col justify-between gap-4 border-b-2 p-5 sm:flex-row sm:items-center">
+                                <div className="space-y-2">
+                                    <BrandLogo />
+                                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                                        <span className="inline-flex items-center gap-1">
+                                            <MapPin className="text-primary h-3 w-3" />
+                                            Porabari Bazar, Gazipur
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 font-mono">
+                                            <Phone className="text-primary h-3 w-3" />
+                                            01723-955460
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="sm:text-right">
+                                    <p className="text-muted-foreground text-[10px] font-bold tracking-widest uppercase">
+                                        Official Tax &amp; Sales Receipt
+                                    </p>
+                                    <p className="font-mono text-lg font-black text-foreground">{invoice.invoiceCode}</p>
+                                    <Badge
+                                        variant={invoice.paymentStatus === 'paid' ? 'default' : 'secondary'}
+                                        className="mt-1 text-[10px] uppercase"
+                                    >
+                                        {invoice.paymentStatus}
+                                    </Badge>
+                                </div>
+                            </div>
+
+                            {/* Customer & Invoice Info */}
+                            <div className="grid gap-4 border-b border-border bg-muted/15 px-5 py-3.5 text-xs sm:grid-cols-2">
+                                <div className="space-y-0.5">
+                                    <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">Billed To</p>
+                                    <p className="text-sm font-bold text-foreground">{invoice.customerName}</p>
+                                    {invoice.customerPhone && (
+                                        <p className="font-mono text-muted-foreground">{invoice.customerPhone}</p>
+                                    )}
+                                </div>
+                                <div className="space-y-0.5 sm:text-right">
+                                    <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">Receipt Info</p>
+                                    <p className="text-foreground">
+                                        Date: <span className="font-semibold">{invoice.createdAt}</span>
+                                    </p>
+                                    <p className="text-foreground">
+                                        Method: <span className="font-semibold uppercase">{invoice.paymentMethod}</span>
+                                        {invoice.actorName ? ` • By ${invoice.actorName}` : ''}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Items Table */}
+                            <div className="overflow-x-auto px-5 py-4">
+                                <table className="w-full text-left text-xs">
+                                    <thead>
+                                        <tr className="border-b border-border text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                                            <th className="pb-2 pr-2">#</th>
+                                            <th className="pb-2">Item / Service</th>
+                                            <th className="pb-2 text-center">Qty</th>
+                                            <th className="pb-2 text-right">Rate</th>
+                                            <th className="pb-2 text-right">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-border/60">
+                                        {invoice.items.map((item, idx) => (
+                                            <tr key={item.id}>
+                                                <td className="py-2.5 pr-2 font-mono text-muted-foreground">{idx + 1}</td>
+                                                <td className="py-2.5 font-semibold text-foreground">
+                                                    <div>{item.itemName}</div>
+                                                    {item.itemSku && (
+                                                        <div className="font-mono text-[10px] text-muted-foreground">{item.itemSku}</div>
+                                                    )}
+                                                </td>
+                                                <td className="py-2.5 text-center font-mono">{item.quantity}</td>
+                                                <td className="py-2.5 text-right font-mono text-muted-foreground">
+                                                    ৳{item.unitPrice.toLocaleString()}
+                                                </td>
+                                                <td className="py-2.5 text-right font-mono font-bold text-foreground">
+                                                    ৳{item.lineTotal.toLocaleString()}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Summary */}
+                            <div className="border-t border-border bg-muted/20 px-5 py-4">
+                                <div className="ml-auto max-w-xs space-y-1.5 text-xs">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">Subtotal</span>
+                                        <span className="font-mono font-semibold">৳{invoice.subtotal.toLocaleString()}</span>
+                                    </div>
+                                    {invoice.discount > 0 && (
+                                        <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                                            <span>Discount</span>
+                                            <span className="font-mono font-semibold">-৳{invoice.discount.toLocaleString()}</span>
+                                        </div>
+                                    )}
+                                    <Separator />
+                                    <div className="flex justify-between text-sm font-extrabold">
+                                        <span>Net Total</span>
+                                        <span className="font-mono text-primary">৳{invoice.totalAmount.toLocaleString()}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">
+                                            Paid ({invoice.paymentMethod.toUpperCase()})
+                                        </span>
+                                        <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                                            ৳{invoice.paidAmount.toLocaleString()}
+                                        </span>
+                                    </div>
+                                    {invoice.dueAmount > 0 && (
+                                        <div className="flex justify-between font-bold text-destructive">
+                                            <span>Balance Due</span>
+                                            <span className="font-mono">৳{invoice.dueAmount.toLocaleString()}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Footer Stamp */}
+                            <div className="border-t border-dashed border-border px-5 py-3 text-center text-[11px] text-muted-foreground">
+                                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                                    <ShieldCheck className="text-primary h-3.5 w-3.5" />
+                                    Thank you for choosing Bismillah Automobile &amp; Servicing Center!
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                <DialogFooter className="border-border border-t px-6 py-4">
+                    <Button type="button" variant="outline" onClick={onClose} className="rounded-full px-5">
+                        Close
+                    </Button>
+                    <Button type="button" onClick={handlePrint} className="gap-1.5 rounded-full px-6 font-semibold">
+                        <Printer className="h-4 w-4" />
+                        <span>Print {paperSize === 'thermal' ? '80mm Receipt' : 'A4 Invoice'}</span>
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

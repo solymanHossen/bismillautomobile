@@ -1,3 +1,4 @@
+import { PosReceiptModal } from '@/components/admin/pos-receipt-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -550,77 +551,7 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
             </div>
 
             {/* Printable Receipt Modal */}
-            <Dialog open={Boolean(receiptInvoice)} onOpenChange={(open) => !open && setReceiptInvoice(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Invoice {receiptInvoice?.invoiceCode}</DialogTitle>
-                        <DialogDescription>Bismillah Automobile — Porabari Bazar, Gazipur</DialogDescription>
-                    </DialogHeader>
-                    {receiptInvoice && (
-                        <div className="space-y-3 rounded-xl border border-border p-4 text-xs">
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">Customer:</span>
-                                <span className="font-bold">{receiptInvoice.customerName}</span>
-                            </div>
-                            {receiptInvoice.customerPhone && (
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Phone:</span>
-                                    <span className="font-mono">{receiptInvoice.customerPhone}</span>
-                                </div>
-                            )}
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">Date:</span>
-                                <span>{receiptInvoice.createdAt}</span>
-                            </div>
-                            <Separator />
-                            <div className="space-y-1.5">
-                                {receiptInvoice.items.map((item) => (
-                                    <div key={item.id} className="flex justify-between">
-                                        <span>
-                                            {item.itemName} × {item.quantity}
-                                        </span>
-                                        <span className="font-mono font-semibold">৳{item.lineTotal.toLocaleString()}</span>
-                                    </div>
-                                ))}
-                            </div>
-                            <Separator />
-                            <div className="flex justify-between">
-                                <span>Subtotal</span>
-                                <span className="font-mono">৳{receiptInvoice.subtotal.toLocaleString()}</span>
-                            </div>
-                            {receiptInvoice.discount > 0 && (
-                                <div className="flex justify-between text-emerald-600">
-                                    <span>Discount</span>
-                                    <span className="font-mono">-৳{receiptInvoice.discount.toLocaleString()}</span>
-                                </div>
-                            )}
-                            <div className="flex justify-between text-sm font-extrabold">
-                                <span>Total</span>
-                                <span className="font-mono text-primary">৳{receiptInvoice.totalAmount.toLocaleString()}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span>Paid ({receiptInvoice.paymentMethod.toUpperCase()})</span>
-                                <span className="font-mono font-semibold">৳{receiptInvoice.paidAmount.toLocaleString()}</span>
-                            </div>
-                            {receiptInvoice.dueAmount > 0 && (
-                                <div className="flex justify-between font-bold text-destructive">
-                                    <span>Due</span>
-                                    <span className="font-mono">৳{receiptInvoice.dueAmount.toLocaleString()}</span>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => setReceiptInvoice(null)}>
-                            Close
-                        </Button>
-                        <Button type="button" onClick={() => window.print()} className="gap-1.5">
-                            <Printer className="h-4 w-4" />
-                            Print Receipt
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <PosReceiptModal invoice={receiptInvoice} onClose={() => setReceiptInvoice(null)} />
 
             {/* Delete Confirmation */}
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
