@@ -105,7 +105,9 @@ Route::get('/rent-car', function () {
     ]);
 })->name('rent-car.index');
 
-Route::post('/rent-car/bookings', [RentBookingPublicController::class, 'store'])->name('rent-car.bookings.store');
+Route::post('/rent-car/bookings', [RentBookingPublicController::class, 'store'])
+    ->middleware('throttle:12,1')
+    ->name('rent-car.bookings.store');
 
 Route::get('/products', function () {
     return Inertia::render('products/index', [
@@ -140,10 +142,16 @@ Route::get('/products/{slug}', function (string $slug) {
     ]);
 })->name('products.show');
 
-Route::post('/products/orders', [ProductOrderPublicController::class, 'store'])->name('products.orders.store');
-Route::post('/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+Route::post('/products/orders', [ProductOrderPublicController::class, 'store'])
+    ->middleware('throttle:12,1')
+    ->name('products.orders.store');
+Route::post('/reviews', [ReviewController::class, 'store'])
+    ->middleware('throttle:12,1')
+    ->name('reviews.store');
 
-Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+Route::post('/bookings', [BookingController::class, 'store'])
+    ->middleware('throttle:12,1')
+    ->name('bookings.store');
 
 Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
     Route::get('dashboard', function () {

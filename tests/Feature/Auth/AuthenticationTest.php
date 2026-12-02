@@ -27,7 +27,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('home', absolute: false));
+        $response->assertRedirect(route('customer.account', absolute: false));
     }
 
     public function test_staff_and_admin_users_can_authenticate_to_dashboard()
