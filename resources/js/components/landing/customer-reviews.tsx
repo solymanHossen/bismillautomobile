@@ -1,9 +1,9 @@
 import { MessageSquarePlus, Quote, Star } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { Carousel, type CarouselApi, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,12 +22,30 @@ interface CustomerReviewsProps {
 }
 
 export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
+    const [carouselApi, setCarouselApi] = useState<CarouselApi>();
+    const [isPaused, setIsPaused] = useState(false);
     const [reviewOpen, setReviewOpen] = useState(false);
     const [customerName, setCustomerName] = useState('');
     const [serviceOrItem, setServiceOrItem] = useState('');
     const [rating, setRating] = useState(5);
     const [comment, setComment] = useState('');
     const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (!carouselApi || isPaused || reviewOpen || reviews.length <= 1) {
+            return;
+        }
+
+        const timer = window.setInterval(() => {
+            if (carouselApi.canScrollNext()) {
+                carouselApi.scrollNext();
+            } else {
+                carouselApi.scrollTo(0);
+            }
+        }, 3800);
+
+        return () => window.clearInterval(timer);
+    }, [carouselApi, isPaused, reviewOpen, reviews.length]);
 
     if (reviews.length === 0) return null;
 
@@ -118,16 +136,21 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                     </div>
                 </div>
 
-                {/* Borderless Shadow-Driven Review Carousel */}
-                <div className="relative px-0 sm:px-10">
+                {/* Full-Width Aligned Autoplay Review Carousel */}
+                <div
+                    className="relative"
+                    onMouseEnter={() => setIsPaused(true)}
+                    onMouseLeave={() => setIsPaused(false)}
+                >
                     <Carousel
+                        setApi={setCarouselApi}
                         opts={{
                             align: 'start',
-                            loop: reviews.length > 3,
+                            loop: true,
                         }}
                         className="w-full"
                     >
-                        <CarouselContent className="-ml-5 py-3">
+                        <CarouselContent className="-ml-5 items-stretch py-3">
                             {reviews.map((review, idx) => {
                                 const initials = review.name
                                     .split(' ')
@@ -139,9 +162,9 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                                 return (
                                     <CarouselItem
                                         key={review.id ?? idx}
-                                        className="basis-full pl-5 text-left md:basis-1/2 lg:basis-1/3"
+                                        className="flex basis-full pl-5 text-left md:basis-1/2 lg:basis-1/3"
                                     >
-                                        <Card className="bg-card/95 group flex h-full flex-col justify-between rounded-3xl border-0 p-6 shadow-[0_12px_36px_-10px_rgba(0,0,0,0.08),0_2px_10px_-3px_rgba(0,0,0,0.04)] backdrop-blur-xl transition-all duration-500 hover:shadow-[0_26px_56px_-14px_rgba(0,0,0,0.14),0_8px_20px_-6px_rgba(0,0,0,0.06)]">
+                                        <Card className="bg-card/95 border-border/65 group flex h-full w-full flex-col justify-between rounded-2xl border p-6 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.08)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_20px_42px_-14px_color-mix(in_oklch,var(--primary)_18%,transparent),0_8px_18px_-8px_rgba(0,0,0,0.08)]">
                                             <CardContent className="flex h-full flex-col justify-between space-y-5 p-0">
                                                 <div className="space-y-4">
                                                     <div className="flex items-center justify-between gap-2">
@@ -182,8 +205,8 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                                 );
                             })}
                         </CarouselContent>
-                        <CarouselPrevious className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -left-4 hidden cursor-pointer shadow-sm sm:flex" />
-                        <CarouselNext className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -right-4 hidden cursor-pointer shadow-sm sm:flex" />
+                        <CarouselPrevious className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -left-4 hidden cursor-pointer shadow-md xl:-left-5 sm:flex" />
+                        <CarouselNext className="bg-card border-border text-foreground hover:bg-primary hover:text-primary-foreground -right-4 hidden cursor-pointer shadow-md xl:-right-5 sm:flex" />
                     </Carousel>
                 </div>
             </div>
