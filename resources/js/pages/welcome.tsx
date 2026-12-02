@@ -42,7 +42,7 @@ export default function Welcome({ services = WORKSHOP_SERVICES, products, landin
                     <Hero onSelectBookingMode={handleSelectBookingMode} services={services} />
                     <ProductsCarousel products={products} />
                     <FleetRental onSelectBookingMode={handleSelectBookingMode} />
-                    <SpareParts onSelectBookingMode={handleSelectBookingMode} />
+                    <SpareParts products={products} />
                     <CustomerReviews reviews={landingContent?.reviews} />
                     <YoutubeShowcase
                         channelUrl={landingContent?.youtubeChannelUrl}
