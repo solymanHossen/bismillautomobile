@@ -32,6 +32,7 @@ const productSchema = z.object({
     brand: z.string().min(1, 'Brand is required').max(100),
     sku: z.string().min(2, 'SKU is required').max(60),
     price: z.coerce.number().min(0, 'Price must be 0 or higher'),
+    costPrice: z.coerce.number().min(0, 'Cost price must be 0 or higher'),
     stockQty: z.coerce.number().min(0),
     stockStatus: z.enum(['In Stock', 'Limited Stock', 'Out of Stock']),
     warranty: z.string().min(2, 'Warranty is required').max(120),
@@ -82,6 +83,7 @@ export default function AdminProductForm({ product }: ProductFormProps) {
             brand: product?.brand ?? 'Toyota Genuine',
             sku: product?.sku ?? '',
             price: product?.priceNumeric ?? 0,
+            costPrice: product?.costPriceNumeric ?? 0,
             stockQty: product?.stockQty ?? 10,
             stockStatus: product?.stockStatus ?? 'In Stock',
             warranty: product?.warranty ?? 'Genuine Authenticity',
@@ -144,6 +146,7 @@ export default function AdminProductForm({ product }: ProductFormProps) {
             brand: values.brand,
             sku: values.sku,
             price: values.price,
+            cost_price: values.costPrice,
             stock_qty: values.stockQty,
             stock_status: values.stockStatus,
             warranty: values.warranty,
@@ -317,13 +320,26 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                         />
                                     </div>
 
-                                    <div className="grid gap-5 sm:grid-cols-4">
+                                    <div className="grid gap-5 sm:grid-cols-5">
+                                        <FormField
+                                            control={form.control}
+                                            name="costPrice"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Cost Price (৳)</FormLabel>
+                                                    <FormControl>
+                                                        <Input type="number" min={0} className="h-10 font-mono" {...field} />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
                                         <FormField
                                             control={form.control}
                                             name="price"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Price (৳)</FormLabel>
+                                                    <FormLabel>Selling Price (৳)</FormLabel>
                                                     <FormControl>
                                                         <Input type="number" min={0} className="h-10 font-mono" {...field} />
                                                     </FormControl>

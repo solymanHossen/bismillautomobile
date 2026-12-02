@@ -20,6 +20,7 @@ class Product extends Model
         'brand',
         'sku',
         'price',
+        'cost_price',
         'stock_qty',
         'stock_status',
         'warranty',
@@ -38,6 +39,7 @@ class Product extends Model
     {
         return [
             'price' => 'integer',
+            'cost_price' => 'integer',
             'stock_qty' => 'integer',
             'gallery' => 'array',
             'specs' => 'array',
@@ -143,6 +145,8 @@ class Product extends Model
             'sku' => $this->sku,
             'price' => '৳' . number_format($this->price),
             'priceNumeric' => $this->price,
+            'costPrice' => '৳' . number_format((int) $this->cost_price),
+            'costPriceNumeric' => (int) $this->cost_price,
             'stockQty' => $this->stock_qty,
             'stockStatus' => $this->stock_status,
             'warranty' => $this->warranty,

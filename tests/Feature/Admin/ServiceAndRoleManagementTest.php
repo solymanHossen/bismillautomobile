@@ -799,4 +799,75 @@ class ServiceAndRoleManagementTest extends TestCase
 
         $this->assertDatabaseMissing('customer_reviews', ['id' => $review->id]);
     }
+
+    public function test_phase1_pos_expenses_and_profit_loss_automation(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $staff = User::factory()->create(['role' => UserRole::Staff->value]);
+
+        // Staff without manage_pos_accounts is forbidden
+        $this->actingAs($staff)->get('/admin/pos')->assertForbidden();
+        $this->actingAs($staff)->get('/admin/expenses')->assertForbidden();
+        $this->actingAs($staff)->get('/admin/profit-loss')->assertForbidden();
+
+        // Set cost_price = 3000 on Engine Oil (selling price = 4200, stock_qty = 10+)
+        $product = Product::where('slug', 'toyota-genuine-engine-oil-0w20')->firstOrFail();
+        $product->update(['cost_price' => 3000, 'stock_qty' => 10]);
+
+        // Complete a POS sale of 2 units at 4200 with 400 discount => total = 8000, cost = 6000
+        $this->actingAs($admin)
+            ->post('/admin/pos', [
+                'customer_name' => 'Walk-in Rahim',
+                'customer_phone' => '01711000999',
+                'discount' => 400,
+                'paid_amount' => 8000,
+                'payment_method' => 'cash',
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'item_name' => $product->name,
+                        'unit_price' => 4200,
+                        'quantity' => 2,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(8, $product->fresh()->stock_qty);
+
+        $invoice = \App\Models\PosInvoice::latest('id')->firstOrFail();
+        $this->assertSame(8000, $invoice->total_amount);
+        $this->assertSame('paid', $invoice->payment_status);
+
+        // Record a daily expense of 500
+        $this->actingAs($admin)
+            ->post('/admin/expenses', [
+                'title' => 'Workshop Electricity Bill',
+                'category' => 'utility',
+                'amount' => 500,
+                'expense_date' => now()->toDateString(),
+            ])
+            ->assertRedirect();
+
+        // Profit & Loss => revenue 8000, cost 6000, grossProfit 2000, expenses 500, netProfit 1500
+        $this->actingAs($admin)
+            ->get('/admin/profit-loss?range=today')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/profit-loss', false)
+                ->where('report.totalRevenue', 8000)
+                ->where('report.totalProductCost', 6000)
+                ->where('report.totalExpenses', 500)
+                ->where('report.netProfit', 1500)
+            );
+
+        // Deleting POS invoice restores stock back to 10
+        $this->actingAs($admin)
+            ->delete("/admin/pos/{$invoice->id}")
+            ->assertRedirect();
+
+        $this->assertSame(10, $product->fresh()->stock_qty);
+    }
 }

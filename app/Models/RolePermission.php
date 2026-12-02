@@ -117,6 +117,16 @@ class RolePermission extends Model
                     UserRole::Customer->value => false,
                 ],
             ],
+            'manage_pos_accounts' => [
+                'label' => 'POS, Expenses & Profit/Loss',
+                'description' => 'Operate counter POS billing, record daily expenses, and view Profit & Loss reports.',
+                'group' => 'Administration',
+                'defaults' => [
+                    UserRole::SuperAdmin->value => true,
+                    UserRole::Staff->value => false,
+                    UserRole::Customer->value => false,
+                ],
+            ],
             'manage_users' => [
                 'label' => 'Manage User Accounts',
                 'description' => 'Create accounts, update profiles, and manage staff or customer users.',

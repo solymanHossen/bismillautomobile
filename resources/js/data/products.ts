@@ -9,6 +9,8 @@ export interface AutoProduct {
     sku: string;
     price: string;
     priceNumeric?: number;
+    costPrice?: string;
+    costPriceNumeric?: number;
     stockQty?: number;
     stockStatus: 'In Stock' | 'Limited Stock' | 'Out of Stock';
     warranty: string;

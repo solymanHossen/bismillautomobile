@@ -75,6 +75,7 @@ class ProductOrderPublicController extends Controller
                 'product_sku' => $product->sku,
                 'item_type' => $product->item_type,
                 'unit_price' => $product->price,
+                'cost_price' => (int) $product->cost_price,
                 'delivery_fee' => $deliveryFee,
                 'quantity' => $qty,
                 'total_amount' => $totalAmount,

@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Boxes, CalendarCheck, Car, ClipboardList, FileClock, Globe, HelpCircle, LayoutGrid, MessageSquareQuote, Route, ShieldCheck, ShoppingBag, Wrench } from 'lucide-react';
+import { Boxes, CalendarCheck, Car, ClipboardList, FileClock, Globe, HelpCircle, LayoutGrid, MessageSquareQuote, Receipt, Route, ShieldCheck, ShoppingBag, TrendingUp, Wallet, Wrench } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const footerNavItems: NavItem[] = [
@@ -82,6 +82,32 @@ export function AppSidebar() {
                               title: 'Stock Management',
                               url: '/admin/stock',
                               icon: Boxes,
+                          },
+                      ],
+                  },
+              ]
+            : []),
+        ...((isSuperAdmin || permissions.manage_pos_accounts)
+            ? [
+                  {
+                      title: 'POS & Accounts',
+                      url: '/admin/pos',
+                      icon: Receipt,
+                      items: [
+                          {
+                              title: 'POS (Counter Sale)',
+                              url: '/admin/pos',
+                              icon: Receipt,
+                          },
+                          {
+                              title: 'Expenses',
+                              url: '/admin/expenses',
+                              icon: Wallet,
+                          },
+                          {
+                              title: 'Profit & Loss',
+                              url: '/admin/profit-loss',
+                              icon: TrendingUp,
                           },
                       ],
                   },

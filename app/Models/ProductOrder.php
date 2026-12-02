@@ -17,9 +17,12 @@ class ProductOrder extends Model
         'product_sku',
         'item_type',
         'unit_price',
+        'cost_price',
         'delivery_fee',
+        'discount',
         'quantity',
         'total_amount',
+        'paid_amount',
         'customer_name',
         'customer_phone',
         'delivery_address',
@@ -36,9 +39,12 @@ class ProductOrder extends Model
         return [
             'product_id' => 'integer',
             'unit_price' => 'integer',
+            'cost_price' => 'integer',
             'delivery_fee' => 'integer',
+            'discount' => 'integer',
             'quantity' => 'integer',
             'total_amount' => 'integer',
+            'paid_amount' => 'integer',
         ];
     }
 

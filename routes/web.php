@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditReportController;
+use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProfitLossController;
 use App\Http\Controllers\Admin\RentBookingController;
 use App\Http\Controllers\Admin\RentCarController;
 use App\Http\Controllers\Admin\ReviewModerationController;
@@ -300,6 +303,19 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('products/orders/bulk', [ProductController::class, 'bulkOrderAction'])->name('products.orders.bulk');
         Route::put('products/orders/{productOrder}', [ProductController::class, 'updateOrder'])->name('products.orders.update');
         Route::delete('products/orders/{productOrder}', [ProductController::class, 'destroyOrder'])->name('products.orders.destroy');
+    });
+
+    Route::middleware('permission:manage_pos_accounts')->group(function () {
+        Route::get('pos', [PosController::class, 'index'])->name('pos.index');
+        Route::post('pos', [PosController::class, 'store'])->name('pos.store');
+        Route::patch('pos/{posInvoice}/payment', [PosController::class, 'updatePayment'])->name('pos.payment');
+        Route::delete('pos/{posInvoice}', [PosController::class, 'destroy'])->name('pos.destroy');
+
+        Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+        Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+
+        Route::get('profit-loss', [ProfitLossController::class, 'index'])->name('profit-loss.index');
     });
 
     Route::middleware('role:super-admin')->group(function () {
