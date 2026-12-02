@@ -104,6 +104,11 @@ export function AppSidebar() {
                               url: '/admin/audit-reports',
                               icon: FileClock,
                           },
+                          {
+                              title: 'Footer & Site',
+                              url: '/admin/site-settings',
+                              icon: Globe,
+                          },
                       ],
                   },
               ]

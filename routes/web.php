@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\RentBookingController;
 use App\Http\Controllers\Admin\RentCarController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ServiceController;
+use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ProductOrderPublicController;
 use App\Http\Controllers\RentBookingPublicController;
@@ -292,6 +293,9 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('audit-reports', [AuditReportController::class, 'index'])->name('audit-reports.index');
         Route::patch('audit-reports/retention', [AuditReportController::class, 'updateRetention'])->name('audit-reports.retention');
         Route::post('audit-reports/prune', [AuditReportController::class, 'pruneNow'])->name('audit-reports.prune');
+
+        Route::get('site-settings', [SiteSettingsController::class, 'index'])->name('site-settings.index');
+        Route::patch('site-settings', [SiteSettingsController::class, 'update'])->name('site-settings.update');
     });
 });
 

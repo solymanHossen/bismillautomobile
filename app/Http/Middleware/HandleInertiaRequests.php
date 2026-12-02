@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\RolePermission;
+use App\Services\SiteSettings;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -56,6 +57,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
                 'orderSuccess' => fn () => $request->session()->get('orderSuccess'),
             ],
+            'siteSettings' => fn () => SiteSettings::getFooterConfig(),
         ]);
     }
 }
