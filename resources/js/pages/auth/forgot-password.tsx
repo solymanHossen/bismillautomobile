@@ -78,7 +78,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             Reset your password in seconds.
                         </h2>
                         <p className="text-sm text-primary-foreground/85 leading-relaxed">
-                            Enter the email address associated with your Bismillah Automobile account and we will send you a secure password reset link.
+                            Enter the email address associated with your Bismillah Automobile account and we will send you a 6-digit verification code.
                         </p>
                     </div>
                 </div>

@@ -3,17 +3,18 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\EmailOtp;
+use App\Models\User;
+use App\Notifications\PasswordResetOtpNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PasswordResetLinkController extends Controller
 {
     /**
-     * Show the password reset link request page.
+     * Show the password reset OTP request page.
      */
     public function create(Request $request): Response
     {
@@ -23,20 +24,23 @@ class PasswordResetLinkController extends Controller
     }
 
     /**
-     * Handle an incoming password reset link request.
-     *
-     * @throws ValidationException
+     * Send a 6-digit password reset OTP to the user's email.
      */
     public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'email' => 'required|email',
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'lowercase', 'email'],
         ]);
 
-        Password::sendResetLink(
-            $request->only('email')
-        );
+        $user = User::query()->where('email', $validated['email'])->first();
 
-        return back()->with('status', __('A reset link will be sent if the account exists.'));
+        if ($user) {
+            $otp = EmailOtp::issue($user->email, 'reset_password');
+            $user->notify(new PasswordResetOtpNotification($otp));
+        }
+
+        return redirect()
+            ->route('password.reset.otp', ['email' => $validated['email']])
+            ->with('status', 'If an account exists for that email, a 6-digit reset code has been sent.');
     }
 }
