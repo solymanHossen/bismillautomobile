@@ -223,12 +223,19 @@ Route::middleware(['auth'])->group(function () {
         };
 
         $bookings = Booking::query()
-            ->where(function ($q) use ($email, $phoneVariants, $applyPhoneMatch) {
+            ->where(function ($q) use ($user, $email, $phoneVariants, $applyPhoneMatch) {
+                if ($user) {
+                    $q->where('user_id', $user->id);
+                }
                 if ($email !== '') {
-                    $q->where('email', $email);
+                    if ($user) {
+                        $q->orWhere('email', $email);
+                    } else {
+                        $q->where('email', $email);
+                    }
                 }
                 if ($phoneVariants !== []) {
-                    if ($email !== '') {
+                    if ($user || $email !== '') {
                         $q->orWhere(fn ($pq) => $applyPhoneMatch($pq, 'phone'));
                     } else {
                         $applyPhoneMatch($q, 'phone');

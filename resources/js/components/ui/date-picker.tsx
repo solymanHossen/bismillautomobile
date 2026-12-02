@@ -39,7 +39,7 @@ export function DatePicker({ value, onChange, placeholder = 'Pick a date', class
     const selectedDate = parseYmd(value);
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={setOpen} modal={true}>
             <div className="relative flex items-center">
                 <PopoverTrigger asChild>
                     <Button
@@ -70,7 +70,7 @@ export function DatePicker({ value, onChange, placeholder = 'Pick a date', class
                     </button>
                 )}
             </div>
-            <PopoverContent portal={false} className="w-auto p-3" align="start">
+            <PopoverContent className="z-[80] w-auto p-3" align="start">
                 <Calendar
                     mode="single"
                     selected={selectedDate}

@@ -435,7 +435,7 @@ export default function RentCarIndex({
 
             {/* Quick Rental Booking Dialog */}
             <Dialog open={Boolean(bookingTarget)} onOpenChange={(open) => !open && setBookingTarget(null)}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl sm:p-7">
                     <DialogHeader>
                         <DialogTitle>Book {bookingTarget?.models}</DialogTitle>
                         <DialogDescription>

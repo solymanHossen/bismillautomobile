@@ -1064,4 +1064,54 @@ class ServiceAndRoleManagementTest extends TestCase
                 ->where('adminNotifications.counts.orders', 0)
             );
     }
+
+    public function test_public_booking_links_customer_account_and_triggers_admin_notification(): void
+    {
+        $customer = User::factory()->create([
+            'role' => UserRole::Customer->value,
+            'phone' => '+880 1700-000000',
+        ]);
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+
+        // Logged-in customer submits a HiAce Van rental booking even with a different phone format
+        $this->actingAs($customer)
+            ->post('/bookings', [
+                'division' => 'rental',
+                'service_or_vehicle' => 'HiAce Van',
+                'full_name' => $customer->name,
+                'phone' => '01911223344',
+                'vehicle_model_or_pickup' => 'Gazipur to Dhaka Airport',
+                'preferred_date' => now()->addDay()->toDateString(),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('bookingSuccess.service_or_vehicle', 'HiAce Van');
+
+        // Customer immediately sees the booking on /my-account via user_id
+        $this->actingAs($customer)
+            ->get('/my-account')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('customer/account', false)
+                ->where('bookings', fn ($items) => count($items) === 1)
+            );
+
+        // Super Admin sees the new booking notification and can clear it
+        $this->actingAs($admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('adminNotifications.counts.bookings', fn ($c) => $c >= 1)
+            );
+
+        $this->actingAs($admin)
+            ->post('/admin/notifications/seen', ['category' => 'bookings'])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('adminNotifications.counts.bookings', 0)
+            );
+    }
 }

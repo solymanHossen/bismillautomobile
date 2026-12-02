@@ -24,6 +24,7 @@ class BookingController extends Controller
         $referenceCode = 'BA-'.strtoupper(Str::random(6));
 
         $booking = Booking::create([
+            'user_id' => $request->user()?->id,
             'reference_code' => $referenceCode,
             'division' => $validated['division'],
             'service_or_vehicle' => $validated['service_or_vehicle'],
@@ -36,15 +37,18 @@ class BookingController extends Controller
             'status' => 'pending',
         ]);
 
+        $payload = [
+            'reference_code' => $booking->reference_code,
+            'full_name' => $booking->full_name,
+            'division' => $booking->division,
+            'service_or_vehicle' => $booking->service_or_vehicle,
+            'phone' => $booking->phone,
+        ];
+
         return back()->with([
-            'success' => true,
-            'booking' => [
-                'reference_code' => $booking->reference_code,
-                'full_name' => $booking->full_name,
-                'division' => $booking->division,
-                'service_or_vehicle' => $booking->service_or_vehicle,
-                'phone' => $booking->phone,
-            ],
+            'success' => "Booking {$booking->reference_code} received! Our team will contact you shortly.",
+            'bookingSuccess' => $payload,
+            'booking' => $payload,
         ]);
     }
 }
