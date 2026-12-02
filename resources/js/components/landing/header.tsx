@@ -1,4 +1,4 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     Car,
     ChevronDown,
@@ -42,10 +42,18 @@ const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 export function Header({ onSelectBookingMode }: HeaderProps) {
-    const { auth } = usePage<SharedData>().props;
+    const { props, url: currentUrl } = usePage<SharedData>();
+    const { auth } = props;
     const getInitials = useInitials();
     const [scrolled, setScrolled] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
+
+    const navLinks = [
+        { label: 'Services', href: '/services' },
+        { label: 'Rent Car', href: '/rent-car' },
+        { label: 'Products', href: '/products' },
+    ];
+    const isNavActive = (href: string) => currentUrl === href || currentUrl.startsWith(`${href}/`);
     const [quickBookingOpen, setQuickBookingOpen] = useState(false);
     const [quickBookingMode, setQuickBookingMode] = useState<'workshop' | 'rental'>('workshop');
     const [quickBookingPreset, setQuickBookingPreset] = useState<string | undefined>(undefined);
@@ -82,17 +90,6 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    const scrollTo = (id: string) => {
-        setMobileOpen(false);
-        const el = document.getElementById(id);
-        if (el) {
-            const y = el.getBoundingClientRect().top + window.pageYOffset - 80;
-            window.scrollTo({ top: y, behavior: 'smooth' });
-        } else {
-            router.visit(`/#${id}`);
-        }
-    };
-
     return (
         <>
         <header
@@ -108,21 +105,23 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                 </Link>
 
                 <nav className="text-foreground/90 hidden items-center gap-8 text-[15px] font-medium tracking-normal md:flex">
-                    <Link href="/services" className="hover:text-primary cursor-pointer py-1 transition-colors">
-                        Services
-                    </Link>
-                    <Link href="/rent-car" className="hover:text-primary cursor-pointer py-1 transition-colors">
-                        Rent Car
-                    </Link>
-                    <Link href="/products" className="hover:text-primary cursor-pointer py-1 transition-colors">
-                        Products
-                    </Link>
-                    <button onClick={() => scrollTo('about')} className="hover:text-primary cursor-pointer py-1 transition-colors">
-                        About Us
-                    </button>
-                    <button onClick={() => scrollTo('contact')} className="hover:text-primary cursor-pointer py-1 transition-colors">
-                        Contact
-                    </button>
+                    {navLinks.map((item) => {
+                        const active = isNavActive(item.href);
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={`relative cursor-pointer py-1.5 transition-colors ${
+                                    active ? 'text-primary font-bold' : 'hover:text-primary'
+                                }`}
+                            >
+                                {item.label}
+                                {active && (
+                                    <span className="bg-primary absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full" />
+                                )}
+                            </Link>
+                        );
+                    })}
                 </nav>
 
                 <div className="hidden items-center gap-3.5 sm:flex">
@@ -330,34 +329,24 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                     </div>
                                 )}
 
-                                <div className="text-foreground flex flex-col space-y-2 text-[15px] font-medium">
-                                    <Link
-                                        href="/services"
-                                        onClick={() => setMobileOpen(false)}
-                                        className="hover:text-primary py-2 text-left transition-colors"
-                                    >
-                                        Services
-                                    </Link>
-                                    <Link
-                                        href="/rent-car"
-                                        onClick={() => setMobileOpen(false)}
-                                        className="hover:text-primary py-2 text-left transition-colors"
-                                    >
-                                        Rent Car
-                                    </Link>
-                                    <Link
-                                        href="/products"
-                                        onClick={() => setMobileOpen(false)}
-                                        className="hover:text-primary py-2 text-left transition-colors"
-                                    >
-                                        Products
-                                    </Link>
-                                    <button onClick={() => scrollTo('about')} className="hover:text-primary py-2 text-left transition-colors">
-                                        About Us
-                                    </button>
-                                    <button onClick={() => scrollTo('contact')} className="hover:text-primary py-2 text-left transition-colors">
-                                        Contact &amp; Location
-                                    </button>
+                                <div className="text-foreground flex flex-col space-y-1.5 text-[15px] font-medium">
+                                    {navLinks.map((item) => {
+                                        const active = isNavActive(item.href);
+                                        return (
+                                            <Link
+                                                key={item.href}
+                                                href={item.href}
+                                                onClick={() => setMobileOpen(false)}
+                                                className={`rounded-xl px-3 py-2.5 text-left transition-colors ${
+                                                    active
+                                                        ? 'bg-primary/10 text-primary font-bold'
+                                                        : 'hover:bg-muted/60 hover:text-primary'
+                                                }`}
+                                            >
+                                                {item.label}
+                                            </Link>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
