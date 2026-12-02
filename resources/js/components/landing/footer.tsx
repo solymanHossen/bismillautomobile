@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowUp, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ArrowUp, MapPin, MessageCircle, Phone, Youtube } from 'lucide-react';
 import { BrandLogo } from './brand-logo';
 
 interface FooterSettings {
@@ -11,6 +11,7 @@ interface FooterSettings {
     whatsappNumber: string;
     specialties: string[];
     copyright: string;
+    youtubeChannelUrl?: string;
 }
 
 const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
@@ -163,6 +164,18 @@ export function Footer() {
                                     <MessageCircle className="h-3.5 w-3.5" />
                                     <span>Chat on WhatsApp</span>
                                 </a>
+
+                                {settings.youtubeChannelUrl && (
+                                    <a
+                                        href={settings.youtubeChannelUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center justify-center gap-1.5 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-600 hover:text-white dark:text-red-400"
+                                    >
+                                        <Youtube className="h-3.5 w-3.5" />
+                                        <span>Watch on YouTube</span>
+                                    </a>
+                                )}
                             </div>
                         </div>
                     </div>

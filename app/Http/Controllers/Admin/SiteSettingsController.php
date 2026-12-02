@@ -16,6 +16,7 @@ class SiteSettingsController extends Controller
     {
         return Inertia::render('admin/site-settings', [
             'footerSettings' => SiteSettings::getFooterConfig(),
+            'landingContent' => SiteSettings::getLandingContent(),
         ]);
     }
 
@@ -30,6 +31,19 @@ class SiteSettingsController extends Controller
             'whatsapp_number' => ['required', 'string', 'max:30'],
             'specialties_text' => ['required', 'string', 'max:500'],
             'copyright' => ['required', 'string', 'max:200'],
+            'youtube_channel_url' => ['nullable', 'url', 'max:255'],
+            'faqs' => ['sometimes', 'array', 'min:1'],
+            'faqs.*.question' => ['required_with:faqs', 'string', 'max:250'],
+            'faqs.*.answer' => ['required_with:faqs', 'string', 'max:800'],
+            'reviews' => ['sometimes', 'array', 'min:1'],
+            'reviews.*.name' => ['required_with:reviews', 'string', 'max:100'],
+            'reviews.*.role' => ['required_with:reviews', 'string', 'max:120'],
+            'reviews.*.rating' => ['required_with:reviews', 'integer', 'min:1', 'max:5'],
+            'reviews.*.comment' => ['required_with:reviews', 'string', 'max:500'],
+            'youtube_videos' => ['sometimes', 'array'],
+            'youtube_videos.*.title' => ['required_with:youtube_videos', 'string', 'max:160'],
+            'youtube_videos.*.url' => ['required_with:youtube_videos', 'url', 'max:255'],
+            'youtube_videos.*.category' => ['required_with:youtube_videos', 'string', 'max:60'],
         ]);
 
         SiteSettings::saveFromValidated($validated);
@@ -37,14 +51,15 @@ class SiteSettingsController extends Controller
         AuditLogger::log(
             event: 'updated',
             module: 'site_settings',
-            description: 'Updated Footer & Site Settings',
+            description: 'Updated Footer, FAQ, Reviews & YouTube Settings',
             newValues: [
                 'location' => $validated['location'],
-                'workshop_phone' => $validated['workshop_phone'],
-                'rental_phone' => $validated['rental_phone'],
+                'faqs_count' => count($validated['faqs'] ?? []),
+                'reviews_count' => count($validated['reviews'] ?? []),
+                'videos_count' => count($validated['youtube_videos'] ?? []),
             ],
         );
 
-        return back()->with('success', 'Footer & site settings updated successfully.');
+        return back()->with('success', 'Site, FAQ, Reviews & YouTube settings updated successfully.');
     }
 }

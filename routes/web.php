@@ -19,6 +19,7 @@ use App\Models\RentCarRoute;
 use App\Models\User;
 use App\Models\WorkshopService;
 use App\Services\PaymentSettings;
+use App\Services\SiteSettings;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -36,6 +37,7 @@ Route::get('/', function () {
             ->map
             ->toFrontendArray()
             ->values(),
+        'landingContent' => SiteSettings::getLandingContent(),
         'flash' => [
             'success' => session('success'),
             'booking' => session('booking'),
@@ -102,6 +104,7 @@ Route::get('/products', function () {
             ->map
             ->toFrontendArray()
             ->values(),
+        'landingContent' => SiteSettings::getLandingContent(),
     ]);
 })->name('products.index');
 

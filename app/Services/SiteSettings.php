@@ -15,7 +15,88 @@ class SiteSettings
         'footer_whatsapp_number' => '8801723955460',
         'footer_specialties' => "Dent & Chassis\nOven Bake Paint\nEngine Diagnostics\nGearbox Rebuild\nWash & Detailing",
         'footer_copyright' => 'Bismillah Automobile & Sky Net Rent A Car. All rights reserved.',
+        'youtube_channel_url' => 'https://www.youtube.com',
     ];
+
+    /**
+     * @return list<array{question: string, answer: string}>
+     */
+    public static function defaultFaqs(): array
+    {
+        return [
+            [
+                'question' => 'What vehicle makes do you repair at Bismillah Automobile?',
+                'answer' => 'We service all Japanese and international passenger cars, microbuses, and commercial vans including Toyota (Allion, Premio, Axio, Noah, HiAce, Prado), Honda, Nissan, Mitsubishi, Hyundai, and Kia.',
+            ],
+            [
+                'question' => 'How do you guarantee color accuracy in paint restoration?',
+                'answer' => 'We use computerized OEM paint-code matching and cure every coat inside our sealed, heated oven bake spray booth with multi-layer polyurethane clear-coat for a factory-grade gloss.',
+            ],
+            [
+                'question' => 'Can I rent a car for outstation trips across Bangladesh?',
+                'answer' => 'Yes. Sky Net Rent A Car provides chauffeur-driven Private Cars, Noah microbuses, and HiAce vans for Dhaka, airport transfers, corporate travel, and all districts across Bangladesh.',
+            ],
+            [
+                'question' => 'Are your spare parts and engine oils 100% genuine?',
+                'answer' => 'Yes. All lubricants, filters, brake pads, spark plugs, and suspension parts sold at our Porabari Bazar counter and online store are factory-sealed and verified before dispatch.',
+            ],
+            [
+                'question' => 'Where is your workshop located and what are your hours?',
+                'answer' => 'We are located at Porabari Bazar, Gazipur (Dhaka-Mymensingh Highway). Open daily from 8:00 AM to 9:00 PM with 24/7 hotline support for urgent breakdowns and rentals.',
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array{name: string, role: string, rating: int, comment: string}>
+     */
+    public static function defaultReviews(): array
+    {
+        return [
+            [
+                'name' => 'Tariqul Islam',
+                'role' => 'Toyota Premio Owner · Gazipur',
+                'rating' => 5,
+                'comment' => 'Got full denting and oven bake painting done on my Premio. The pearl-white color match is completely indistinguishable from factory paint.',
+            ],
+            [
+                'name' => 'Mahmudul Hasan',
+                'role' => 'Corporate Fleet Manager · Tongi',
+                'rating' => 5,
+                'comment' => 'We regularly book HiAce and Noah vehicles from Sky Net Rent A Car for factory delegations. Clean interiors, ice-cold AC, and always punctual.',
+            ],
+            [
+                'name' => 'Kamrul Ahsan',
+                'role' => 'Toyota Noah Owner · Dhaka',
+                'rating' => 5,
+                'comment' => 'Their computerized engine diagnostics solved a misfire two other garages missed, and I picked up genuine Denso spark plugs right from their counter.',
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array{title: string, url: string, category: string}>
+     */
+    public static function defaultYoutubeVideos(): array
+    {
+        return [
+            [
+                'title' => 'Oven Bake Paint & Full Body Restoration Walkthrough',
+                'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+                'category' => 'Workshop',
+            ],
+            [
+                'title' => 'Computerized Engine Diagnostics & Tuning Process',
+                'url' => 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+                'category' => 'Diagnostics',
+            ],
+            [
+                'title' => 'Sky Net Rent A Car — Executive Fleet Inspection',
+                'url' => 'https://www.youtube.com/watch?v=LXb3EKWsInQ',
+                'category' => 'Rent A Car',
+            ],
+        ];
+    }
 
     /**
      * @return array<string, mixed>
@@ -38,6 +119,38 @@ class SiteSettings
             'specialties' => $specialties,
             'specialtiesText' => $specialtiesRaw,
             'copyright' => (string) SystemSetting::getValue('footer_copyright', self::DEFAULTS['footer_copyright']),
+            'youtubeChannelUrl' => (string) SystemSetting::getValue('youtube_channel_url', self::DEFAULTS['youtube_channel_url']),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function getLandingContent(): array
+    {
+        $faqsRaw = SystemSetting::getValue('landing_faqs');
+        $faqs = $faqsRaw ? json_decode($faqsRaw, true) : null;
+        if (! is_array($faqs) || $faqs === []) {
+            $faqs = self::defaultFaqs();
+        }
+
+        $reviewsRaw = SystemSetting::getValue('landing_reviews');
+        $reviews = $reviewsRaw ? json_decode($reviewsRaw, true) : null;
+        if (! is_array($reviews) || $reviews === []) {
+            $reviews = self::defaultReviews();
+        }
+
+        $videosRaw = SystemSetting::getValue('landing_youtube_videos');
+        $videos = $videosRaw ? json_decode($videosRaw, true) : null;
+        if (! is_array($videos) || $videos === []) {
+            $videos = self::defaultYoutubeVideos();
+        }
+
+        return [
+            'faqs' => array_values($faqs),
+            'reviews' => array_values($reviews),
+            'youtubeChannelUrl' => (string) SystemSetting::getValue('youtube_channel_url', self::DEFAULTS['youtube_channel_url']),
+            'youtubeVideos' => array_values($videos),
         ];
     }
 
@@ -54,5 +167,18 @@ class SiteSettings
         SystemSetting::setValue('footer_whatsapp_number', (string) ($data['whatsapp_number'] ?? self::DEFAULTS['footer_whatsapp_number']));
         SystemSetting::setValue('footer_specialties', (string) ($data['specialties_text'] ?? self::DEFAULTS['footer_specialties']));
         SystemSetting::setValue('footer_copyright', (string) ($data['copyright'] ?? self::DEFAULTS['footer_copyright']));
+
+        if (array_key_exists('youtube_channel_url', $data)) {
+            SystemSetting::setValue('youtube_channel_url', (string) ($data['youtube_channel_url'] ?? ''));
+        }
+        if (isset($data['faqs']) && is_array($data['faqs'])) {
+            SystemSetting::setValue('landing_faqs', json_encode(array_values($data['faqs']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['reviews']) && is_array($data['reviews'])) {
+            SystemSetting::setValue('landing_reviews', json_encode(array_values($data['reviews']), JSON_UNESCAPED_UNICODE));
+        }
+        if (isset($data['youtube_videos']) && is_array($data['youtube_videos'])) {
+            SystemSetting::setValue('landing_youtube_videos', json_encode(array_values($data['youtube_videos']), JSON_UNESCAPED_UNICODE));
+        }
     }
 }

@@ -1,19 +1,28 @@
+import { Head } from '@inertiajs/react';
+import { CustomerReviews, type ReviewItem } from '@/components/landing/customer-reviews';
+import { FaqSection, type FaqItem } from '@/components/landing/faq-section';
 import { FleetRental } from '@/components/landing/fleet-rental';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { Hero } from '@/components/landing/hero';
 import { ProductsCarousel } from '@/components/landing/products-carousel';
 import { SpareParts } from '@/components/landing/spare-parts';
+import { YoutubeShowcase, type YoutubeVideoItem } from '@/components/landing/youtube-showcase';
 import { type AutoProduct } from '@/data/products';
 import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
-import { Head } from '@inertiajs/react';
 
 interface WelcomeProps {
     services?: ServiceDetail[];
     products?: AutoProduct[];
+    landingContent?: {
+        faqs: FaqItem[];
+        reviews: ReviewItem[];
+        youtubeChannelUrl: string;
+        youtubeVideos: YoutubeVideoItem[];
+    };
 }
 
-export default function Welcome({ services = WORKSHOP_SERVICES, products }: WelcomeProps) {
+export default function Welcome({ services = WORKSHOP_SERVICES, products, landingContent }: WelcomeProps) {
     const handleSelectBookingMode = (_mode: 'workshop' | 'rental', _preset?: string) => {};
 
     return (
@@ -34,6 +43,12 @@ export default function Welcome({ services = WORKSHOP_SERVICES, products }: Welc
                     <ProductsCarousel products={products} />
                     <FleetRental onSelectBookingMode={handleSelectBookingMode} />
                     <SpareParts onSelectBookingMode={handleSelectBookingMode} />
+                    <CustomerReviews reviews={landingContent?.reviews} />
+                    <YoutubeShowcase
+                        channelUrl={landingContent?.youtubeChannelUrl}
+                        videos={landingContent?.youtubeVideos}
+                    />
+                    <FaqSection faqs={landingContent?.faqs} />
                 </main>
 
                 <div id="contact">
