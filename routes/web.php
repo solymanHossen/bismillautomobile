@@ -201,14 +201,38 @@ Route::middleware(['auth'])->group(function () {
         $user = request()->user();
         $phone = trim((string) ($user?->phone ?? ''));
         $email = trim((string) ($user?->email ?? ''));
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+        $localDigits = str_starts_with($digits, '880') ? substr($digits, 2) : $digits;
+        $phoneVariants = array_values(array_unique(array_filter([
+            $phone,
+            $digits,
+            $localDigits,
+            $localDigits !== '' ? '+88'.$localDigits : '',
+            $localDigits !== '' ? '88'.$localDigits : '',
+        ])));
+
+        $applyPhoneMatch = function ($query, string $column) use ($phoneVariants): void {
+            if ($phoneVariants === []) {
+                return;
+            }
+            $query->whereIn($column, $phoneVariants);
+            $last10 = strlen(end($phoneVariants)) >= 10 ? substr(preg_replace('/\D+/', '', $phoneVariants[0]) ?? '', -10) : '';
+            if ($last10 !== '') {
+                $query->orWhereRaw("REPLACE(REPLACE(REPLACE({$column}, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$last10}"]);
+            }
+        };
 
         $bookings = Booking::query()
-            ->where(function ($q) use ($email, $phone) {
+            ->where(function ($q) use ($email, $phoneVariants, $applyPhoneMatch) {
                 if ($email !== '') {
                     $q->where('email', $email);
                 }
-                if ($phone !== '') {
-                    $q->orWhere('phone', $phone);
+                if ($phoneVariants !== []) {
+                    if ($email !== '') {
+                        $q->orWhere(fn ($pq) => $applyPhoneMatch($pq, 'phone'));
+                    } else {
+                        $applyPhoneMatch($q, 'phone');
+                    }
                 }
             })
             ->latest()
@@ -226,9 +250,20 @@ Route::middleware(['auth'])->group(function () {
                 'created_at',
             ]);
 
-        $productOrders = $phone !== ''
+        $productOrders = ($user || $phoneVariants !== [])
             ? ProductOrder::query()
-                ->where('customer_phone', $phone)
+                ->where(function ($q) use ($user, $phoneVariants, $applyPhoneMatch) {
+                    if ($user) {
+                        $q->where('user_id', $user->id);
+                    }
+                    if ($phoneVariants !== []) {
+                        if ($user) {
+                            $q->orWhere(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'));
+                        } else {
+                            $applyPhoneMatch($q, 'customer_phone');
+                        }
+                    }
+                })
                 ->latest()
                 ->get()
                 ->map
@@ -236,9 +271,9 @@ Route::middleware(['auth'])->group(function () {
                 ->values()
             : collect();
 
-        $rentBookings = $phone !== ''
+        $rentBookings = $phoneVariants !== []
             ? RentCarBooking::query()
-                ->where('customer_phone', $phone)
+                ->where(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'))
                 ->latest()
                 ->get()
                 ->map
@@ -256,10 +291,10 @@ Route::middleware(['auth'])->group(function () {
                 ->all()
             : [];
 
-        $jobCards = $phone !== ''
+        $jobCards = $phoneVariants !== []
             ? JobCard::query()
                 ->with(['items', 'mechanic:id,name'])
-                ->where('customer_phone', $phone)
+                ->where(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'))
                 ->latest()
                 ->get()
                 ->map

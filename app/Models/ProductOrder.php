@@ -11,6 +11,7 @@ class ProductOrder extends Model
     use Auditable;
 
     protected $fillable = [
+        'user_id',
         'order_code',
         'product_id',
         'product_name',

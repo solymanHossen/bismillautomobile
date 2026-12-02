@@ -67,8 +67,11 @@ class ProductOrderPublicController extends Controller
 
         $orderCode = 'ORD-' . strtoupper(Str::random(6));
 
-        DB::transaction(function () use ($product, $qty, $validated, $orderCode, $deliveryFee, $totalAmount, $paymentMethod, $paymentStatus, $isMobilePayment): void {
+        $userId = $request->user()?->id;
+
+        DB::transaction(function () use ($userId, $product, $qty, $validated, $orderCode, $deliveryFee, $totalAmount, $paymentMethod, $paymentStatus, $isMobilePayment): void {
             ProductOrder::create([
+                'user_id' => $userId,
                 'order_code' => $orderCode,
                 'product_id' => $product->id,
                 'product_name' => $product->name,
