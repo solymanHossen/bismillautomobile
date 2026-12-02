@@ -1,9 +1,11 @@
 export interface ServiceDetail {
+    id?: number;
     slug: string;
     title: string;
     subtitle: string;
     serviceKey: string;
-    iconName: 'hammer' | 'spray-can' | 'cpu' | 'cog' | 'droplets';
+    iconName: string;
+    iconImage?: string | null;
     headlineMain: string;
     headlineAccent: string;
     description: string;
@@ -22,6 +24,8 @@ export interface ServiceDetail {
         q: string;
         a: string;
     }[];
+    sortOrder?: number;
+    isActive?: boolean;
 }
 
 export const WORKSHOP_SERVICES: ServiceDetail[] = [

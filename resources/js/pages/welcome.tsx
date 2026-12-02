@@ -1,25 +1,31 @@
-import { BookingHub } from '@/components/landing/booking-hub';
-import { DualDivision } from '@/components/landing/dual-division';
+import { Head } from '@inertiajs/react';
+import { CustomerReviews, type ReviewItem } from '@/components/landing/customer-reviews';
+import { FaqSection, type FaqItem } from '@/components/landing/faq-section';
 import { FleetRental } from '@/components/landing/fleet-rental';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { Hero } from '@/components/landing/hero';
-import { ProcessJourney } from '@/components/landing/process-journey';
 import { ProductsCarousel } from '@/components/landing/products-carousel';
-import { ReviewsFaqLocation } from '@/components/landing/reviews-faq-location';
+import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { SpareParts } from '@/components/landing/spare-parts';
-import { Button } from '@/components/ui/button';
-import { Head } from '@inertiajs/react';
-import { Car, Wrench } from 'lucide-react';
-import { useState } from 'react';
+import { YoutubeShowcase, type YoutubeVideoItem } from '@/components/landing/youtube-showcase';
+import { type AutoProduct } from '@/data/products';
+import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 
-export default function Welcome() {
-    const [bookingMode, setBookingMode] = useState<'workshop' | 'rental'>('workshop');
-    const [bookingPreset, setBookingPreset] = useState<string | undefined>(undefined);
+interface WelcomeProps {
+    services?: ServiceDetail[];
+    products?: AutoProduct[];
+    landingContent?: {
+        faqs: FaqItem[];
+        reviews: ReviewItem[];
+        youtubeChannelUrl: string;
+        youtubeVideos: YoutubeVideoItem[];
+    };
+}
 
+export default function Welcome({ services = WORKSHOP_SERVICES, products, landingContent }: WelcomeProps) {
     const handleSelectBookingMode = (mode: 'workshop' | 'rental', preset?: string) => {
-        setBookingMode(mode);
-        setBookingPreset(preset);
+        openQuickBooking(mode, preset);
     };
 
     return (
@@ -36,38 +42,20 @@ export default function Welcome() {
                 <Header onSelectBookingMode={handleSelectBookingMode} />
 
                 <main>
-                    <Hero onSelectBookingMode={handleSelectBookingMode} />
-                    <ProductsCarousel />
-                    <DualDivision onSelectBookingMode={handleSelectBookingMode} />
+                    <Hero onSelectBookingMode={handleSelectBookingMode} services={services} />
+                    <ProductsCarousel products={products} />
                     <FleetRental onSelectBookingMode={handleSelectBookingMode} />
-                    <SpareParts onSelectBookingMode={handleSelectBookingMode} />
-                    <ProcessJourney />
-                    <BookingHub currentMode={bookingMode} presetSelection={bookingPreset} onModeChange={setBookingMode} />
-                    <ReviewsFaqLocation />
+                    <SpareParts products={products} />
+                    <CustomerReviews reviews={landingContent?.reviews} />
+                    <YoutubeShowcase
+                        channelUrl={landingContent?.youtubeChannelUrl}
+                        videos={landingContent?.youtubeVideos}
+                    />
+                    <FaqSection faqs={landingContent?.faqs} />
                 </main>
 
-                <Footer />
-
-                <div className="fixed right-4 bottom-4 left-4 z-40 sm:hidden">
-                    <div className="bg-background/95 border-border flex items-center justify-between gap-2 rounded-full border p-2 shadow-xl backdrop-blur-md">
-                        <Button
-                            asChild
-                            size="sm"
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground h-10 flex-1 rounded-full text-xs font-bold shadow-xs"
-                        >
-                            <a href="tel:+8801723955460" className="flex items-center justify-center gap-1.5">
-                                <Wrench className="h-3.5 w-3.5" />
-                                <span>Workshop Call</span>
-                            </a>
-                        </Button>
-
-                        <Button asChild size="sm" variant="secondary" className="h-10 flex-1 rounded-full text-xs font-bold shadow-xs">
-                            <a href="tel:+8801946949100" className="flex items-center justify-center gap-1.5">
-                                <Car className="h-3.5 w-3.5" />
-                                <span>Rent A Car</span>
-                            </a>
-                        </Button>
-                    </div>
+                <div id="contact">
+                    <Footer />
                 </div>
             </div>
         </>

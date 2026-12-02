@@ -1,100 +1,240 @@
-import type { FormDataConvertible } from '@inertiajs/core';
-import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-import { FormEventHandler } from 'react';
-
-import InputError from '@/components/input-error';
+import { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { BrandLogo } from '@/components/landing/brand-logo';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/auth-layout';
+
+const resetPasswordSchema = z
+    .object({
+        token: z.string(),
+        email: z.string().trim().min(1, 'Email address is required').email('Enter a valid email address'),
+        password: z.string().min(8, 'Password must be at least 8 characters'),
+        password_confirmation: z.string().min(1, 'Please confirm your password')
+    })
+    .refine((data) => data.password === data.password_confirmation, {
+        message: 'Passwords do not match',
+        path: ['password_confirmation']
+    });
+
+type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 
 interface ResetPasswordProps {
     token: string;
     email: string;
 }
 
-interface ResetPasswordForm {
-    [key: string]: FormDataConvertible;
-    token: string;
-    email: string;
-    password: string;
-    password_confirmation: string;
-}
-
 export default function ResetPassword({ token, email }: ResetPasswordProps) {
-    const { data, setData, post, processing, errors, reset } = useForm<ResetPasswordForm>({
-        token: token,
-        email: email,
-        password: '',
-        password_confirmation: '',
+    const [showPassword, setShowPassword] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
+    const form = useForm<ResetPasswordValues>({
+        resolver: zodResolver(resetPasswordSchema),
+        defaultValues: {
+            token,
+            email,
+            password: '',
+            password_confirmation: ''
+        }
     });
 
-    const submit: FormEventHandler = (e) => {
-        e.preventDefault();
-        post(route('password.store'), {
-            onFinish: () => reset('password', 'password_confirmation'),
+    const onSubmit = (values: ResetPasswordValues) => {
+        setSubmitting(true);
+        router.post(route('password.store'), values, {
+            onError: (errors) => {
+                Object.entries(errors).forEach(([field, message]) => {
+                    if (field === 'email' || field === 'password' || field === 'password_confirmation') {
+                        form.setError(field, { type: 'server', message: String(message) });
+                    }
+                });
+            },
+            onFinish: () => {
+                setSubmitting(false);
+                form.setValue('password', '');
+                form.setValue('password_confirmation', '');
+            }
         });
     };
 
     return (
-        <AuthLayout title="Reset password" description="Please enter your new password below">
-            <Head title="Reset password" />
+        <>
+            <Head title="Reset Password — Bismillah Automobile & Servicing Center" />
 
-            <form onSubmit={submit}>
-                <div className="grid gap-6">
-                    <div className="grid gap-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            name="email"
-                            autoComplete="email"
-                            value={data.email}
-                            className="mt-1 block w-full"
-                            readOnly
-                            onChange={(e) => setData('email', e.target.value)}
-                        />
-                        <InputError message={errors.email} className="mt-2" />
+            <div className="min-h-screen w-full bg-background text-foreground font-sans grid grid-cols-1 lg:grid-cols-12">
+                {/* Left Editorial Visual Panel (Desktop) */}
+                <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-muted flex-col justify-between p-10">
+                    <img
+                        src="/images/hero-showroom-workshop.webp"
+                        alt="Bismillah Automobile & Servicing Center"
+                        className="absolute inset-0 w-full h-full object-cover object-center"
+                    />
+                    <div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{
+                            background:
+                                'linear-gradient(180deg, color-mix(in oklch, var(--foreground) 72%, transparent) 0%, color-mix(in oklch, var(--foreground) 45%, transparent) 48%, color-mix(in oklch, var(--foreground) 88%, transparent) 100%)'
+                        }}
+                    />
+
+                    <div className="relative z-10 flex items-center justify-between">
+                        <Link href="/" className="inline-block bg-background/95 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-md">
+                            <BrandLogo />
+                        </Link>
+                        <Badge className="bg-primary text-primary-foreground font-semibold px-3.5 py-1 shadow-sm">
+                            Porabari Bazar, Gazipur
+                        </Badge>
                     </div>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input
-                            id="password"
-                            type="password"
-                            name="password"
-                            autoComplete="new-password"
-                            value={data.password}
-                            className="mt-1 block w-full"
-                            autoFocus
-                            onChange={(e) => setData('password', e.target.value)}
-                            placeholder="Password"
-                        />
-                        <InputError message={errors.password} />
+                    <div className="relative z-10 max-w-lg space-y-4 text-primary-foreground">
+                        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary-foreground/90">
+                            <ShieldCheck className="w-4 h-4 text-primary" />
+                            <span>Set New Password</span>
+                        </div>
+                        <h2 className="text-4xl font-extrabold tracking-tight leading-tight">
+                            Choose a strong new password.
+                        </h2>
+                        <p className="text-sm text-primary-foreground/85 leading-relaxed">
+                            Protect your Bismillah Automobile account with at least 8 characters.
+                        </p>
                     </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="password_confirmation">Confirm password</Label>
-                        <Input
-                            id="password_confirmation"
-                            type="password"
-                            name="password_confirmation"
-                            autoComplete="new-password"
-                            value={data.password_confirmation}
-                            className="mt-1 block w-full"
-                            onChange={(e) => setData('password_confirmation', e.target.value)}
-                            placeholder="Confirm password"
-                        />
-                        <InputError message={errors.password_confirmation} className="mt-2" />
-                    </div>
-
-                    <Button type="submit" className="mt-4 w-full" disabled={processing}>
-                        {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                        Reset password
-                    </Button>
                 </div>
-            </form>
-        </AuthLayout>
+
+                {/* Right Reset Password Form Panel */}
+                <div className="lg:col-span-6 flex flex-col justify-start lg:justify-center items-center px-4 pt-6 pb-10 sm:px-8 sm:pt-8 lg:p-12 bg-background">
+                    <div className="w-full max-w-lg lg:max-w-md space-y-6">
+                        <div className="flex items-center justify-between">
+                            <Link
+                                href="/"
+                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors"
+                            >
+                                <ArrowLeft className="w-4 h-4" />
+                                <span>Back to Home</span>
+                            </Link>
+                            <div className="lg:hidden">
+                                <BrandLogo />
+                            </div>
+                        </div>
+
+                        <Card className="border-border bg-card shadow-lg">
+                            <CardHeader className="space-y-1.5 pb-4">
+                                <CardTitle className="text-2xl font-extrabold tracking-tight text-foreground">
+                                    Reset password
+                                </CardTitle>
+                                <CardDescription className="text-sm text-muted-foreground">
+                                    Please enter your new password below.
+                                </CardDescription>
+                            </CardHeader>
+
+                            <CardContent>
+                                <Form {...form}>
+                                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                                        <FormField
+                                            control={form.control}
+                                            name="email"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel className="text-sm font-semibold">Email Address</FormLabel>
+                                                    <FormControl>
+                                                        <div className="relative">
+                                                            <Mail className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                                            <Input
+                                                                type="email"
+                                                                readOnly
+                                                                className="pl-10 h-11 bg-muted/50"
+                                                                {...field}
+                                                            />
+                                                        </div>
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+
+                                        <FormField
+                                            control={form.control}
+                                            name="password"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel className="text-sm font-semibold">New Password</FormLabel>
+                                                    <FormControl>
+                                                        <div className="relative">
+                                                            <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                                            <Input
+                                                                type={showPassword ? 'text' : 'password'}
+                                                                placeholder="At least 8 characters"
+                                                                autoComplete="new-password"
+                                                                autoFocus
+                                                                className="pl-10 pr-10 h-11"
+                                                                {...field}
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setShowPassword((prev) => !prev)}
+                                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                                                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                                            >
+                                                                {showPassword ? (
+                                                                    <EyeOff className="w-4 h-4" />
+                                                                ) : (
+                                                                    <Eye className="w-4 h-4" />
+                                                                )}
+                                                            </button>
+                                                        </div>
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+
+                                        <FormField
+                                            control={form.control}
+                                            name="password_confirmation"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel className="text-sm font-semibold">Confirm Password</FormLabel>
+                                                    <FormControl>
+                                                        <div className="relative">
+                                                            <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                                            <Input
+                                                                type={showPassword ? 'text' : 'password'}
+                                                                placeholder="Re-enter your password"
+                                                                autoComplete="new-password"
+                                                                className="pl-10 h-11"
+                                                                {...field}
+                                                            />
+                                                        </div>
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+
+                                        <Button
+                                            type="submit"
+                                            size="lg"
+                                            disabled={submitting}
+                                            className="w-full h-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-sm cursor-pointer mt-2"
+                                        >
+                                            {submitting ? (
+                                                <LoaderCircle className="w-4 h-4 animate-spin mr-2" />
+                                            ) : (
+                                                <ArrowRight className="w-4 h-4 mr-2" />
+                                            )}
+                                            <span>{submitting ? 'Resetting password...' : 'Reset Password'}</span>
+                                        </Button>
+                                    </form>
+                                </Form>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </div>
+            </div>
+        </>
     );
 }

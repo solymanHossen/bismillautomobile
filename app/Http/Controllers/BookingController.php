@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\RentCar;
+use App\Models\RentCarBooking;
+use App\Notifications\BookingConfirmationMail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 class BookingController extends Controller
@@ -24,6 +28,7 @@ class BookingController extends Controller
         $referenceCode = 'BA-'.strtoupper(Str::random(6));
 
         $booking = Booking::create([
+            'user_id' => $request->user()?->id,
             'reference_code' => $referenceCode,
             'division' => $validated['division'],
             'service_or_vehicle' => $validated['service_or_vehicle'],
@@ -36,15 +41,61 @@ class BookingController extends Controller
             'status' => 'pending',
         ]);
 
+        if ($validated['division'] === 'rental') {
+            $car = RentCar::query()
+                ->where('category', $validated['service_or_vehicle'])
+                ->orWhere('models', 'like', '%'.$validated['service_or_vehicle'].'%')
+                ->first();
+
+            $routeText = trim((string) ($validated['vehicle_model_or_pickup'] ?? ''));
+            $fromLocation = 'Porabari Bazar, Gazipur';
+            $toLocation = $routeText !== '' ? $routeText : 'To be confirmed';
+
+            if (str_contains(strtolower($routeText), ' to ')) {
+                [$fromPart, $toPart] = explode(' to ', $routeText, 2);
+                $fromLocation = trim($fromPart) ?: $fromLocation;
+                $toLocation = trim($toPart) ?: $toLocation;
+            }
+
+            RentCarBooking::create([
+                'user_id' => $request->user()?->id,
+                'reference_code' => $referenceCode,
+                'rent_car_id' => $car?->id,
+                'car_name' => $car?->models ?? $validated['service_or_vehicle'],
+                'from_location' => $fromLocation,
+                'to_location' => $toLocation,
+                'trip_type' => 'one_way',
+                'fare_amount' => 0,
+                'customer_name' => $validated['full_name'],
+                'customer_phone' => $validated['phone'],
+                'pickup_date' => ! empty($validated['preferred_date']) ? $validated['preferred_date'] : null,
+                'trip_status' => 'pending',
+                'payment_status' => 'unpaid',
+                'notes' => $validated['notes'] ?? null,
+            ]);
+        }
+
+        $notifyEmail = $validated['email'] ?? $request->user()?->email;
+        if (filled($notifyEmail)) {
+            try {
+                Notification::route('mail', $notifyEmail)->notify(new BookingConfirmationMail($booking));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        $payload = [
+            'reference_code' => $booking->reference_code,
+            'full_name' => $booking->full_name,
+            'division' => $booking->division,
+            'service_or_vehicle' => $booking->service_or_vehicle,
+            'phone' => $booking->phone,
+        ];
+
         return back()->with([
-            'success' => true,
-            'booking' => [
-                'reference_code' => $booking->reference_code,
-                'full_name' => $booking->full_name,
-                'division' => $booking->division,
-                'service_or_vehicle' => $booking->service_or_vehicle,
-                'phone' => $booking->phone,
-            ],
+            'success' => "Booking {$booking->reference_code} received! Our team will contact you shortly.",
+            'bookingSuccess' => $payload,
+            'booking' => $payload,
         ]);
     }
 }

@@ -15,9 +15,18 @@ class DashboardTest extends TestCase
         $this->get('/dashboard')->assertRedirect('/login');
     }
 
-    public function test_authenticated_users_can_visit_the_dashboard()
+    public function test_customers_are_redirected_away_from_the_dashboard()
     {
-        $this->actingAs($user = User::factory()->create());
+        $customer = User::factory()->create(['role' => \App\Enums\UserRole::Customer]);
+        $this->actingAs($customer);
+
+        $this->get('/dashboard')->assertRedirect(route('home', absolute: false));
+    }
+
+    public function test_staff_and_admin_users_can_visit_the_dashboard()
+    {
+        $staff = User::factory()->create(['role' => \App\Enums\UserRole::Staff]);
+        $this->actingAs($staff);
 
         $this->get('/dashboard')->assertOk();
     }

@@ -1,11 +1,54 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditReportController;
+use App\Http\Controllers\Admin\ExpenseController;
+use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\JobCardController;
+use App\Http\Controllers\Admin\PosController;
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProfitLossController;
+use App\Http\Controllers\Admin\RentBookingController;
+use App\Http\Controllers\Admin\RentCarController;
+use App\Http\Controllers\Admin\ReviewModerationController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\ServiceController;
+use App\Http\Controllers\Admin\SiteSettingsController;
+use App\Http\Controllers\Admin\StaffAttendanceController;
+use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ProductOrderPublicController;
+use App\Http\Controllers\RentBookingPublicController;
+use App\Http\Controllers\ReviewController;
+use App\Models\Booking;
+use App\Models\CustomerReview;
+use App\Models\JobCard;
+use App\Models\Product;
+use App\Models\ProductOrder;
+use App\Models\RentCar;
+use App\Models\RentCarBooking;
+use App\Models\RentCarRoute;
+use App\Models\User;
+use App\Models\WorkshopService;
+use App\Services\PaymentSettings;
+use App\Services\SiteSettings;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
     return Inertia::render('welcome', [
+        'services' => WorkshopService::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+        'products' => Product::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+        'landingContent' => SiteSettings::getLandingContent(),
         'flash' => [
             'success' => session('success'),
             'booking' => session('booking'),
@@ -13,12 +56,31 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
+Route::get('/services', function () {
+    return Inertia::render('services/index', [
+        'services' => WorkshopService::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+    ]);
+})->name('services.index');
+
 Route::get('/services/{slug}', function (string $slug) {
-    $allowed = ['dent-repair', 'paint', 'engine', 'gearbox', 'car-wash'];
-    abort_unless(in_array($slug, $allowed, true), 404);
+    $service = WorkshopService::active()
+        ->where('slug', $slug)
+        ->firstOrFail();
 
     return Inertia::render('services/show', [
         'slug' => $slug,
+        'service' => $service->toFrontendArray(),
+        'services' => WorkshopService::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
         'flash' => [
             'success' => session('success'),
             'booking' => session('booking'),
@@ -26,29 +88,410 @@ Route::get('/services/{slug}', function (string $slug) {
     ]);
 })->name('services.show');
 
+Route::get('/rent-car', function () {
+    return Inertia::render('rent-car/index', [
+        'cars' => RentCar::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+        'routes' => RentCarRoute::active()
+            ->with('rentCar')
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+    ]);
+})->name('rent-car.index');
+
+Route::post('/rent-car/bookings', [RentBookingPublicController::class, 'store'])
+    ->middleware('throttle:12,1')
+    ->name('rent-car.bookings.store');
+
+Route::get('/products', function () {
+    return Inertia::render('products/index', [
+        'products' => Product::active()
+            ->ordered()
+            ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+        'landingContent' => SiteSettings::getLandingContent(),
+    ]);
+})->name('products.index');
+
 Route::get('/products/{slug}', function (string $slug) {
-    $allowed = [
-        'toyota-genuine-engine-oil-0w20',
-        'akebono-ceramic-brake-pads',
-        'denso-iridium-spark-plugs',
-        'kyb-excel-g-shock-absorber',
-        'vic-oil-air-filter-kit',
-        'hamko-sealed-maintenance-free-battery',
-        'toyota-super-cvt-fe-fluid',
-    ];
-    abort_unless(in_array($slug, $allowed, true), 404);
+    $product = Product::active()
+        ->where('slug', $slug)
+        ->firstOrFail();
+
+    $relatedProducts = Product::active()
+        ->ordered()
+        ->where('id', '!=', $product->id)
+        ->get()
+        ->map
+        ->toFrontendArray()
+        ->values();
 
     return Inertia::render('products/show', [
         'slug' => $slug,
+        'product' => $product->toFrontendArray(),
+        'relatedProducts' => $relatedProducts,
+        'paymentConfig' => PaymentSettings::getPublicConfig(),
     ]);
 })->name('products.show');
 
-Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+Route::post('/products/orders', [ProductOrderPublicController::class, 'store'])
+    ->middleware('throttle:12,1')
+    ->name('products.orders.store');
+Route::post('/reviews', [ReviewController::class, 'store'])
+    ->middleware('throttle:12,1')
+    ->name('reviews.store');
 
-Route::middleware(['auth'])->group(function () {
+Route::post('/bookings', [BookingController::class, 'store'])
+    ->middleware('throttle:12,1')
+    ->name('bookings.store');
+
+Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
     Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
+        $user = request()->user();
+        if ($user && $user->isCustomer()) {
+            return redirect()->route('home');
+        }
+
+        $isStaffOrAdmin = $user && ($user->isSuperAdmin() || $user->isStaff());
+
+        $bookingsQuery = $isStaffOrAdmin
+            ? Booking::query()
+            : Booking::query()->where(function ($q) use ($user) {
+                if ($user?->email) {
+                    $q->where('email', $user->email);
+                }
+                if ($user?->phone) {
+                    $q->orWhere('phone', $user->phone);
+                }
+            });
+
+        $canSeeLowStock = $user && ($user->isSuperAdmin() || \App\Models\RolePermission::hasPermission($user->role, 'manage_products'));
+        $lowStockProducts = $canSeeLowStock
+            ? \App\Models\Product::query()
+                ->where('is_active', true)
+                ->where('stock_qty', '<=', 5)
+                ->orderBy('stock_qty')
+                ->take(8)
+                ->get(['id', 'name', 'sku', 'stock_qty'])
+            : [];
+
+        $canAssignBookings = $user && ($user->isSuperAdmin() || \App\Models\RolePermission::hasPermission($user->role, 'manage_bookings'));
+        $mechanics = $canAssignBookings
+            ? User::query()
+                ->whereIn('role', [\App\Enums\UserRole::SuperAdmin->value, \App\Enums\UserRole::Staff->value])
+                ->orderBy('name')
+                ->get(['id', 'name'])
+            : [];
+        $assignedBookingIds = $canAssignBookings
+            ? JobCard::query()->whereNotNull('booking_id')->pluck('booking_id')->values()->all()
+            : [];
+
+        return Inertia::render('dashboard', [
+            'stats' => [
+                'totalBookings' => (clone $bookingsQuery)->count(),
+                'workshopBookings' => (clone $bookingsQuery)->where('division', 'workshop')->count(),
+                'rentalBookings' => (clone $bookingsQuery)->where('division', 'rental')->count(),
+                'totalUsers' => $isStaffOrAdmin ? User::count() : null,
+            ],
+            'recentBookings' => (clone $bookingsQuery)->latest()->take(6)->get([
+                'id',
+                'reference_code',
+                'division',
+                'full_name',
+                'phone',
+                'service_or_vehicle',
+                'vehicle_model_or_pickup',
+                'preferred_date',
+                'status',
+                'created_at',
+            ]),
+            'lowStockProducts' => $lowStockProducts,
+            'mechanics' => $mechanics,
+            'assignedBookingIds' => $assignedBookingIds,
+        ]);
     })->name('dashboard');
+
+    Route::get('my-account', function () {
+        $user = request()->user();
+        $phone = trim((string) ($user?->phone ?? ''));
+        $email = trim((string) ($user?->email ?? ''));
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+        $localDigits = str_starts_with($digits, '880') ? substr($digits, 2) : $digits;
+        $phoneVariants = array_values(array_unique(array_filter([
+            $phone,
+            $digits,
+            $localDigits,
+            $localDigits !== '' ? '+88'.$localDigits : '',
+            $localDigits !== '' ? '88'.$localDigits : '',
+        ])));
+
+        $applyPhoneMatch = function ($query, string $column) use ($phoneVariants): void {
+            if ($phoneVariants === []) {
+                return;
+            }
+            $query->whereIn($column, $phoneVariants);
+            $last10 = strlen(end($phoneVariants)) >= 10 ? substr(preg_replace('/\D+/', '', $phoneVariants[0]) ?? '', -10) : '';
+            if ($last10 !== '') {
+                $query->orWhereRaw("REPLACE(REPLACE(REPLACE({$column}, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$last10}"]);
+            }
+        };
+
+        $bookings = Booking::query()
+            ->where(function ($q) use ($user, $email, $phoneVariants, $applyPhoneMatch) {
+                if ($user) {
+                    $q->where('user_id', $user->id);
+                }
+                if ($email !== '') {
+                    if ($user) {
+                        $q->orWhere('email', $email);
+                    } else {
+                        $q->where('email', $email);
+                    }
+                }
+                if ($phoneVariants !== []) {
+                    if ($user || $email !== '') {
+                        $q->orWhere(fn ($pq) => $applyPhoneMatch($pq, 'phone'));
+                    } else {
+                        $applyPhoneMatch($q, 'phone');
+                    }
+                }
+            })
+            ->latest()
+            ->get([
+                'id',
+                'reference_code',
+                'division',
+                'service_or_vehicle',
+                'full_name',
+                'phone',
+                'vehicle_model_or_pickup',
+                'preferred_date',
+                'notes',
+                'status',
+                'created_at',
+            ]);
+
+        $productOrders = ($user || $phoneVariants !== [])
+            ? ProductOrder::query()
+                ->where(function ($q) use ($user, $phoneVariants, $applyPhoneMatch) {
+                    if ($user) {
+                        $q->where('user_id', $user->id);
+                    }
+                    if ($phoneVariants !== []) {
+                        if ($user) {
+                            $q->orWhere(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'));
+                        } else {
+                            $applyPhoneMatch($q, 'customer_phone');
+                        }
+                    }
+                })
+                ->latest()
+                ->get()
+                ->map
+                ->toFrontendArray()
+                ->values()
+            : collect();
+
+        $rentBookings = ($user || $phoneVariants !== [])
+            ? RentCarBooking::query()
+                ->where(function ($q) use ($user, $phoneVariants, $applyPhoneMatch) {
+                    if ($user) {
+                        $q->where('user_id', $user->id);
+                    }
+                    if ($phoneVariants !== []) {
+                        if ($user) {
+                            $q->orWhere(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'));
+                        } else {
+                            $applyPhoneMatch($q, 'customer_phone');
+                        }
+                    }
+                })
+                ->latest()
+                ->get()
+                ->map
+                ->toFrontendArray()
+                ->values()
+            : collect();
+
+        $reviewedKeys = $user
+            ? CustomerReview::query()
+                ->where('user_id', $user->id)
+                ->whereNotNull('reference_id')
+                ->get(['reference_type', 'reference_id'])
+                ->map(fn (CustomerReview $r): string => "{$r->reference_type}:{$r->reference_id}")
+                ->values()
+                ->all()
+            : [];
+
+        $bookingIds = $bookings->pluck('id')->all();
+
+        $jobCards = ($bookingIds !== [] || $phoneVariants !== [])
+            ? JobCard::query()
+                ->with(['items', 'mechanic:id,name'])
+                ->where(function ($q) use ($bookingIds, $phoneVariants, $applyPhoneMatch) {
+                    if ($bookingIds !== []) {
+                        $q->whereIn('booking_id', $bookingIds);
+                    }
+                    if ($phoneVariants !== []) {
+                        if ($bookingIds !== []) {
+                            $q->orWhere(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'));
+                        } else {
+                            $applyPhoneMatch($q, 'customer_phone');
+                        }
+                    }
+                })
+                ->latest()
+                ->get()
+                ->map
+                ->toFrontendArray()
+                ->values()
+            : collect();
+
+        return Inertia::render('customer/account', [
+            'bookings' => $bookings,
+            'productOrders' => $productOrders,
+            'rentBookings' => $rentBookings,
+            'jobCards' => $jobCards,
+            'reviewedKeys' => $reviewedKeys,
+            'mustVerifyEmail' => $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail,
+            'status' => session('status'),
+            'initialTab' => (string) request()->query('tab', 'all'),
+        ]);
+    })->name('customer.account');
+});
+
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::post('notifications/seen', function (\Illuminate\Http\Request $request) {
+        $user = $request->user();
+        if (! $user || (! $user->isSuperAdmin() && ! $user->isStaff())) {
+            abort(403);
+        }
+
+        $category = (string) $request->input('category', 'all');
+        if ($category === 'all') {
+            $user->markNotificationCategorySeen(['orders', 'bookings', 'rent_bookings']);
+        } elseif (in_array($category, ['orders', 'bookings', 'rent_bookings'], true)) {
+            $user->markNotificationCategorySeen($category);
+        }
+
+        return back();
+    })->name('notifications.seen');
+
+    Route::middleware('permission:manage_services')->group(function () {
+        Route::get('services', [ServiceController::class, 'index'])->name('services.index');
+        Route::get('services/create', [ServiceController::class, 'create'])->name('services.create');
+        Route::post('services', [ServiceController::class, 'store'])->name('services.store');
+        Route::get('services/{service}/edit', [ServiceController::class, 'edit'])->name('services.edit');
+        Route::put('services/{service}', [ServiceController::class, 'update'])->name('services.update');
+        Route::patch('services/{service}/toggle', [ServiceController::class, 'toggle'])->name('services.toggle');
+        Route::patch('services/{service}/move', [ServiceController::class, 'move'])->name('services.move');
+        Route::delete('services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+    });
+
+    Route::middleware('permission:manage_rent_cars')->group(function () {
+        Route::get('rent-cars', [RentCarController::class, 'index'])->name('rent-cars.index');
+        Route::get('rent-cars/create', [RentCarController::class, 'create'])->name('rent-cars.create');
+        Route::post('rent-cars', [RentCarController::class, 'store'])->name('rent-cars.store');
+        Route::get('rent-cars/{rentCar}/edit', [RentCarController::class, 'edit'])->name('rent-cars.edit');
+        Route::put('rent-cars/{rentCar}', [RentCarController::class, 'update'])->name('rent-cars.update');
+        Route::patch('rent-cars/{rentCar}/toggle', [RentCarController::class, 'toggle'])->name('rent-cars.toggle');
+        Route::patch('rent-cars/{rentCar}/move', [RentCarController::class, 'move'])->name('rent-cars.move');
+        Route::delete('rent-cars/{rentCar}', [RentCarController::class, 'destroy'])->name('rent-cars.destroy');
+
+        Route::get('rent-bookings', [RentBookingController::class, 'index'])->name('rent-bookings.index');
+        Route::get('rent-routes', [RentBookingController::class, 'routesIndex'])->name('rent-routes.index');
+        Route::post('rent-bookings', [RentBookingController::class, 'store'])->name('rent-bookings.store');
+        Route::post('rent-bookings/bulk', [RentBookingController::class, 'bulkAction'])->name('rent-bookings.bulk');
+        Route::put('rent-bookings/{rentCarBooking}', [RentBookingController::class, 'update'])->name('rent-bookings.update');
+        Route::delete('rent-bookings/{rentCarBooking}', [RentBookingController::class, 'destroy'])->name('rent-bookings.destroy');
+        Route::post('rent-bookings/routes', [RentBookingController::class, 'storeRoute'])->name('rent-bookings.routes.store');
+        Route::delete('rent-bookings/routes/{rentCarRoute}', [RentBookingController::class, 'destroyRoute'])->name('rent-bookings.routes.destroy');
+    });
+
+    Route::middleware('permission:manage_products')->group(function () {
+        Route::get('products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('product-orders', [ProductController::class, 'ordersIndex'])->name('product-orders.index');
+        Route::patch('product-orders/payment-settings', [ProductController::class, 'updatePaymentSettings'])->name('product-orders.payment-settings');
+        Route::get('stock', [ProductController::class, 'stockIndex'])->name('stock.index');
+        Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::patch('products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
+        Route::patch('products/{product}/move', [ProductController::class, 'move'])->name('products.move');
+        Route::patch('products/{product}/stock', [ProductController::class, 'adjustStock'])->name('products.stock');
+        Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+
+        Route::post('products/orders', [ProductController::class, 'storeOrder'])->name('products.orders.store');
+        Route::post('products/orders/bulk', [ProductController::class, 'bulkOrderAction'])->name('products.orders.bulk');
+        Route::put('products/orders/{productOrder}', [ProductController::class, 'updateOrder'])->name('products.orders.update');
+        Route::delete('products/orders/{productOrder}', [ProductController::class, 'destroyOrder'])->name('products.orders.destroy');
+
+        Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::post('suppliers', [SupplierController::class, 'storeSupplier'])->name('suppliers.store');
+        Route::delete('suppliers/{supplier}', [SupplierController::class, 'destroySupplier'])->name('suppliers.destroy');
+        Route::post('suppliers/purchases', [SupplierController::class, 'storePurchase'])->name('suppliers.purchases.store');
+        Route::patch('suppliers/purchases/{stockPurchase}/payment', [SupplierController::class, 'updatePurchasePayment'])->name('suppliers.purchases.payment');
+    });
+
+    Route::middleware('permission:manage_bookings')->group(function () {
+        Route::post('bookings/{booking}/assign', [JobCardController::class, 'assignFromBooking'])->name('bookings.assign');
+        Route::get('job-cards', [JobCardController::class, 'index'])->name('job-cards.index');
+        Route::post('job-cards', [JobCardController::class, 'store'])->name('job-cards.store');
+        Route::put('job-cards/{jobCard}', [JobCardController::class, 'update'])->name('job-cards.update');
+        Route::delete('job-cards/{jobCard}', [JobCardController::class, 'destroy'])->name('job-cards.destroy');
+    });
+
+    Route::middleware('permission:manage_pos_accounts')->group(function () {
+        Route::get('pos', [PosController::class, 'index'])->name('pos.index');
+        Route::post('pos', [PosController::class, 'store'])->name('pos.store');
+        Route::patch('pos/{posInvoice}/payment', [PosController::class, 'updatePayment'])->name('pos.payment');
+        Route::delete('pos/{posInvoice}', [PosController::class, 'destroy'])->name('pos.destroy');
+
+        Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+        Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+
+        Route::get('profit-loss', [ProfitLossController::class, 'index'])->name('profit-loss.index');
+
+        Route::get('attendance', [StaffAttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('attendance', [StaffAttendanceController::class, 'store'])->name('attendance.store');
+    });
+
+    Route::middleware('role:super-admin')->group(function () {
+        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('roles/users', [RoleController::class, 'storeUser'])->name('roles.users.store');
+        Route::put('roles/users/{user}', [RoleController::class, 'updateUser'])->name('roles.users.update');
+        Route::delete('roles/users/{user}', [RoleController::class, 'destroyUser'])->name('roles.users.destroy');
+        Route::patch('roles/permissions', [RoleController::class, 'updatePermission'])->name('roles.permissions.update');
+
+        Route::get('audit-reports', [AuditReportController::class, 'index'])->name('audit-reports.index');
+        Route::patch('audit-reports/retention', [AuditReportController::class, 'updateRetention'])->name('audit-reports.retention');
+        Route::post('audit-reports/prune', [AuditReportController::class, 'pruneNow'])->name('audit-reports.prune');
+
+        Route::get('site-settings', [SiteSettingsController::class, 'index'])->name('site-settings.index');
+        Route::patch('site-settings', [SiteSettingsController::class, 'update'])->name('site-settings.update');
+        Route::patch('site-settings/email-verification', [SiteSettingsController::class, 'toggleEmailVerification'])->name('site-settings.email-verification');
+
+        Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
+        Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');
+        Route::put('faqs/{index}', [FaqController::class, 'update'])->name('faqs.update');
+        Route::patch('faqs/{index}/toggle', [FaqController::class, 'toggle'])->name('faqs.toggle');
+        Route::patch('faqs/{index}/move', [FaqController::class, 'move'])->name('faqs.move');
+        Route::delete('faqs/{index}', [FaqController::class, 'destroy'])->name('faqs.destroy');
+
+        Route::get('reviews', [ReviewModerationController::class, 'index'])->name('reviews.index');
+        Route::patch('reviews/{customerReview}/toggle', [ReviewModerationController::class, 'toggle'])->name('reviews.toggle');
+        Route::delete('reviews/{customerReview}', [ReviewModerationController::class, 'destroy'])->name('reviews.destroy');
+    });
 });
 
 require __DIR__.'/settings.php';

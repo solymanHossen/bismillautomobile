@@ -21,6 +21,7 @@ class AuthenticatedSessionController extends Controller
         return Inertia::render('auth/login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => $request->session()->get('status'),
+            'isDev' => app()->isLocal(),
         ]);
     }
 
@@ -33,7 +34,15 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        $user = $request->user();
+        if ($user->isCustomer()) {
+            $intended = (string) $request->session()->get('url.intended', '');
+            if (str_contains($intended, '/dashboard')) {
+                $request->session()->forget('url.intended');
+            }
+        }
+
+        return redirect()->intended($user->homeRoute());
     }
 
     /**

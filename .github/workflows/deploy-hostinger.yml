@@ -1,4 +1,4 @@
-name: Deploy Laravel app to Hostinger
+name: CI/CD Deploy to Hostinger
 
 on:
   push:
@@ -13,55 +13,79 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build-test-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup PHP
+      - name: Setup PHP 8.4
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: mbstring, bcmath, intl, pdo_mysql, pdo_sqlite, zip
+          extensions: mbstring, bcmath, intl, pdo_mysql, pdo_sqlite, zip, gd
           tools: composer:v2
 
-      - name: Setup Node
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
 
-      - name: Install frontend dependencies and build
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-php84-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-php84-
+
+      - name: Typecheck & build frontend assets
         run: |
           npm ci
+          npx tsc --noEmit
           npm run build
 
-      - name: Prepare test environment
-        run: |
-          touch database/database.sqlite
-          cp .env.example .env
-
-      - name: Install PHP dependencies and run tests
+      - name: Install PHP dependencies & run test suite
         run: |
           composer install --no-interaction --prefer-dist --optimize-autoloader
+          cp .env.example .env
+          touch database/database.sqlite
           php artisan key:generate
           php artisan test
 
-      - name: Prepare deployment directory
+      - name: Prepare lean production vendor on GitHub (saves server RAM)
+        run: |
+          rm -f .env database/database.sqlite
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --classmap-authoritative
+
+      - name: Ensure remote app & storage directories exist
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: in-mum-web1676.main-hosting.eu
           port: 65002
           username: u944229359
           key: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
-          script: mkdir -p /home/u944229359/apps/bismillautomobile
+          script: |
+            mkdir -p /home/u944229359/apps/bismillautomobile/storage/app/public
+            mkdir -p /home/u944229359/apps/bismillautomobile/storage/framework/{cache,sessions,views}
+            mkdir -p /home/u944229359/apps/bismillautomobile/storage/logs
+            mkdir -p /home/u944229359/apps/bismillautomobile/bootstrap/cache
 
-      - name: Upload application files
+      - name: Upload app, public/build & production vendor via rsync
         uses: burnett01/rsync-deployments@7.0.2
         with:
-          switches: -avzr --delete --exclude=.git --exclude=.env --exclude=node_modules --exclude=vendor
+          switches: >-
+            -az --delete
+            --exclude=.git
+            --exclude=.github
+            --exclude=.env
+            --exclude=node_modules
+            --exclude=storage
+            --exclude=bootstrap/cache/*.php
+            --exclude=database/database.sqlite
+            --exclude=tests
           path: ./
           remote_path: /home/u944229359/apps/bismillautomobile/
           remote_host: in-mum-web1676.main-hosting.eu
@@ -69,7 +93,7 @@ jobs:
           remote_port: 65002
           remote_key: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
 
-      - name: Install and activate Laravel app
+      - name: Activate release, link public_html & migrate
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: in-mum-web1676.main-hosting.eu
@@ -79,19 +103,22 @@ jobs:
           script: |
             set -e
             APP_DIR=/home/u944229359/apps/bismillautomobile
-            WEB_DIR=/home/u944229359/domains/bismillahautomobile.com/public_html
+            WEB_DIR=/home/u944229359/domains/venerable-lightblue-gnu-48.hostingersite.com/public_html
+
             cd "$APP_DIR"
             if [ ! -f .env ]; then cp .env.example .env; fi
-            composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
-            rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
-            php artisan package:discover --ansi
             if ! grep -q '^APP_KEY=.' .env; then php artisan key:generate --force; fi
-            php artisan config:clear
-            php artisan route:clear
-            php artisan view:clear
+
+            rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
+            php artisan optimize:clear
+            php artisan package:discover --ansi
+
             mkdir -p "$WEB_DIR"
-            rm -rf "$WEB_DIR"/* "$WEB_DIR"/.[!.]* "$WEB_DIR"/..?* 2>/dev/null || true
+            find "$WEB_DIR" -mindepth 1 -maxdepth 1 ! -name '.well-known' ! -name 'storage' -exec rm -rf {} +
             cp -a public/. "$WEB_DIR"/
+            rm -rf "$WEB_DIR/storage"
+            ln -sfn "$APP_DIR/storage/app/public" "$WEB_DIR/storage"
+
             cat > "$WEB_DIR/index.php" <<'PHP'
             <?php
             use Illuminate\Http\Request;
@@ -102,7 +129,7 @@ jobs:
             require '/home/u944229359/apps/bismillautomobile/vendor/autoload.php';
             (require_once '/home/u944229359/apps/bismillautomobile/bootstrap/app.php')->handleRequest(Request::capture());
             PHP
-            php artisan storage:link || true
+
             if grep -q '^DB_CONNECTION=mysql' .env && grep -q '^DB_PASSWORD=.' .env; then
               php artisan migrate --force
             fi

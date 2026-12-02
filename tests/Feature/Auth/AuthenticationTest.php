@@ -17,12 +17,25 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_users_can_authenticate_using_the_login_screen()
+    public function test_customers_are_redirected_home_after_login_even_if_dashboard_was_intended()
     {
-        $user = User::factory()->create();
+        $customer = User::factory()->create(['role' => \App\Enums\UserRole::Customer]);
+
+        $response = $this->withSession(['url.intended' => '/dashboard'])->post('/login', [
+            'email' => $customer->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('customer.account', absolute: false));
+    }
+
+    public function test_staff_and_admin_users_can_authenticate_to_dashboard()
+    {
+        $staff = User::factory()->create(['role' => \App\Enums\UserRole::Staff]);
 
         $response = $this->post('/login', [
-            'email' => $user->email,
+            'email' => $staff->email,
             'password' => 'password',
         ]);
 
