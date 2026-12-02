@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,7 +20,7 @@ class AuthenticationTest extends TestCase
 
     public function test_customers_are_redirected_home_after_login_even_if_dashboard_was_intended()
     {
-        $customer = User::factory()->create(['role' => \App\Enums\UserRole::Customer]);
+        $customer = User::factory()->create(['role' => UserRole::Customer]);
 
         $response = $this->withSession(['url.intended' => '/dashboard'])->post('/login', [
             'email' => $customer->email,
@@ -32,7 +33,7 @@ class AuthenticationTest extends TestCase
 
     public function test_staff_and_admin_users_can_authenticate_to_dashboard()
     {
-        $staff = User::factory()->create(['role' => \App\Enums\UserRole::Staff]);
+        $staff = User::factory()->create(['role' => UserRole::Staff]);
 
         $response = $this->post('/login', [
             'email' => $staff->email,

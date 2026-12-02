@@ -67,7 +67,7 @@ class ProductOrderPublicController extends Controller
         $totalAmount = ($product->price * $qty) + $deliveryFee;
         $paymentStatus = $isMobilePayment ? 'pending_verification' : 'unpaid';
 
-        $orderCode = 'ORD-' . strtoupper(Str::random(6));
+        $orderCode = 'ORD-'.strtoupper(Str::random(6));
 
         $userId = $request->user()?->id;
         $order = null;

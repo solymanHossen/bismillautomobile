@@ -28,7 +28,8 @@ function toTelHref(phone: string): string {
     return `tel:${digits}`;
 }
 
-export function FloatingContactWidget({ onSelectBookingMode: _onSelectBookingMode }: FloatingContactWidgetProps) {
+export function FloatingContactWidget(props: FloatingContactWidgetProps) {
+    void props;
     const [open, setOpen] = useState(false);
     const { siteSettings } = usePage<SiteSettingsProps>().props;
 

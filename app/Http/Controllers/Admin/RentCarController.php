@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\RentCar;
-use App\Models\RentCarBooking;
-use App\Models\RentCarRoute;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -165,10 +163,10 @@ class RentCarController extends Controller
     private function storeInFolder(UploadedFile $file, string $folder): string
     {
         $ext = strtolower($file->getClientOriginalExtension() ?: 'webp');
-        $filename = Str::uuid()->toString() . '.' . $ext;
+        $filename = Str::uuid()->toString().'.'.$ext;
         $path = $file->storeAs($folder, $filename, 'public');
 
-        return '/storage/' . $path;
+        return '/storage/'.$path;
     }
 
     private function deleteLocalStorageFile(?string $url): void

@@ -21,6 +21,7 @@ class RentCar extends Model
     {
         return ['models', 'category', 'is_active'];
     }
+
     protected $fillable = [
         'slug',
         'category',

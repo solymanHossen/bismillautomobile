@@ -21,6 +21,7 @@ class RentCarRoute extends Model
     {
         return ['from_location', 'to_location', 'one_way_fare', 'round_trip_fare'];
     }
+
     protected $fillable = [
         'rent_car_id',
         'from_location',

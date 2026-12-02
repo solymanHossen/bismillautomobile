@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\Product;
 use App\Models\ProductOrder;
@@ -46,7 +47,7 @@ class HandleInertiaRequests extends Middleware
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
 
         $user = $request->user();
-        $roleValue = $user?->role instanceof \App\Enums\UserRole ? $user->role->value : ($user?->role ? (string) $user->role : null);
+        $roleValue = $user?->role instanceof UserRole ? $user->role->value : ($user?->role ? (string) $user->role : null);
         $permissions = $roleValue ? (RolePermission::matrix()[$roleValue] ?? []) : [];
 
         return array_merge(parent::share($request), [

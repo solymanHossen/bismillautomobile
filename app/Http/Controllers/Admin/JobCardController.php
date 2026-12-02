@@ -102,7 +102,7 @@ class JobCardController extends Controller
             }
         }
 
-        $jobCode = 'JC-' . strtoupper(Str::random(6));
+        $jobCode = 'JC-'.strtoupper(Str::random(6));
         $actorName = $request->user()?->name ?? 'Staff';
 
         DB::transaction(function () use ($validated, $jobCode, $actorName): void {
@@ -202,7 +202,7 @@ class JobCardController extends Controller
             ]);
             $jobCard = $existing->fresh(['mechanic:id,name']);
         } else {
-            $jobCode = 'JC-' . strtoupper(Str::random(6));
+            $jobCode = 'JC-'.strtoupper(Str::random(6));
             $serviceCharge = (int) ($validated['service_charge'] ?? 0);
             $vehicleNumber = trim((string) ($validated['vehicle_number'] ?? ''));
 

@@ -10,7 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { ArrowRight, MapPin, MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -64,7 +64,6 @@ function paymentBadgeVariant(status: RentBookingItem['paymentStatus']): 'default
 }
 
 export default function AdminRentBookings({ bookings, cars, routes, stats }: AdminRentBookingsProps) {
-    const [activeTab, setActiveTab] = useState<'trips' | 'routes'>('trips');
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | RentBookingItem['tripStatus']>('all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);

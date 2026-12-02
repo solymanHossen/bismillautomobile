@@ -339,7 +339,7 @@ class ProductController extends Controller
         ]);
 
         $product = ! empty($validated['product_id']) ? Product::find($validated['product_id']) : null;
-        $orderCode = 'ORD-' . strtoupper(Str::random(6));
+        $orderCode = 'ORD-'.strtoupper(Str::random(6));
         $unitPrice = (int) $validated['unit_price'];
         $qty = (int) $validated['quantity'];
 
@@ -475,10 +475,10 @@ class ProductController extends Controller
     private function storeInFolder(UploadedFile $file, string $folder): string
     {
         $ext = strtolower($file->getClientOriginalExtension() ?: 'webp');
-        $filename = Str::uuid()->toString() . '.' . $ext;
+        $filename = Str::uuid()->toString().'.'.$ext;
         $path = $file->storeAs($folder, $filename, 'public');
 
-        return '/storage/' . $path;
+        return '/storage/'.$path;
     }
 
     private function deleteLocalStorageFile(?string $url): void
