@@ -46,7 +46,7 @@ export function Footer() {
     };
 
     return (
-        <footer className="text-foreground relative overflow-hidden font-sans">
+        <footer className="text-foreground border-border relative overflow-hidden border-t font-sans shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.12)] dark:shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.45)]">
             {/* Mostly White Background with Very Subtle Delicate Primary Gradient */}
             <div
                 className="pointer-events-none absolute inset-0"
