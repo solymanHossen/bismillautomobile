@@ -1093,7 +1093,17 @@ class ServiceAndRoleManagementTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('customer/account', false)
                 ->where('bookings', fn ($items) => count($items) === 1)
+                ->where('rentBookings', fn ($items) => count($items) === 1)
             );
+
+        // Rental booking also appears in /admin/rent-bookings
+        $this->assertDatabaseHas('rent_car_bookings', [
+            'customer_name' => $customer->name,
+            'customer_phone' => '01911223344',
+            'from_location' => 'Gazipur',
+            'to_location' => 'Dhaka Airport',
+            'trip_status' => 'pending',
+        ]);
 
         // Super Admin sees the new booking notification and can clear it
         $this->actingAs($admin)

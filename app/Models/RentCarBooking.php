@@ -27,6 +27,7 @@ class RentCarBooking extends Model
         return ['fare_amount', 'trip_status', 'payment_status'];
     }
     protected $fillable = [
+        'user_id',
         'reference_code',
         'rent_car_id',
         'car_name',

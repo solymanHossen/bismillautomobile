@@ -31,6 +31,7 @@ class RentBookingPublicController extends Controller
         $ref = 'SKY-' . strtoupper(Str::random(6));
 
         RentCarBooking::create([
+            'user_id' => $request->user()?->id,
             'reference_code' => $ref,
             'rent_car_id' => $car?->id,
             'car_name' => $car?->models ?? $validated['car_name'],

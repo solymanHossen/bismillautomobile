@@ -278,9 +278,20 @@ Route::middleware(['auth'])->group(function () {
                 ->values()
             : collect();
 
-        $rentBookings = $phoneVariants !== []
+        $rentBookings = ($user || $phoneVariants !== [])
             ? RentCarBooking::query()
-                ->where(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'))
+                ->where(function ($q) use ($user, $phoneVariants, $applyPhoneMatch) {
+                    if ($user) {
+                        $q->where('user_id', $user->id);
+                    }
+                    if ($phoneVariants !== []) {
+                        if ($user) {
+                            $q->orWhere(fn ($pq) => $applyPhoneMatch($pq, 'customer_phone'));
+                        } else {
+                            $applyPhoneMatch($q, 'customer_phone');
+                        }
+                    }
+                })
                 ->latest()
                 ->get()
                 ->map
