@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditReportController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\JobCardController;
 use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProfitLossController;
@@ -12,12 +13,15 @@ use App\Http\Controllers\Admin\ReviewModerationController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\SiteSettingsController;
+use App\Http\Controllers\Admin\StaffAttendanceController;
+use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ProductOrderPublicController;
 use App\Http\Controllers\RentBookingPublicController;
 use App\Http\Controllers\ReviewController;
 use App\Models\Booking;
 use App\Models\CustomerReview;
+use App\Models\JobCard;
 use App\Models\Product;
 use App\Models\ProductOrder;
 use App\Models\RentCar;
@@ -241,10 +245,22 @@ Route::middleware(['auth'])->group(function () {
                 ->all()
             : [];
 
+        $jobCards = $phone !== ''
+            ? JobCard::query()
+                ->with(['items', 'mechanic:id,name'])
+                ->where('customer_phone', $phone)
+                ->latest()
+                ->get()
+                ->map
+                ->toFrontendArray()
+                ->values()
+            : collect();
+
         return Inertia::render('customer/account', [
             'bookings' => $bookings,
             'productOrders' => $productOrders,
             'rentBookings' => $rentBookings,
+            'jobCards' => $jobCards,
             'reviewedKeys' => $reviewedKeys,
             'mustVerifyEmail' => $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail,
             'status' => session('status'),
@@ -303,6 +319,19 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('products/orders/bulk', [ProductController::class, 'bulkOrderAction'])->name('products.orders.bulk');
         Route::put('products/orders/{productOrder}', [ProductController::class, 'updateOrder'])->name('products.orders.update');
         Route::delete('products/orders/{productOrder}', [ProductController::class, 'destroyOrder'])->name('products.orders.destroy');
+
+        Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::post('suppliers', [SupplierController::class, 'storeSupplier'])->name('suppliers.store');
+        Route::delete('suppliers/{supplier}', [SupplierController::class, 'destroySupplier'])->name('suppliers.destroy');
+        Route::post('suppliers/purchases', [SupplierController::class, 'storePurchase'])->name('suppliers.purchases.store');
+        Route::patch('suppliers/purchases/{stockPurchase}/payment', [SupplierController::class, 'updatePurchasePayment'])->name('suppliers.purchases.payment');
+    });
+
+    Route::middleware('permission:manage_bookings')->group(function () {
+        Route::get('job-cards', [JobCardController::class, 'index'])->name('job-cards.index');
+        Route::post('job-cards', [JobCardController::class, 'store'])->name('job-cards.store');
+        Route::put('job-cards/{jobCard}', [JobCardController::class, 'update'])->name('job-cards.update');
+        Route::delete('job-cards/{jobCard}', [JobCardController::class, 'destroy'])->name('job-cards.destroy');
     });
 
     Route::middleware('permission:manage_pos_accounts')->group(function () {
@@ -316,6 +345,9 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
 
         Route::get('profit-loss', [ProfitLossController::class, 'index'])->name('profit-loss.index');
+
+        Route::get('attendance', [StaffAttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('attendance', [StaffAttendanceController::class, 'store'])->name('attendance.store');
     });
 
     Route::middleware('role:super-admin')->group(function () {

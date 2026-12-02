@@ -32,6 +32,11 @@ class RentCar extends Model
         'image',
         'description',
         'suitable',
+        'driver_name',
+        'driver_phone',
+        'fitness_expiry',
+        'tax_token_expiry',
+        'insurance_expiry',
         'sort_order',
         'is_active',
     ];
@@ -39,6 +44,9 @@ class RentCar extends Model
     protected function casts(): array
     {
         return [
+            'fitness_expiry' => 'date:Y-m-d',
+            'tax_token_expiry' => 'date:Y-m-d',
+            'insurance_expiry' => 'date:Y-m-d',
             'sort_order' => 'integer',
             'is_active' => 'boolean',
         ];
@@ -69,6 +77,11 @@ class RentCar extends Model
      */
     public function toFrontendArray(): array
     {
+        $threshold = now()->addDays(15);
+        $expiringSoon = collect([$this->fitness_expiry, $this->tax_token_expiry, $this->insurance_expiry])
+            ->filter()
+            ->contains(fn ($date) => $date->lte($threshold));
+
         return [
             'id' => $this->id,
             'slug' => $this->slug,
@@ -81,6 +94,12 @@ class RentCar extends Model
             'image' => $this->image ?: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=80',
             'desc' => $this->description,
             'suitable' => $this->suitable ?? '',
+            'driverName' => $this->driver_name ?? '',
+            'driverPhone' => $this->driver_phone ?? '',
+            'fitnessExpiry' => $this->fitness_expiry?->format('Y-m-d') ?? '',
+            'taxTokenExpiry' => $this->tax_token_expiry?->format('Y-m-d') ?? '',
+            'insuranceExpiry' => $this->insurance_expiry?->format('Y-m-d') ?? '',
+            'expiringSoon' => $expiringSoon,
             'sortOrder' => $this->sort_order,
             'isActive' => $this->is_active,
         ];

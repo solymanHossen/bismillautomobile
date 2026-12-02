@@ -10,7 +10,7 @@ import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Banknote, Plus, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
+import { Banknote, MessageCircle, Plus, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Label } from '@/components/ui/label';
@@ -425,6 +425,24 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                         <SelectItem value="paid">Paid</SelectItem>
                                                     </SelectContent>
                                                 </Select>
+
+                                                <Button
+                                                    variant="outline"
+                                                    size="icon"
+                                                    asChild
+                                                    className="h-9 w-9 text-emerald-700 dark:text-emerald-400"
+                                                    title="Send WhatsApp update"
+                                                >
+                                                    <a
+                                                        href={`https://wa.me/${order.customerPhone.replace(/[^0-9]/g, '').replace(/^0/, '880')}?text=${encodeURIComponent(
+                                                            `Assalamu Alaikum ${order.customerName}, your order ${order.orderCode} (${order.productName}) at Bismillah Automobile is "${order.orderStatus.toUpperCase()}". Total: ৳${order.totalAmount.toLocaleString()}.`,
+                                                        )}`}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                    >
+                                                        <MessageCircle className="h-4 w-4" />
+                                                    </a>
+                                                </Button>
 
                                                 <Button
                                                     variant="destructive"

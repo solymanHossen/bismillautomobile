@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Boxes, CalendarCheck, Car, ClipboardList, FileClock, Globe, HelpCircle, LayoutGrid, MessageSquareQuote, Receipt, Route, ShieldCheck, ShoppingBag, TrendingUp, Wallet, Wrench } from 'lucide-react';
+import { Boxes, CalendarCheck, Car, ClipboardList, FileClock, Globe, HelpCircle, LayoutGrid, MessageSquareQuote, Receipt, Route, ShieldCheck, ShoppingBag, TrendingUp, Truck, Users, Wallet, Wrench } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const footerNavItems: NavItem[] = [
@@ -26,12 +26,32 @@ export function AppSidebar() {
             url: '/dashboard',
             icon: LayoutGrid,
         },
-        ...((isSuperAdmin || permissions.manage_services)
+        ...((isSuperAdmin || permissions.manage_services || permissions.manage_bookings)
             ? [
                   {
-                      title: 'Workshop Services',
-                      url: '/admin/services',
+                      title: 'Workshop',
+                      url: '/admin/job-cards',
                       icon: Wrench,
+                      items: [
+                          ...((isSuperAdmin || permissions.manage_bookings)
+                              ? [
+                                    {
+                                        title: 'Job Cards',
+                                        url: '/admin/job-cards',
+                                        icon: ClipboardList,
+                                    },
+                                ]
+                              : []),
+                          ...((isSuperAdmin || permissions.manage_services)
+                              ? [
+                                    {
+                                        title: 'Workshop Services',
+                                        url: '/admin/services',
+                                        icon: Wrench,
+                                    },
+                                ]
+                              : []),
+                      ],
                   },
               ]
             : []),
@@ -83,6 +103,11 @@ export function AppSidebar() {
                               url: '/admin/stock',
                               icon: Boxes,
                           },
+                          {
+                              title: 'Suppliers & Purchases',
+                              url: '/admin/suppliers',
+                              icon: Truck,
+                          },
                       ],
                   },
               ]
@@ -108,6 +133,11 @@ export function AppSidebar() {
                               title: 'Profit & Loss',
                               url: '/admin/profit-loss',
                               icon: TrendingUp,
+                          },
+                          {
+                              title: 'Staff Attendance',
+                              url: '/admin/attendance',
+                              icon: Users,
                           },
                       ],
                   },

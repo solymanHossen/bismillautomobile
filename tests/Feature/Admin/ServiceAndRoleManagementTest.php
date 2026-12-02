@@ -870,4 +870,123 @@ class ServiceAndRoleManagementTest extends TestCase
 
         $this->assertSame(10, $product->fresh()->stock_qty);
     }
+
+    public function test_phase2_to_5_job_cards_suppliers_rent_expenses_and_attendance(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $staff = User::factory()->create(['role' => UserRole::Staff->value]);
+        $product = Product::where('slug', 'toyota-genuine-engine-oil-0w20')->firstOrFail();
+        $product->update(['cost_price' => 3000, 'stock_qty' => 10]);
+
+        // Phase 2: Create Job Card with 1 unit of Engine Oil => stock becomes 9
+        $this->actingAs($admin)
+            ->post('/admin/job-cards', [
+                'vehicle_number' => 'Dhaka Metro-Ga-12-3456',
+                'vehicle_model' => 'Toyota Axio 2019',
+                'customer_name' => 'Kamal Hossain',
+                'customer_phone' => '01712345678',
+                'assigned_mechanic_id' => $staff->id,
+                'service_charge' => 1500,
+                'discount' => 0,
+                'paid_amount' => 5700,
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'item_name' => $product->name,
+                        'unit_price' => 4200,
+                        'quantity' => 1,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(9, $product->fresh()->stock_qty);
+        $jobCard = \App\Models\JobCard::latest('id')->firstOrFail();
+        $this->assertSame(5700, $jobCard->total_amount);
+
+        // Update stage to ready
+        $this->actingAs($admin)
+            ->put("/admin/job-cards/{$jobCard->id}", ['stage' => 'ready'])
+            ->assertRedirect();
+        $this->assertSame('ready', $jobCard->fresh()->stage);
+
+        // Phase 3: Add Supplier & record Stock Purchase (+5 units @ 3100 cost) => stock becomes 14, cost_price becomes 3100
+        $this->actingAs($admin)
+            ->post('/admin/suppliers', [
+                'name' => 'Dhaka Auto Parts',
+                'phone' => '01811223344',
+            ])
+            ->assertRedirect();
+
+        $supplier = \App\Models\Supplier::latest('id')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->post('/admin/suppliers/purchases', [
+                'supplier_id' => $supplier->id,
+                'purchase_date' => now()->toDateString(),
+                'paid_amount' => 15500,
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => 5,
+                        'unit_cost' => 3100,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(14, $product->fresh()->stock_qty);
+        $this->assertSame(3100, $product->fresh()->cost_price);
+
+        // Phase 4: Rent Car trip with fuel/toll/allowance
+        $car = RentCar::firstOrFail();
+        $this->actingAs($admin)
+            ->post('/admin/rent-bookings', [
+                'rent_car_id' => $car->id,
+                'from_location' => 'Gazipur',
+                'to_location' => 'Dhaka Airport',
+                'trip_type' => 'one_way',
+                'fare_amount' => 3000,
+                'fuel_cost' => 800,
+                'toll_cost' => 200,
+                'driver_allowance' => 300,
+                'customer_name' => 'Trip Client',
+                'customer_phone' => '01911223344',
+                'trip_status' => 'completed',
+                'payment_status' => 'paid',
+            ])
+            ->assertRedirect();
+
+        // Phase 5: Staff Attendance & Wage
+        $this->actingAs($admin)
+            ->post('/admin/attendance', [
+                'user_id' => $staff->id,
+                'attendance_date' => now()->toDateString(),
+                'status' => 'present',
+                'daily_wage' => 700,
+                'commission_amount' => 200,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('staff_attendances', [
+            'user_id' => $staff->id,
+            'status' => 'present',
+            'daily_wage' => 700,
+            'commission_amount' => 200,
+        ]);
+
+        // Verify Profit & Loss reflects Job Card (5700) + Rent Paid (3000) - Product Cost (3000) - Rent Trip Expenses (1300) = 4400
+        $this->actingAs($admin)
+            ->get('/admin/profit-loss?range=today')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/profit-loss', false)
+                ->where('report.totalRevenue', 8700)
+                ->where('report.totalProductCost', 3000)
+                ->where('report.totalExpenses', 1300)
+                ->where('report.netProfit', 4400)
+            );
+    }
 }

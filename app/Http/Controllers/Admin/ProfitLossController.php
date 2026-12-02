@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
+use App\Models\JobCard;
+use App\Models\JobCardItem;
 use App\Models\PosInvoice;
 use App\Models\PosInvoiceItem;
 use App\Models\Product;
@@ -35,18 +37,21 @@ class ProfitLossController extends Controller
 
         $posQuery = PosInvoice::query();
         $orderQuery = ProductOrder::query()->where('order_status', '!=', 'cancelled');
+        $jobCardQuery = JobCard::query()->where('stage', '!=', 'cancelled');
         $rentQuery = RentCarBooking::query()->where('trip_status', '!=', 'cancelled');
         $expenseQuery = Expense::query();
 
         if ($start && $end) {
             $posQuery->whereBetween('created_at', [$start, $end]);
             $orderQuery->whereBetween('created_at', [$start, $end]);
+            $jobCardQuery->whereBetween('created_at', [$start, $end]);
             $rentQuery->whereBetween('created_at', [$start, $end]);
             $expenseQuery->whereBetween('expense_date', [$start->toDateString(), $end->toDateString()]);
         }
 
         $posInvoices = $posQuery->with('items')->get();
         $productOrders = $orderQuery->get();
+        $jobCards = $jobCardQuery->with('items')->get();
         $rentBookings = $rentQuery->get();
         $expenses = $expenseQuery->latest('expense_date')->get();
 
@@ -62,15 +67,25 @@ class ProfitLossController extends Controller
         $ordersDue = (int) $productOrders->where('payment_status', '!=', 'paid')->sum('total_amount');
         $ordersCost = (int) $productOrders->sum(fn (ProductOrder $o): int => (int) $o->cost_price * (int) $o->quantity);
 
+        $jobCardsRevenue = (int) $jobCards->sum('total_amount');
+        $jobCardsPaid = (int) $jobCards->sum('paid_amount');
+        $jobCardsDue = (int) $jobCards->sum(fn (JobCard $jc): int => max(0, $jc->total_amount - $jc->paid_amount));
+        $jobCardsCost = (int) $jobCards->sum(
+            fn (JobCard $jc): int => (int) $jc->items->sum(fn (JobCardItem $item): int => $item->unit_cost * $item->quantity)
+        );
+
         $rentPaid = (int) $rentBookings->where('payment_status', 'paid')->sum('fare_amount');
         $rentDue = (int) $rentBookings->where('payment_status', '!=', 'paid')->sum('fare_amount');
+        $rentTripExpenses = (int) $rentBookings->sum(
+            fn (RentCarBooking $b): int => (int) $b->fuel_cost + (int) $b->toll_cost + (int) $b->driver_allowance
+        );
 
-        $totalRevenue = $posRevenue + $ordersRevenue + $rentPaid;
-        $totalProductCost = $posCost + $ordersCost;
+        $totalRevenue = $posRevenue + $ordersRevenue + $jobCardsRevenue + $rentPaid;
+        $totalProductCost = $posCost + $ordersCost + $jobCardsCost;
         $grossProfit = $totalRevenue - $totalProductCost;
-        $totalExpenses = (int) $expenses->sum('amount');
+        $totalExpenses = (int) $expenses->sum('amount') + $rentTripExpenses;
         $netProfit = $grossProfit - $totalExpenses;
-        $totalMarketDue = $posDue + $ordersDue + $rentDue;
+        $totalMarketDue = $posDue + $ordersDue + $jobCardsDue + $rentDue;
 
         $products = Product::query()->get();
         $stockCostValue = (int) $products->sum(fn (Product $p): int => (int) $p->cost_price * max(0, (int) $p->stock_qty));

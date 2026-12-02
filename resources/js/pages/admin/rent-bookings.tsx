@@ -11,7 +11,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowRight, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowRight, MapPin, MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -500,6 +500,24 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                             <SelectItem value="paid">Paid</SelectItem>
                                                         </SelectContent>
                                                     </Select>
+
+                                                    <Button
+                                                        variant="outline"
+                                                        size="icon"
+                                                        asChild
+                                                        className="h-9 w-9 text-emerald-700 dark:text-emerald-400"
+                                                        title="Send WhatsApp update"
+                                                    >
+                                                        <a
+                                                            href={`https://wa.me/${trip.customerPhone.replace(/[^0-9]/g, '').replace(/^0/, '880')}?text=${encodeURIComponent(
+                                                                `Assalamu Alaikum ${trip.customerName}, your Sky Net Rent A Car trip ${trip.referenceCode} (${trip.carName}: ${trip.fromLocation} -> ${trip.toLocation}) is "${trip.tripStatus.toUpperCase()}". Fare: ৳${trip.fareAmount.toLocaleString()}.`,
+                                                            )}`}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                        >
+                                                            <MessageCircle className="h-4 w-4" />
+                                                        </a>
+                                                    </Button>
 
                                                     <Button variant="secondary" size="sm" onClick={() => openEditTrip(trip)} className="h-9 gap-1.5">
                                                         <Pencil className="h-3.5 w-3.5" />

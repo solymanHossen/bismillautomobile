@@ -34,6 +34,9 @@ class RentCarBooking extends Model
         'to_location',
         'trip_type',
         'fare_amount',
+        'fuel_cost',
+        'toll_cost',
+        'driver_allowance',
         'customer_name',
         'customer_phone',
         'pickup_date',
@@ -48,6 +51,9 @@ class RentCarBooking extends Model
         return [
             'rent_car_id' => 'integer',
             'fare_amount' => 'integer',
+            'fuel_cost' => 'integer',
+            'toll_cost' => 'integer',
+            'driver_allowance' => 'integer',
             'pickup_date' => 'date:Y-m-d',
         ];
     }
@@ -62,6 +68,8 @@ class RentCarBooking extends Model
      */
     public function toFrontendArray(): array
     {
+        $tripExpense = (int) $this->fuel_cost + (int) $this->toll_cost + (int) $this->driver_allowance;
+
         return [
             'id' => $this->id,
             'referenceCode' => $this->reference_code,
@@ -71,6 +79,11 @@ class RentCarBooking extends Model
             'toLocation' => $this->to_location,
             'tripType' => $this->trip_type,
             'fareAmount' => $this->fare_amount,
+            'fuelCost' => (int) $this->fuel_cost,
+            'tollCost' => (int) $this->toll_cost,
+            'driverAllowance' => (int) $this->driver_allowance,
+            'tripExpense' => $tripExpense,
+            'netTripProfit' => (int) $this->fare_amount - $tripExpense,
             'customerName' => $this->customer_name,
             'customerPhone' => $this->customer_phone,
             'pickupDate' => $this->pickup_date?->format('Y-m-d'),
