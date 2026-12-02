@@ -11,6 +11,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command?->warn('DatabaseSeeder is disabled in production to protect live data.');
+
+            return;
+        }
+
         $defaultAccounts = [
             [
                 'name' => 'Md. Arif Billah',

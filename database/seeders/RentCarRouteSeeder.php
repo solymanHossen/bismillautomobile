@@ -10,6 +10,11 @@ class RentCarRouteSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command?->warn(static::class . ' is disabled in production to protect live data.');
+
+            return;
+        }
         $premio = RentCar::where('slug', 'private-premio')->first();
         $noah = RentCar::where('slug', 'noah-x-voxy')->first();
         $hiace = RentCar::where('slug', 'hiace-super-gl')->first();

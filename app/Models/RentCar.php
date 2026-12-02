@@ -92,7 +92,7 @@ class RentCar extends Model
             'bengali' => $this->bengali ?? '',
             'passengers' => $this->passengers,
             'luggage' => $this->luggage,
-            'image' => $this->image ?: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=80',
+            'image' => $this->image ?: '/images/stock/photo-1549399542-7e3f8b79c341.webp',
             'desc' => $this->description,
             'suitable' => $this->suitable ?? '',
             'driverName' => $this->driver_name ?? '',

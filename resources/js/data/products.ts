@@ -42,11 +42,11 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         shortDesc: 'Full synthetic low-viscosity motor oil engineered for modern Japanese VVT-i and Hybrid engines.',
         description:
             'Factory-sealed Toyota Genuine 0W-20 SP/GF-6A full synthetic motor oil formulated to maximize fuel economy, reduce cold-start friction, and protect high-RPM VVT-i and Hybrid powertrains in Bangladesh traffic.',
-        image: 'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80',
+        image: '/images/stock/photo-1635784063388-1ff609731d7d.webp',
         gallery: [
-            'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80',
+            '/images/stock/photo-1635784063388-1ff609731d7d.webp',
+            '/images/stock/photo-1486006920555-c77dce18193b.webp',
+            '/images/stock/photo-1530046339160-ce3e530c7d2f.webp',
         ],
         specs: [
             { label: 'Viscosity Grade', value: 'SAE 0W-20 API SP' },
@@ -74,11 +74,11 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         shortDesc: 'Ultra-quiet, low-dust Japanese ceramic brake pads delivering confident highway stopping power.',
         description:
             'Genuine Akebono ceramic-compound front brake pads engineered for smooth pedal modulation, minimal rotor wear, and zero brake squeal under heavy Dhaka-Mymensingh highway braking.',
-        image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80',
+        image: '/images/stock/photo-1486262715619-67b85e0b08d3.webp',
         gallery: [
-            'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
+            '/images/stock/photo-1486262715619-67b85e0b08d3.webp',
+            '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
+            '/images/stock/photo-1517524008697-84bbe3c3fd98.webp',
         ],
         specs: [
             { label: 'Friction Material', value: 'OEM Ceramic Compound' },
@@ -106,11 +106,11 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         shortDesc: 'Twin-tip 0.4mm iridium center electrode plugs for faster ignition, smooth idle, and better mileage.',
         description:
             'Authentic Denso Iridium Twin-Tip (TT) spark plugs reduce misfires, sharpen throttle response, and boost combustion efficiency for both petrol and CNG/LPG-converted passenger cars.',
-        image: 'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80',
+        image: '/images/stock/photo-1530046339160-ce3e530c7d2f.webp',
         gallery: [
-            'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
+            '/images/stock/photo-1530046339160-ce3e530c7d2f.webp',
+            '/images/stock/photo-1486006920555-c77dce18193b.webp',
+            '/images/stock/photo-1517524008697-84bbe3c3fd98.webp',
         ],
         specs: [
             { label: 'Electrode', value: '0.4mm Iridium + Platinum' },
@@ -138,11 +138,11 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         shortDesc: 'Nitrogen-charged twin-tube gas struts built to absorb rough highway bumps without body roll.',
         description:
             'KYB Excel-G gas-charged shock absorbers restore original ride comfort, keep tires planted over uneven speed breakers, and eliminate suspension bottoming out.',
-        image: 'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
+        image: '/images/stock/photo-1517524008697-84bbe3c3fd98.webp',
         gallery: [
-            'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=80',
+            '/images/stock/photo-1517524008697-84bbe3c3fd98.webp',
+            '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
+            '/images/stock/photo-1486262715619-67b85e0b08d3.webp',
         ],
         specs: [
             { label: 'Damping Type', value: 'Twin-Tube Nitrogen Gas' },
@@ -170,11 +170,11 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         shortDesc: 'Complete 3-filter maintenance bundle with anti-drainback oil filter and activated carbon AC filter.',
         description:
             'Genuine VIC Japan (Eiken Industries) 3-piece filtration bundle keeps abrasive highway dust out of your engine cylinders, oil galleries, and cabin AC evaporator.',
-        image: 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
+        image: '/images/stock/photo-1486006920555-c77dce18193b.webp',
         gallery: [
-            'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80',
+            '/images/stock/photo-1486006920555-c77dce18193b.webp',
+            '/images/stock/photo-1635784063388-1ff609731d7d.webp',
+            '/images/stock/photo-1530046339160-ce3e530c7d2f.webp',
         ],
         specs: [
             { label: 'Kit Includes', value: 'Oil + Air + Cabin AC Filter' },
@@ -202,11 +202,11 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         shortDesc: 'High-CCA maintenance-free automotive battery with instant cranking power and official warranty card.',
         description:
             'Heavy-duty sealed calcium-plate automotive battery designed for reliable morning cranking, dual-AC electrical loads, and tropical heat endurance.',
-        image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
+        image: '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
         gallery: [
-            'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
+            '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
+            '/images/stock/photo-1580273916550-e323be2ae537.webp',
+            '/images/stock/photo-1486006920555-c77dce18193b.webp',
         ],
         specs: [
             { label: 'Voltage & Capacity', value: '12V 65Ah (JIS Standard)' },
@@ -234,11 +234,11 @@ export const AUTO_PRODUCTS: AutoProduct[] = [
         shortDesc: 'Original Toyota Super CVT-FE fluid engineered to protect steel CVT belts and prevent gearbox shudder.',
         description:
             'Genuine Toyota CVT-FE fluid formulated for low-viscosity hydraulic control, smooth pulley engagement, and thermal stability in stop-and-go city traffic.',
-        image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=900&q=80',
+        image: '/images/stock/photo-1580273916550-e323be2ae537.webp',
         gallery: [
-            'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80',
+            '/images/stock/photo-1580273916550-e323be2ae537.webp',
+            '/images/stock/photo-1517524008697-84bbe3c3fd98.webp',
+            '/images/stock/photo-1635784063388-1ff609731d7d.webp',
         ],
         specs: [
             { label: 'Fluid Spec', value: 'Toyota Genuine CVT-FE' },

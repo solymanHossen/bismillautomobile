@@ -6,7 +6,7 @@ export function ReviewsFaqLocation() {
         {
             name: 'Michal Anotian',
             role: 'Toyota Premio Owner, Gazipur',
-            carImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
+            carImage: '/images/stock/photo-1507003211169-0a1dd7228f2d.webp',
             rating: 5,
             comment:
                 'I knew what I wanted and that I wanted it right for daily business. In my experience, the automobiles at our bazaars are not in good shape in the world, but Bismillah restored my car into showroom condition.',
@@ -14,7 +14,7 @@ export function ReviewsFaqLocation() {
         {
             name: 'Monakas Hall',
             role: 'Corporate Logistics Lead, Tongi',
-            carImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
+            carImage: '/images/stock/photo-1500648767791-00dcc994a43e.webp',
             rating: 5,
             comment:
                 'Purchasing and booking fleet from Sky Net was a delightful experience. Everything went without a hitch. I was always aware of the cars condition and the next course of events. Superior with correspondence.',
@@ -22,7 +22,7 @@ export function ReviewsFaqLocation() {
         {
             name: 'David Morris',
             role: 'Managing Director, Horizon Textiles',
-            carImage: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
+            carImage: '/images/stock/photo-1573496359142-b8d87734a5a2.webp',
             rating: 5,
             comment:
                 'On Auto Drive, I select a vehicle based on my own personal preferences. As I needed to adapt to the highway times, I decided to switch hybrid despite busy schedules. Punctual, safe, and impeccably maintained.',

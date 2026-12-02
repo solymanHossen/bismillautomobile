@@ -84,7 +84,7 @@ class WorkshopService extends Model
             'headlineMain' => $this->headline_main,
             'headlineAccent' => $this->headline_accent,
             'description' => $this->description,
-            'heroImage' => $this->hero_image ?: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=1600&q=85',
+            'heroImage' => $this->hero_image ?: '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
             'gallery' => $this->gallery ?? [],
             'turnaround' => $this->turnaround,
             'warranty' => $this->warranty,

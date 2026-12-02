@@ -17,7 +17,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
             seats: '4 Seats',
             luggage: '3 Bags',
             ac: 'Ice-Cold AC',
-            image: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80',
+            image: '/images/stock/photo-1549399542-7e3f8b79c341.webp',
             desc: 'Executive air-conditioned sedans with plush interiors for city commuting, corporate delegations, and airport drops.',
         },
         {
@@ -27,7 +27,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
             seats: '7–8 Seats',
             luggage: '5 Bags',
             ac: 'Dual AC',
-            image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80',
+            image: '/images/stock/photo-1503376780353-7e6692767b70.webp',
             desc: 'Spacious multi-purpose microbus with dual central AC and captain reclining seats for family vacations.',
         },
         {
@@ -37,7 +37,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
             seats: '11–14 Seats',
             luggage: 'High Cargo',
             ac: 'Dual AC',
-            image: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80',
+            image: '/images/stock/photo-1552519507-da3b142c6e3d.webp',
             desc: 'Heavy-duty commercial commuter van built for factory groups, corporate shuttles, and long-distance tours.',
         },
     ];

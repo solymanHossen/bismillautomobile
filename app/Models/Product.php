@@ -131,7 +131,7 @@ class Product extends Model
      */
     public function toFrontendArray(): array
     {
-        $image = $this->image ?: 'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80';
+        $image = $this->image ?: '/images/stock/photo-1635784063388-1ff609731d7d.webp';
         $gallery = $this->gallery && count($this->gallery) > 0 ? $this->gallery : [$image];
 
         return [

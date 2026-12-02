@@ -77,7 +77,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             luggage: car?.luggage ?? '3 Luggage Suitcases',
             image:
                 car?.image ??
-                'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=80',
+                '/images/stock/photo-1549399542-7e3f8b79c341.webp',
             description: car?.desc ?? '',
             suitable: car?.suitable ?? '',
             driverName: car?.driverName ?? '',

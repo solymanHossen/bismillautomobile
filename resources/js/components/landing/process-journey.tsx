@@ -16,12 +16,12 @@ export function ProcessJourney() {
                                 <div className="flex items-center gap-3 pt-1">
                                     <div className="flex -space-x-2">
                                         <img
-                                            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80"
+                                            src="/images/stock/photo-1534528741775-53994a69daeb.webp"
                                             alt="User"
                                             className="h-7 w-7 rounded-full border-2 border-[#14232C] object-cover"
                                         />
                                         <img
-                                            src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80"
+                                            src="/images/stock/photo-1507003211169-0a1dd7228f2d.webp"
                                             alt="User"
                                             className="h-7 w-7 rounded-full border-2 border-[#14232C] object-cover"
                                         />
@@ -71,7 +71,7 @@ export function ProcessJourney() {
                                         </div>
                                         <div className="aspect-video overflow-hidden rounded-xl border border-white/10">
                                             <img
-                                                src="https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=400&q=80"
+                                                src="/images/stock/photo-1549399542-7e3f8b79c341.webp"
                                                 alt="App Preview"
                                                 className="h-full w-full object-cover"
                                             />
