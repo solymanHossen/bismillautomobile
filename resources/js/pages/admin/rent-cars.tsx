@@ -101,14 +101,29 @@ export default function AdminRentCars({ cars }: AdminRentCarsProps) {
                                                     <Badge variant={car.isActive ? 'default' : 'secondary'} className="text-[11px]">
                                                         {car.isActive ? 'Active' : 'Hidden'}
                                                     </Badge>
+                                                    {car.expiringSoon && (
+                                                        <Badge variant="destructive" className="text-[11px]">
+                                                            Doc Expiring Soon
+                                                        </Badge>
+                                                    )}
                                                 </div>
                                                 <p className="line-clamp-1 text-xs text-muted-foreground">{car.desc}</p>
                                                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                                     <span>{car.passengers}</span>
                                                     <span>•</span>
                                                     <span>{car.luggage}</span>
-                                                    <span>•</span>
-                                                    <span>{car.bengali}</span>
+                                                    {car.driverName && (
+                                                        <>
+                                                            <span>•</span>
+                                                            <span>Driver: {car.driverName}</span>
+                                                        </>
+                                                    )}
+                                                    {car.bengali && (
+                                                        <>
+                                                            <span>•</span>
+                                                            <span>{car.bengali}</span>
+                                                        </>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>

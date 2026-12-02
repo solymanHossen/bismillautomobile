@@ -31,8 +31,14 @@ interface AdminProfitLossProps {
         ordersDue: number;
         ordersCost: number;
         ordersCount: number;
+        jobCardsRevenue: number;
+        jobCardsPaid: number;
+        jobCardsDue: number;
+        jobCardsCost: number;
+        jobCardsCount: number;
         rentPaid: number;
         rentDue: number;
+        rentTripExpenses: number;
         rentCount: number;
         stockCostValue: number;
         stockSellValue: number;
@@ -166,7 +172,7 @@ export default function AdminProfitLoss({ filters, report }: AdminProfitLossProp
                         </div>
 
                         {/* Detailed Channel Breakdown */}
-                        <div className="grid gap-4 lg:grid-cols-3">
+                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                             <div className="space-y-2 rounded-2xl border border-border bg-card p-5">
                                 <div className="flex items-center justify-between">
                                     <h3 className="text-sm font-extrabold">Counter POS ({report.posCount} Bills)</h3>
@@ -191,6 +197,34 @@ export default function AdminProfitLoss({ filters, report }: AdminProfitLossProp
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">Due</span>
                                         <span className="font-mono text-destructive">৳{report.posDue.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2 rounded-2xl border border-border bg-card p-5">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-sm font-extrabold">Workshop Job Cards ({report.jobCardsCount})</h3>
+                                    <Link href="/admin/job-cards" className="text-xs font-semibold text-primary hover:underline">
+                                        Job Cards →
+                                    </Link>
+                                </div>
+                                <Separator />
+                                <div className="space-y-1.5 text-xs">
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">Total Billed</span>
+                                        <span className="font-mono font-bold">৳{report.jobCardsRevenue.toLocaleString()}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">Parts Cost</span>
+                                        <span className="font-mono">৳{report.jobCardsCost.toLocaleString()}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">Collected</span>
+                                        <span className="font-mono text-emerald-600">৳{report.jobCardsPaid.toLocaleString()}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">Due</span>
+                                        <span className="font-mono text-destructive">৳{report.jobCardsDue.toLocaleString()}</span>
                                     </div>
                                 </div>
                             </div>
@@ -237,8 +271,8 @@ export default function AdminProfitLoss({ filters, report }: AdminProfitLossProp
                                         <span className="font-mono font-bold text-emerald-600">৳{report.rentPaid.toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Rent Due</span>
-                                        <span className="font-mono text-destructive">৳{report.rentDue.toLocaleString()}</span>
+                                        <span className="text-muted-foreground">Trip Fuel/Toll/Allowance</span>
+                                        <span className="font-mono text-amber-600">-৳{report.rentTripExpenses.toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">Total Market Due (All)</span>

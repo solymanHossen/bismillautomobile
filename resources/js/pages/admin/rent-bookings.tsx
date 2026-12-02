@@ -24,6 +24,11 @@ interface RentBookingItem {
     toLocation: string;
     tripType: 'one_way' | 'round_trip';
     fareAmount: number;
+    fuelCost?: number;
+    tollCost?: number;
+    driverAllowance?: number;
+    tripExpense?: number;
+    netTripProfit?: number;
     customerName: string;
     customerPhone: string;
     pickupDate: string | null;
@@ -74,6 +79,9 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
     const [toLocation, setToLocation] = useState('');
     const [tripType, setTripType] = useState<'one_way' | 'round_trip'>('one_way');
     const [fareAmount, setFareAmount] = useState<string>('0');
+    const [fuelCost, setFuelCost] = useState<string>('0');
+    const [tollCost, setTollCost] = useState<string>('0');
+    const [driverAllowance, setDriverAllowance] = useState<string>('0');
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
     const [pickupDate, setPickupDate] = useState('');
@@ -114,6 +122,9 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
         setToLocation('');
         setTripType('one_way');
         setFareAmount('2500');
+        setFuelCost('0');
+        setTollCost('0');
+        setDriverAllowance('0');
         setCustomerName('');
         setCustomerPhone('');
         setPickupDate('');
@@ -129,6 +140,9 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
         setToLocation(trip.toLocation);
         setTripType(trip.tripType);
         setFareAmount(String(trip.fareAmount));
+        setFuelCost(String(trip.fuelCost ?? 0));
+        setTollCost(String(trip.tollCost ?? 0));
+        setDriverAllowance(String(trip.driverAllowance ?? 0));
         setCustomerName(trip.customerName);
         setCustomerPhone(trip.customerPhone);
         setPickupDate(trip.pickupDate ?? '');
@@ -163,6 +177,9 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
             to_location: toLocation,
             trip_type: tripType,
             fare_amount: Number(fareAmount || 0),
+            fuel_cost: Number(fuelCost || 0),
+            toll_cost: Number(tollCost || 0),
+            driver_allowance: Number(driverAllowance || 0),
             customer_name: customerName,
             customer_phone: customerPhone,
             pickup_date: pickupDate || null,
@@ -463,8 +480,15 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                 </div>
 
                                                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                                                    <div className="rounded-xl bg-muted/50 px-3.5 py-1.5 font-mono text-sm font-extrabold text-primary">
-                                                        ৳ {trip.fareAmount.toLocaleString()}
+                                                    <div className="flex flex-col items-end gap-0.5 rounded-xl bg-muted/50 px-3.5 py-1.5 font-mono">
+                                                        <span className="text-sm font-extrabold text-primary">
+                                                            ৳ {trip.fareAmount.toLocaleString()}
+                                                        </span>
+                                                        {(trip.tripExpense ?? 0) > 0 && (
+                                                            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                                                Net: ৳ {(trip.netTripProfit ?? trip.fareAmount - (trip.tripExpense ?? 0)).toLocaleString()}
+                                                            </span>
+                                                        )}
                                                     </div>
 
                                                     <Select
@@ -646,6 +670,21 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                         <SelectItem value="paid">Paid</SelectItem>
                                     </SelectContent>
                                 </Select>
+                            </div>
+                        </div>
+
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-semibold">Fuel Cost (৳)</label>
+                                <Input type="number" min={0} value={fuelCost} onChange={(e) => setFuelCost(e.target.value)} />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-semibold">Toll Cost (৳)</label>
+                                <Input type="number" min={0} value={tollCost} onChange={(e) => setTollCost(e.target.value)} />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-semibold">Driver Allowance (৳)</label>
+                                <Input type="number" min={0} value={driverAllowance} onChange={(e) => setDriverAllowance(e.target.value)} />
                             </div>
                         </div>
 

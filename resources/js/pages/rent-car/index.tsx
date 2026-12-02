@@ -37,6 +37,12 @@ export interface RentalVehicle {
     image: string;
     desc: string;
     suitable: string;
+    driverName?: string | null;
+    driverPhone?: string | null;
+    fitnessExpiry?: string | null;
+    taxTokenExpiry?: string | null;
+    insuranceExpiry?: string | null;
+    expiringSoon?: boolean;
     sortOrder?: number;
     isActive?: boolean;
 }

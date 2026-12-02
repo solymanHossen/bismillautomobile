@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -33,6 +34,11 @@ const carSchema = z.object({
     image: z.string().max(500).optional(),
     description: z.string().min(10, 'Description must be at least 10 characters').max(1000),
     suitable: z.string().max(255).optional(),
+    driverName: z.string().max(120).optional(),
+    driverPhone: z.string().max(40).optional(),
+    fitnessExpiry: z.string().max(20).optional(),
+    taxTokenExpiry: z.string().max(20).optional(),
+    insuranceExpiry: z.string().max(20).optional(),
     isActive: z.boolean(),
 });
 
@@ -74,6 +80,11 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=80',
             description: car?.desc ?? '',
             suitable: car?.suitable ?? '',
+            driverName: car?.driverName ?? '',
+            driverPhone: car?.driverPhone ?? '',
+            fitnessExpiry: car?.fitnessExpiry ?? '',
+            taxTokenExpiry: car?.taxTokenExpiry ?? '',
+            insuranceExpiry: car?.insuranceExpiry ?? '',
             isActive: car?.isActive ?? true,
         },
     });
@@ -94,6 +105,11 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             image: values.image || null,
             description: values.description,
             suitable: values.suitable || null,
+            driver_name: values.driverName || null,
+            driver_phone: values.driverPhone || null,
+            fitness_expiry: values.fitnessExpiry || null,
+            tax_token_expiry: values.taxTokenExpiry || null,
+            insurance_expiry: values.insuranceExpiry || null,
             is_active: values.isActive ? 1 : 0,
         };
 
@@ -311,6 +327,103 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                             </FormItem>
                                         )}
                                     />
+
+                                    <Separator />
+
+                                    <div className="space-y-4">
+                                        <div>
+                                            <h3 className="text-sm font-bold text-foreground">Driver &amp; Document Compliance</h3>
+                                            <p className="text-xs text-muted-foreground">
+                                                Assign default driver and track Fitness, Tax Token &amp; Insurance expiry dates.
+                                            </p>
+                                        </div>
+
+                                        <div className="grid gap-5 sm:grid-cols-2">
+                                            <FormField
+                                                control={form.control}
+                                                name="driverName"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Driver Name (Optional)</FormLabel>
+                                                        <FormControl>
+                                                            <Input className="h-10" placeholder="e.g. Md. Rafiq" {...field} />
+                                                        </FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+
+                                            <FormField
+                                                control={form.control}
+                                                name="driverPhone"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Driver Phone (Optional)</FormLabel>
+                                                        <FormControl>
+                                                            <Input className="h-10" placeholder="017XXXXXXXX" {...field} />
+                                                        </FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-5 sm:grid-cols-3">
+                                            <FormField
+                                                control={form.control}
+                                                name="fitnessExpiry"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Fitness Expiry</FormLabel>
+                                                        <FormControl>
+                                                            <DatePicker
+                                                                value={field.value ?? ''}
+                                                                onChange={field.onChange}
+                                                                placeholder="Select date"
+                                                            />
+                                                        </FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+
+                                            <FormField
+                                                control={form.control}
+                                                name="taxTokenExpiry"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Tax Token Expiry</FormLabel>
+                                                        <FormControl>
+                                                            <DatePicker
+                                                                value={field.value ?? ''}
+                                                                onChange={field.onChange}
+                                                                placeholder="Select date"
+                                                            />
+                                                        </FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+
+                                            <FormField
+                                                control={form.control}
+                                                name="insuranceExpiry"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Insurance Expiry</FormLabel>
+                                                        <FormControl>
+                                                            <DatePicker
+                                                                value={field.value ?? ''}
+                                                                onChange={field.onChange}
+                                                                placeholder="Select date"
+                                                            />
+                                                        </FormControl>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+                                        </div>
+                                    </div>
                                 </CardContent>
                             </Card>
                         </div>

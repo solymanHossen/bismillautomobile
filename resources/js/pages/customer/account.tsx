@@ -100,10 +100,45 @@ interface CustomerRentBooking {
     createdAt?: string;
 }
 
+interface CustomerJobCardItem {
+    id: number;
+    productId: number | null;
+    itemName: string;
+    quantity: number;
+    unitCost: number;
+    unitPrice: number;
+    lineTotal: number;
+}
+
+interface CustomerJobCard {
+    id: number;
+    jobCode: string;
+    bookingId: number | null;
+    vehicleNumber: string;
+    vehicleModel: string;
+    customerName: string;
+    customerPhone: string;
+    assignedMechanicId: number | null;
+    mechanicName: string | null;
+    stage: 'inspection' | 'working' | 'painting' | 'ready' | 'delivered';
+    serviceCharge: number;
+    partsTotal: number;
+    discount: number;
+    totalAmount: number;
+    paidAmount: number;
+    dueAmount: number;
+    paymentStatus: 'unpaid' | 'partial' | 'paid';
+    estimatedDelivery: string | null;
+    notes: string;
+    items: CustomerJobCardItem[];
+    createdAt: string;
+}
+
 interface CustomerAccountProps {
     bookings: CustomerBooking[];
     productOrders: CustomerProductOrder[];
     rentBookings: CustomerRentBooking[];
+    jobCards?: CustomerJobCard[];
     reviewedKeys?: string[];
     mustVerifyEmail?: boolean;
     status?: string;
@@ -167,6 +202,7 @@ export default function CustomerAccount({
     bookings = [],
     productOrders = [],
     rentBookings = [],
+    jobCards = [],
     reviewedKeys = [],
     mustVerifyEmail = false,
     status,
@@ -865,9 +901,90 @@ export default function CustomerAccount({
                                                 </section>
                                             )}
 
-                                            {/* Service Requests */}
+                                            {/* Service Requests & Job Cards */}
                                             {showRequests && (
-                                                <section className="space-y-4">
+                                                <>
+                                                    {jobCards.length > 0 && (
+                                                        <section className="space-y-4">
+                                                            <div className="flex items-center gap-2.5">
+                                                                <div className="h-4 w-1 rounded-full bg-primary" />
+                                                                <h2 className="text-lg font-black tracking-tight text-foreground">
+                                                                    Live Workshop Job Cards
+                                                                </h2>
+                                                                <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
+                                                                    {jobCards.length}
+                                                                </Badge>
+                                                            </div>
+
+                                                            <div className="grid gap-4 md:grid-cols-2">
+                                                                {jobCards.map((job) => (
+                                                                    <Card
+                                                                        key={job.id}
+                                                                        className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
+                                                                    >
+                                                                        <CardContent className="space-y-3 p-5">
+                                                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                                <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
+                                                                                    {job.jobCode}
+                                                                                </span>
+                                                                                <div className="flex items-center gap-1.5">
+                                                                                    <Badge variant="default" className="text-[11px] capitalize">
+                                                                                        {job.stage}
+                                                                                    </Badge>
+                                                                                    <StatusBadge status={job.paymentStatus} />
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <div>
+                                                                                <h3 className="text-base font-extrabold text-foreground">
+                                                                                    {job.vehicleModel} ({job.vehicleNumber})
+                                                                                </h3>
+                                                                                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+                                                                                    Mechanic: {job.mechanicName ?? 'Assigned at Workshop'}
+                                                                                    {job.estimatedDelivery ? ` • Est. Delivery: ${formatDate(job.estimatedDelivery)}` : ''}
+                                                                                </p>
+                                                                            </div>
+
+                                                                            {job.items.length > 0 && (
+                                                                                <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-3 text-xs">
+                                                                                    <p className="font-semibold text-foreground">Parts &amp; Items Used</p>
+                                                                                    {job.items.map((item) => (
+                                                                                        <div key={item.id} className="flex items-center justify-between text-muted-foreground">
+                                                                                            <span>
+                                                                                                {item.itemName} × {item.quantity}
+                                                                                            </span>
+                                                                                            <span className="font-mono font-semibold text-foreground">
+                                                                                                ৳{item.lineTotal.toLocaleString()}
+                                                                                            </span>
+                                                                                        </div>
+                                                                                    ))}
+                                                                                </div>
+                                                                            )}
+
+                                                                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
+                                                                                <div className="space-y-0.5">
+                                                                                    <span className="text-muted-foreground">
+                                                                                        Total: <strong className="font-mono text-foreground">৳{job.totalAmount.toLocaleString()}</strong>
+                                                                                    </span>
+                                                                                    {job.dueAmount > 0 && (
+                                                                                        <span className="block text-amber-600 dark:text-amber-400">
+                                                                                            Due: <strong className="font-mono">৳{job.dueAmount.toLocaleString()}</strong>
+                                                                                        </span>
+                                                                                    )}
+                                                                                </div>
+                                                                                <span className="inline-flex items-center gap-1 text-muted-foreground">
+                                                                                    <Clock className="h-3.5 w-3.5" />
+                                                                                    {formatDate(job.createdAt)}
+                                                                                </span>
+                                                                            </div>
+                                                                        </CardContent>
+                                                                    </Card>
+                                                                ))}
+                                                            </div>
+                                                        </section>
+                                                    )}
+
+                                                    <section className="space-y-4">
                                                     <div className="flex items-center gap-2.5">
                                                         <div className="h-4 w-1 rounded-full bg-primary" />
                                                         <h2 className="text-lg font-black tracking-tight text-foreground">
@@ -962,6 +1079,7 @@ export default function CustomerAccount({
                                                         </div>
                                                     )}
                                                 </section>
+                                                </>
                                             )}
 
                                             {/* Rent Car Trips */}
