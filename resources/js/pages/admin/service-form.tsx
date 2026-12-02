@@ -98,7 +98,7 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
             description: service?.description ?? '',
             heroImage:
                 service?.heroImage ??
-                'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=1600&q=85',
+                '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
             turnaround: service?.turnaround ?? 'Same Day',
             warranty: service?.warranty ?? '1-Year Service Warranty',
             baySpec: service?.baySpec ?? 'Dedicated Workshop Bay',

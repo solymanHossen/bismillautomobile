@@ -22,7 +22,7 @@ export function DualDivision({ onSelectBookingMode }: DualDivisionProps) {
                         <div className="relative lg:col-span-5">
                             <div className="aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 shadow-xl">
                                 <img
-                                    src="https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=80"
+                                    src="/images/stock/photo-1549399542-7e3f8b79c341.webp"
                                     alt="Take The Lead In Management"
                                     className="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-105"
                                 />

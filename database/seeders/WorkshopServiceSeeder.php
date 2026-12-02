@@ -20,18 +20,18 @@ class WorkshopServiceSeeder extends Seeder
                 'headline_main' => 'Precision dent.',
                 'headline_accent' => 'Factory alignment.',
                 'description' => 'Hydraulic chassis bench straightening, laser body-frame measurement, and paintless dent removal at our Porabari Bazar workshop bay.',
-                'hero_image' => 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=1600&q=85',
+                'hero_image' => '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
                 'gallery' => [
                     [
-                        'url' => 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
                         'caption' => 'Hydraulic Panel & Fender Restoration',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1580273916550-e323be2ae537.webp',
                         'caption' => 'Door & Hood Gap Symmetry Check',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1503376780353-7e6692767b70.webp',
                         'caption' => 'Post-Collision Final Body Finish',
                     ],
                 ],
@@ -76,18 +76,18 @@ class WorkshopServiceSeeder extends Seeder
                 'headline_main' => 'Showroom gloss.',
                 'headline_accent' => 'Zero dust.',
                 'description' => 'Temperature-controlled sealed bake-oven spray booth with computerized OEM color matching and multi-layer 2K polyurethane clear coat.',
-                'hero_image' => 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=85',
+                'hero_image' => '/images/stock/photo-1503376780353-7e6692767b70.webp',
                 'gallery' => [
                     [
-                        'url' => 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1503376780353-7e6692767b70.webp',
                         'caption' => 'Mirror-Finish 2K Clear Coat Curing',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1552519507-da3b142c6e3d.webp',
                         'caption' => 'Pearl & Metallic Shade Matching',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1549399542-7e3f8b79c341.webp',
                         'caption' => 'Full-Body & Bumper Refinishing',
                     ],
                 ],
@@ -132,18 +132,18 @@ class WorkshopServiceSeeder extends Seeder
                 'headline_main' => 'Peak power.',
                 'headline_accent' => 'Smooth idle.',
                 'description' => 'Live OBD-II ECU fault scanning, hybrid battery & inverter diagnostics, fuel injector cleaning, and complete engine block rebuilding.',
-                'hero_image' => 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=1600&q=85',
+                'hero_image' => '/images/stock/photo-1486006920555-c77dce18193b.webp',
                 'gallery' => [
                     [
-                        'url' => 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1486006920555-c77dce18193b.webp',
                         'caption' => 'Precision Engine Bay Diagnostics',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1517524008697-84bbe3c3fd98.webp',
                         'caption' => 'Timing Chain & Valve Cover Service',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1530046339160-ce3e530c7d2f.webp',
                         'caption' => 'OEM Spark Plug & Injector Calibration',
                     ],
                 ],
@@ -188,18 +188,18 @@ class WorkshopServiceSeeder extends Seeder
                 'headline_main' => 'Silky shifts.',
                 'headline_accent' => 'Zero shudder.',
                 'description' => 'Pressurized CVT & automatic transmission fluid dialysis, torque converter servicing, clutch plate replacement, and TCM calibration.',
-                'hero_image' => 'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=1600&q=85',
+                'hero_image' => '/images/stock/photo-1517524008697-84bbe3c3fd98.webp',
                 'gallery' => [
                     [
-                        'url' => 'https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1517524008697-84bbe3c3fd98.webp',
                         'caption' => 'Automatic & CVT Transmission Bay',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1486006920555-c77dce18193b.webp',
                         'caption' => 'Pressurized ATF Dialysis Exchange',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
                         'caption' => 'Drivetrain & Mount Inspection',
                     ],
                 ],
@@ -244,18 +244,18 @@ class WorkshopServiceSeeder extends Seeder
                 'headline_main' => 'Deep clean.',
                 'headline_accent' => 'Inside out.',
                 'description' => 'Hydraulic ramp under-chassis mud blasting, pH-neutral snow foam exterior bath, safe engine bay wash, and steam interior sanitization.',
-                'hero_image' => 'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?auto=format&fit=crop&w=1600&q=85',
+                'hero_image' => '/images/stock/photo-1607860108855-64acf2078ed9.webp',
                 'gallery' => [
                     [
-                        'url' => 'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1607860108855-64acf2078ed9.webp',
                         'caption' => 'pH-Neutral Thick Snow Foam Bath',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1520340356584-f9917d1eea6f.webp',
                         'caption' => 'Scratch-Safe Microfiber Detailing',
                     ],
                     [
-                        'url' => 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=900&q=80',
+                        'url' => '/images/stock/photo-1552519507-da3b142c6e3d.webp',
                         'caption' => 'Showroom-Ready Gloss Finish',
                     ],
                 ],

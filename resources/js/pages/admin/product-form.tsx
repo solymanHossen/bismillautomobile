@@ -90,7 +90,7 @@ export default function AdminProductForm({ product }: ProductFormProps) {
             compatibility: product?.compatibility ?? 'All Japanese Sedans & SUVs',
             shortDesc: product?.shortDesc ?? '',
             description: product?.description ?? '',
-            image: product?.image ?? 'https://images.unsplash.com/photo-1635784063388-1ff609731d7d?auto=format&fit=crop&w=900&q=80',
+            image: product?.image ?? '/images/stock/photo-1635784063388-1ff609731d7d.webp',
             specsText: (product?.specs ?? []).map((s) => `${s.label}: ${s.value}`).join('\n'),
             highlightsText: (product?.highlights ?? []).join('\n'),
             isActive: product?.isActive ?? true,
