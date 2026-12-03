@@ -1,8 +1,9 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/hooks/use-initials';
+import { cn } from '@/lib/utils';
 import { type User } from '@/types';
 
-export function UserInfo({ user, showEmail = false }: { user: User; showEmail?: boolean }) {
+export function UserInfo({ user, showEmail = false, detailsClassName }: { user: User; showEmail?: boolean; detailsClassName?: string }) {
     const getInitials = useInitials();
 
     return (
@@ -13,7 +14,7 @@ export function UserInfo({ user, showEmail = false }: { user: User; showEmail?: 
                     {getInitials(user.name)}
                 </AvatarFallback>
             </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
+            <div className={cn('grid flex-1 text-left text-sm leading-tight', detailsClassName)}>
                 <span className="truncate font-medium">{user.name}</span>
                 {showEmail && <span className="text-muted-foreground truncate text-xs">{user.email}</span>}
             </div>

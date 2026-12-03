@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button, type ButtonProps } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
@@ -7,9 +7,18 @@ import { HTMLAttributes } from 'react';
 
 interface AppearanceToggleDropdownProps extends HTMLAttributes<HTMLDivElement> {
     triggerClassName?: string;
+    triggerVariant?: ButtonProps['variant'];
+    triggerSize?: ButtonProps['size'];
     contentClassName?: string;
 }
-export default function AppearanceToggleDropdown({ className = '', triggerClassName, contentClassName, ...props }: AppearanceToggleDropdownProps) {
+export default function AppearanceToggleDropdown({
+    className = '',
+    triggerClassName,
+    triggerVariant = 'ghost',
+    triggerSize = 'icon',
+    contentClassName,
+    ...props
+}: AppearanceToggleDropdownProps) {
     const { appearance, updateAppearance } = useAppearance();
 
     const getCurrentIcon = () => {
@@ -27,7 +36,11 @@ export default function AppearanceToggleDropdown({ className = '', triggerClassN
         <div className={className} {...props}>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className={cn('h-9 w-9 rounded-md', triggerClassName)}>
+                    <Button
+                        variant={triggerVariant}
+                        size={triggerSize}
+                        className={cn(triggerSize === 'icon' && 'size-9 rounded-md', triggerClassName)}
+                    >
                         {getCurrentIcon()}
                         <span className="sr-only">Toggle theme</span>
                     </Button>

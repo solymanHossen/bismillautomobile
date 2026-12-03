@@ -15,10 +15,15 @@ export function NavFooter({
                 <SidebarMenu>
                     {items.map((item) => (
                         <SidebarMenuItem key={item.title}>
-                            <SidebarMenuButton asChild className="text-muted-foreground hover:text-foreground h-11 px-3 text-sm font-medium">
+                            <SidebarMenuButton
+                                asChild
+                                tooltip={item.title}
+                                aria-label={item.title}
+                                className="text-muted-foreground hover:text-foreground h-11 px-3 text-sm font-medium"
+                            >
                                 <a href={item.url} target="_blank" rel="noopener noreferrer">
                                     {item.icon && <Icon iconNode={item.icon} className="h-5 w-5" />}
-                                    <span>{item.title}</span>
+                                    <span className="truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
                                 </a>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

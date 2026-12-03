@@ -43,6 +43,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                     <CollapsibleTrigger asChild>
                                         <SidebarMenuButton
                                             tooltip={item.title}
+                                            aria-label={item.title}
                                             isActive={hasActiveChild}
                                             onClick={() => {
                                                 if (state === 'collapsed' && !isMobile) setOpen(true);
@@ -50,8 +51,8 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                             className="h-11 cursor-pointer px-3 text-sm font-semibold"
                                         >
                                             {item.icon && <item.icon className="h-4 w-4" />}
-                                            <span>{item.title}</span>
-                                            <ChevronRight className="ml-auto h-4 w-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                                            <span className="truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
+                                            <ChevronRight className="ml-auto h-4 w-4 transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90" />
                                         </SidebarMenuButton>
                                     </CollapsibleTrigger>
                                     <CollapsibleContent>
@@ -92,6 +93,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                 asChild
                                 isActive={isUrlActive(item.url)}
                                 tooltip={item.title}
+                                aria-label={item.title}
                                 className="h-11 px-3 text-sm font-semibold"
                             >
                                 <Link
@@ -101,7 +103,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                     aria-current={isUrlActive(item.url) ? 'page' : undefined}
                                 >
                                     {item.icon && <item.icon className="h-4 w-4" />}
-                                    <span>{item.title}</span>
+                                    <span className="truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

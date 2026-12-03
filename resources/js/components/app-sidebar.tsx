@@ -206,10 +206,10 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" variant="sidebar">
-            <SidebarHeader className="border-sidebar-border/60 border-b px-4 py-5 group-data-[collapsible=icon]:px-3.5">
+            <SidebarHeader className="border-border/75 h-18 shrink-0 justify-center border-b px-4 py-0 group-data-[collapsible=icon]:px-3.5">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild className="h-14 px-2 hover:bg-transparent">
+                        <SidebarMenuButton size="lg" asChild className="h-11 px-2 hover:bg-transparent">
                             <Link href="/dashboard" prefetch aria-label="Bismillah Automobile dashboard">
                                 <AppLogo />
                             </Link>

@@ -19,10 +19,12 @@ export function NavUser() {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
+                            aria-label={auth.user.name}
+                            tooltip={auth.user.name}
                             className="text-sidebar-accent-foreground border-sidebar-border/70 bg-muted/35 data-[state=open]:bg-sidebar-accent group h-14 rounded-xl border p-2.5"
                         >
-                            <UserInfo user={auth.user} />
-                            <ChevronsUpDown className="ml-auto size-4" />
+                            <UserInfo user={auth.user} detailsClassName="group-data-[collapsible=icon]:hidden" />
+                            <ChevronsUpDown className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
