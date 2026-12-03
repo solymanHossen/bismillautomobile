@@ -49,6 +49,11 @@ export function FloatingContactWidget(props: FloatingContactWidgetProps) {
         }
     };
 
+    const rowClass =
+        'group bg-muted/30 hover:bg-muted/65 focus-visible:ring-ring flex min-h-20 w-full items-center gap-3 rounded-2xl border border-border/60 p-3 text-left outline-none transition-colors focus-visible:ring-2 motion-reduce:transition-none';
+    const navigationClass =
+        'group hover:bg-muted/65 focus-visible:ring-ring flex min-h-20 w-full items-center gap-3 rounded-xl px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 motion-reduce:transition-none';
+
     return (
         <div className="automobile-contact fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 sm:right-[max(1.5rem,env(safe-area-inset-right))] sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <Popover open={open} onOpenChange={setOpen}>
@@ -56,12 +61,11 @@ export function FloatingContactWidget(props: FloatingContactWidgetProps) {
                     <button
                         type="button"
                         aria-label={open ? 'Close contact menu' : 'Open quick contact menu'}
-                        className="group bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring relative flex h-13 w-13 cursor-pointer items-center justify-center rounded-2xl border border-white/15 shadow-lg transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:h-14 sm:w-14"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring flex size-13 items-center justify-center rounded-2xl border border-white/15 shadow-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transition-none sm:size-14"
                     >
-                        {open ? <X className="h-5 w-5" aria-hidden="true" /> : <MessageCircle className="h-5 w-5" aria-hidden="true" />}
+                        {open ? <X className="size-5" aria-hidden="true" /> : <MessageCircle className="size-5" aria-hidden="true" />}
                     </button>
                 </PopoverTrigger>
-
                 <PopoverContent
                     side="top"
                     align="end"
@@ -69,116 +73,101 @@ export function FloatingContactWidget(props: FloatingContactWidgetProps) {
                     collisionPadding={12}
                     aria-label="Contact Bismillah Automobile"
                     style={{ maxHeight: 'min(var(--radix-popover-content-available-height), calc(100dvh - 1.5rem))' }}
-                    className="automobile-contact border-border/80 bg-card z-50 w-[356px] max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border p-0 shadow-xl"
+                    className="automobile-contact border-border/90 bg-card z-50 w-[380px] max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-3xl border p-0 shadow-xl"
                 >
-                    {/* Header with Project Logo */}
-                    <div className="from-muted/40 via-card to-primary/[0.05] relative overflow-hidden bg-gradient-to-br px-4 py-3.5">
-                        <div className="from-primary via-primary/60 pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r to-transparent" />
-                        <div
-                            className="pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full opacity-55 blur-2xl"
-                            style={{
-                                background: 'color-mix(in oklch, var(--primary) 16%, transparent)',
-                            }}
-                        />
-                        <div className="relative flex items-center justify-between gap-3">
+                    <div className="bg-card border-border/70 border-t-primary sticky top-0 z-10 border-t-2 border-b px-4 py-3">
+                        <div className="flex items-center justify-between gap-3">
                             <BrandLogo className="gap-2 [&_img]:h-8" />
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
-                                aria-label="Close contact menu"
-                                className="bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
+                                aria-label="Close contact panel"
+                                className="bg-muted/70 text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-11 shrink-0 items-center justify-center rounded-xl outline-none focus-visible:ring-2"
                             >
-                                <X className="h-5 w-5" aria-hidden="true" />
+                                <X className="size-5" aria-hidden="true" />
                             </button>
                         </div>
                     </div>
-
-                    {/* Borderless Shadow-Driven Quick Actions */}
-                    <div className="space-y-2.5 p-3">
+                    <div className="p-3">
+                        <h2 className="px-1 pt-1 pb-3 text-base font-extrabold">How can we help?</h2>
                         <div className="space-y-2">
                             <a
                                 href={`https://wa.me/${whatsappDigits}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => setOpen(false)}
-                                className="group bg-background focus-visible:ring-ring flex items-center gap-3 rounded-xl p-3 shadow-xs transition-colors duration-200 hover:bg-emerald-500/[0.06] focus-visible:ring-2 focus-visible:outline-none"
+                                className={rowClass}
                             >
-                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-500/25 transition-transform duration-300 group-hover:scale-105">
-                                    <MessageCircle className="h-5 w-5" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-foreground text-sm font-bold tracking-tight">Chat on WhatsApp</p>
-                                    <p className="text-muted-foreground text-[11px] font-medium">Message us about parts, service &amp; quotes</p>
-                                </div>
-                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 transition-all duration-200 group-hover:bg-emerald-500 group-hover:text-white">
-                                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                                </div>
+                                <span
+                                    className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white"
+                                    aria-hidden="true"
+                                >
+                                    <MessageCircle className="size-5" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="text-foreground block text-base leading-6 font-bold">Chat on WhatsApp</span>
+                                    <span className="text-muted-foreground mt-0.5 block text-sm leading-5">Ask about parts, service or rentals</span>
+                                </span>
+                                <ArrowUpRight className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
                             </a>
-
-                            <a
-                                href={toTelHref(workshopPhone)}
-                                onClick={() => setOpen(false)}
-                                className="group bg-background hover:bg-primary/[0.05] focus-visible:ring-ring flex items-center gap-3 rounded-xl p-3 shadow-xs transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
-                            >
-                                <div className="bg-primary/10 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105">
-                                    <Phone className="h-5 w-5" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-foreground text-sm font-bold tracking-tight">
-                                        Call <span className="font-mono">{workshopPhone}</span>
-                                    </p>
-                                    <p className="text-muted-foreground text-[11px] font-medium">Speak directly with our workshop desk</p>
-                                </div>
-                                <div className="bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-200">
-                                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                                </div>
+                            <a href={toTelHref(workshopPhone)} onClick={() => setOpen(false)} className={rowClass}>
+                                <span
+                                    className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl"
+                                    aria-hidden="true"
+                                >
+                                    <Phone className="size-5" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="text-foreground block text-base leading-6 font-bold break-words tabular-nums">
+                                        Call {workshopPhone}
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block text-sm leading-5">Speak with our workshop team</span>
+                                </span>
+                                <ArrowUpRight className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
                             </a>
                         </div>
-
-                        <div className="bg-muted/40 space-y-1 rounded-2xl p-1.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)]">
-                            <Link
-                                href="/services"
-                                onClick={() => setOpen(false)}
-                                className="group hover:bg-background focus-visible:ring-ring flex min-h-12 w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
-                            >
-                                <div className="bg-background text-primary group-hover:bg-primary/10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-2xs transition-colors">
-                                    <CalendarCheck2 className="h-4 w-4" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-foreground text-xs font-bold">Book Workshop Service</p>
-                                    <p className="text-muted-foreground text-[11px]">Explore services &amp; book online</p>
-                                </div>
-                                <ChevronRight className="text-muted-foreground/50 group-hover:text-foreground h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+                        <div className="border-border/70 mt-4 border-t pt-3">
+                            <p className="text-muted-foreground px-3 pb-1 text-xs leading-5 font-bold tracking-[0.08em] uppercase">
+                                Services &amp; location
+                            </p>
+                            <Link href="/services" onClick={() => setOpen(false)} className={navigationClass}>
+                                <span
+                                    className="bg-primary/7 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl"
+                                    aria-hidden="true"
+                                >
+                                    <CalendarCheck2 className="size-5" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="text-foreground block text-sm leading-6 font-bold">Workshop services</span>
+                                    <span className="text-muted-foreground block text-sm leading-5">Explore services &amp; booking</span>
+                                </span>
+                                <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
                             </Link>
-
-                            <Link
-                                href="/rent-car"
-                                onClick={() => setOpen(false)}
-                                className="group hover:bg-background focus-visible:ring-ring flex min-h-12 w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
-                            >
-                                <div className="bg-background text-primary group-hover:bg-primary/10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-2xs transition-colors">
-                                    <Car className="h-4 w-4" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-foreground text-xs font-bold">Rent a Car</p>
-                                    <p className="text-muted-foreground text-[11px]">Browse Private Car, Noah &amp; HiAce</p>
-                                </div>
-                                <ChevronRight className="text-muted-foreground/50 group-hover:text-foreground h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+                            <Link href="/rent-car" onClick={() => setOpen(false)} className={navigationClass}>
+                                <span
+                                    className="bg-primary/7 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl"
+                                    aria-hidden="true"
+                                >
+                                    <Car className="size-5" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="text-foreground block text-sm leading-6 font-bold">Rent a car</span>
+                                    <span className="text-muted-foreground block text-sm leading-5">Private Car, Noah &amp; HiAce</span>
+                                </span>
+                                <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
                             </Link>
-
-                            <button
-                                type="button"
-                                onClick={handleGoToLocation}
-                                className="group hover:bg-background focus-visible:ring-ring flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none"
-                            >
-                                <div className="bg-background text-primary group-hover:bg-primary/10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-2xs transition-colors">
-                                    <MapPin className="h-4 w-4" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-foreground text-xs font-bold">{location}</p>
-                                    <p className="text-muted-foreground text-[11px]">View workshop details &amp; contacts</p>
-                                </div>
-                                <ChevronRight className="text-muted-foreground/50 group-hover:text-foreground h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+                            <button type="button" onClick={handleGoToLocation} className={navigationClass}>
+                                <span
+                                    className="bg-primary/7 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl"
+                                    aria-hidden="true"
+                                >
+                                    <MapPin className="size-5" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="text-foreground block text-sm leading-6 font-bold break-words">{location}</span>
+                                    <span className="text-muted-foreground block text-sm leading-5">Workshop details &amp; contacts</span>
+                                </span>
+                                <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
                             </button>
                         </div>
                     </div>
