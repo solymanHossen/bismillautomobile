@@ -1,118 +1,76 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Link } from '@inertiajs/react';
+import { ChevronDown, MessageCircle } from 'lucide-react';
+import { useId, useState } from 'react';
 
 export interface FaqItem {
     question: string;
     answer: string;
 }
-
 interface FaqSectionProps {
     faqs?: FaqItem[];
 }
 
 export function FaqSection({ faqs = [] }: FaqSectionProps) {
     const [openIdx, setOpenIdx] = useState<number | null>(0);
-
-    if (faqs.length === 0) return null;
-
+    const prefix = useId();
+    if (!faqs.length) return null;
     return (
         <section
             id="faq"
-            className="text-foreground relative overflow-hidden py-16 font-sans sm:py-24"
+            aria-labelledby={`${prefix}-heading`}
+            className="bg-background text-foreground relative isolate scroll-mt-24 overflow-hidden py-14 font-sans sm:py-20"
         >
-            {/* Premium Ambient Primary-Tinted Gradient & Soft Spotlights */}
-            <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                    background:
-                        'linear-gradient(135deg, color-mix(in oklch, var(--primary) 3.5%, var(--background)) 0%, var(--background) 50%, color-mix(in oklch, var(--primary) 4%, var(--background)) 100%)',
-                }}
-            />
-            <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                    background:
-                        'radial-gradient(circle at 12% 20%, color-mix(in oklch, var(--primary) 6.5%, transparent) 0%, transparent 45%), radial-gradient(circle at 88% 85%, color-mix(in oklch, var(--primary) 5.5%, transparent) 0%, transparent 45%)',
-                }}
-            />
-
-            <div className="relative z-10 mx-auto max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
-                {/* Signature Site Header */}
-                <div className="space-y-2 text-left">
-                    <div className="flex items-center gap-2">
-                        <div className="bg-primary h-4 w-1 rounded-full" />
-                        <span className="text-primary text-xs font-semibold tracking-widest uppercase">
-                            FAQ
-                        </span>
-                    </div>
-                    <h2 className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">
-                        Frequently Asked Questions
+            <div className="bg-muted/30 pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+            <div className="mx-auto grid max-w-7xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[0.7fr_1.3fr] lg:gap-14 lg:px-8">
+                <div>
+                    <p className="text-primary mb-2 text-sm font-extrabold tracking-[0.14em] uppercase">FAQ</p>
+                    <h2 id={`${prefix}-heading`} className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.035em] sm:text-4xl">
+                        Frequently asked questions
                     </h2>
+                    <p className="text-muted-foreground mt-4 text-base leading-7">
+                        Helpful answers about our workshop, auto parts and rental services.
+                    </p>
+                    <div className="bg-card mt-6 rounded-3xl p-5 sm:p-6">
+                        <p className="text-base font-extrabold">Still have a question?</p>
+                        <p className="text-muted-foreground mt-2 mb-4 text-sm leading-6">Our team can help you plan your service or journey.</p>
+                        <Button variant="secondary" asChild className="h-11 rounded-xl text-sm font-bold">
+                            <Link href="/contact">
+                                <MessageCircle className="text-primary size-4" aria-hidden="true" />
+                                Contact our team
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
-
-                {/* Full-Width Premium Elevated Accordion */}
-                <div className="space-y-3.5">
-                    {faqs.map((item, idx) => {
-                        const isOpen = openIdx === idx;
-                        const numberLabel = String(idx + 1).padStart(2, '0');
-
+                <div className="space-y-3">
+                    {faqs.map((item, index) => {
+                        const open = openIdx === index;
+                        const triggerId = `${prefix}-question-${index}`;
+                        const answerId = `${prefix}-answer-${index}`;
                         return (
-                            <div
-                                key={idx}
-                                className={`bg-card/95 group relative overflow-hidden rounded-2xl border backdrop-blur-xl transition-all duration-300 ${
-                                    isOpen
-                                        ? 'border-primary/40 shadow-[0_20px_48px_-16px_color-mix(in_oklch,var(--primary)_22%,transparent),0_8px_20px_-8px_rgba(0,0,0,0.08)]'
-                                        : 'border-border/60 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.07)] hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.1)]'
-                                }`}
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setOpenIdx(isOpen ? null : idx)
-                                    }
-                                    aria-expanded={isOpen}
-                                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left sm:px-7 sm:py-5"
-                                >
-                                    <div className="flex min-w-0 items-center gap-4">
-                                        <span
-                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-extrabold transition-all duration-300 ${
-                                                isOpen
-                                                    ? 'bg-primary text-primary-foreground shadow-sm'
-                                                    : 'bg-muted/80 text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary'
-                                            }`}
-                                        >
-                                            {numberLabel}
-                                        </span>
-                                        <span className="text-foreground text-[15px] leading-snug font-bold tracking-tight sm:text-base">
-                                            {item.question}
-                                        </span>
-                                    </div>
-
-                                    <span
-                                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
-                                            isOpen
-                                                ? 'border-primary/30 bg-primary/10 text-primary rotate-45'
-                                                : 'border-border/70 bg-background/80 text-muted-foreground group-hover:border-primary/30 group-hover:text-primary'
-                                        }`}
+                            <div key={item.question} className="bg-card overflow-hidden rounded-2xl border-0 shadow-xs">
+                                <h3>
+                                    <button
+                                        id={triggerId}
+                                        type="button"
+                                        aria-expanded={open}
+                                        aria-controls={answerId}
+                                        onClick={() => setOpenIdx(open ? null : index)}
+                                        className="focus-visible:ring-primary flex min-h-16 w-full items-center justify-between gap-4 rounded-2xl px-5 py-5 text-left text-base leading-6 font-bold outline-none focus-visible:ring-2 focus-visible:ring-inset sm:px-6"
                                     >
-                                        <Plus className="h-4 w-4" />
-                                    </span>
-                                </button>
-
-                                <div
-                                    className={`grid transition-all duration-300 ease-out ${
-                                        isOpen
-                                            ? 'grid-rows-[1fr] opacity-100'
-                                            : 'grid-rows-[0fr] opacity-0'
-                                    }`}
-                                >
-                                    <div className="overflow-hidden">
-                                        <div className="border-border/50 mx-5 border-t pt-3.5 pb-6 pl-[52px] sm:mx-7">
-                                            <p className="text-muted-foreground text-sm leading-relaxed sm:text-[15px]">
-                                                {item.answer}
-                                            </p>
-                                        </div>
-                                    </div>
+                                        <span className="min-w-0 break-words">{item.question}</span>
+                                        <span
+                                            className={`flex size-9 shrink-0 items-center justify-center rounded-full ${open ? 'bg-primary/7 text-primary' : 'bg-muted text-muted-foreground'}`}
+                                            aria-hidden="true"
+                                        >
+                                            <ChevronDown
+                                                className={`size-4 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+                                            />
+                                        </span>
+                                    </button>
+                                </h3>
+                                <div id={answerId} role="region" aria-labelledby={triggerId} hidden={!open} className="px-5 pb-6 sm:px-6">
+                                    <p className="text-muted-foreground text-base leading-7 break-words">{item.answer}</p>
                                 </div>
                             </div>
                         );
