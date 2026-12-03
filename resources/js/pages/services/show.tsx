@@ -1,7 +1,6 @@
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { openQuickBooking } from '@/components/landing/quick-booking-modal';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -91,9 +90,9 @@ export default function ServiceShow({ slug, service: propService, services: prop
             <div className="bg-background text-foreground selection:bg-primary selection:text-primary-foreground min-h-screen font-sans">
                 <Header onSelectBookingMode={handleSelectBookingMode} />
 
-                <main>
+                <main id="service-detail" className="bg-muted/30">
                     {/* Top Breadcrumb & Compact Service Switcher */}
-                    <div className="border-border bg-muted/30 border-b">
+                    <div className="bg-background">
                         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-6 lg:px-8">
                             <div className="flex items-center gap-2 text-xs sm:text-sm">
                                 <Link
@@ -109,14 +108,14 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                 <span className="text-foreground font-semibold">{service.title}</span>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-1.5">
+                            <div className="flex min-w-0 items-center gap-2 overflow-x-auto py-1">
                                 {servicesList.map((item) => {
                                     const active = item.slug === service.slug;
                                     return (
                                         <Link
                                             key={item.slug}
                                             href={`/services/${item.slug}`}
-                                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                            className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none ${
                                                 active
                                                     ? 'bg-primary text-primary-foreground shadow-xs'
                                                     : 'bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40 border'
@@ -132,27 +131,20 @@ export default function ServiceShow({ slug, service: propService, services: prop
                     </div>
 
                     {/* Dedicated Service Details Showcase (2-Column Editorial Product/Service View) */}
-                    <section className="bg-background border-border border-b py-10 sm:py-14">
+                    <section className="py-5 sm:py-8">
                         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
                                 {/* Left: Interactive Photo Gallery */}
-                                <div className="space-y-4 lg:col-span-7">
-                                    <div className="border-border bg-muted relative aspect-[16/10] w-full overflow-hidden rounded-2xl border shadow-sm">
+                                <div className="order-2 min-w-0 space-y-4 lg:order-1 lg:col-span-7">
+                                    <div className="bg-muted relative aspect-[16/10] w-full overflow-hidden rounded-3xl border-0 shadow-xs">
                                         <img
                                             src={allPhotos[activePhotoIdx].url}
                                             alt={allPhotos[activePhotoIdx].caption}
                                             className="h-full w-full object-cover object-center transition-all duration-300"
                                         />
-                                        <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">
-                                            <Badge className="bg-background/90 text-foreground border-border hover:bg-background border px-3 py-1 text-xs font-semibold shadow-xs backdrop-blur-md">
-                                                {allPhotos[activePhotoIdx].caption}
-                                            </Badge>
-                                            <Badge className="bg-primary text-primary-foreground px-3 py-1 text-xs font-semibold shadow-xs">
-                                                {service.warranty}
-                                            </Badge>
-                                        </div>
                                     </div>
 
+                                    <p className="text-muted-foreground text-sm leading-6">{allPhotos[activePhotoIdx].caption}</p>
                                     {/* 4 Thumbnail Selectors */}
                                     <div className="grid grid-cols-4 gap-3">
                                         {allPhotos.map((photo, idx) => (
@@ -160,7 +152,9 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                 key={idx}
                                                 type="button"
                                                 onClick={() => setActivePhotoIdx(idx)}
-                                                className={`relative aspect-[16/10] cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
+                                                aria-label={`View ${photo.caption}`}
+                                                aria-pressed={activePhotoIdx === idx}
+                                                className={`relative aspect-[16/10] min-h-11 cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
                                                     activePhotoIdx === idx
                                                         ? 'border-primary ring-primary/20 ring-2'
                                                         : 'border-border opacity-75 hover:opacity-100'
@@ -173,8 +167,8 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                 </div>
 
                                 {/* Right: Service Summary & Booking Card */}
-                                <div className="lg:col-span-5">
-                                    <Card className="border-border bg-card shadow-sm">
+                                <div className="order-1 lg:order-2 lg:col-span-5">
+                                    <Card className="bg-card rounded-3xl border-0 shadow-xs">
                                         <CardContent className="space-y-6 p-6 sm:p-8">
                                             <div className="space-y-3">
                                                 <div className="flex items-center gap-2">
@@ -188,14 +182,14 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                     {service.title}
                                                 </h1>
 
-                                                <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">{service.description}</p>
+                                                <p className="text-muted-foreground text-base leading-7">{service.description}</p>
                                             </div>
 
                                             <Separator />
 
                                             {/* Key Specs Grid */}
                                             <div className="grid grid-cols-2 gap-4">
-                                                <div className="bg-muted/50 border-border/70 space-y-1 rounded-xl border p-3.5">
+                                                <div className="bg-muted/60 space-y-2 rounded-2xl border-0 p-4">
                                                     <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
                                                         <Clock className="text-primary h-3.5 w-3.5" />
                                                         <span>Turnaround</span>
@@ -203,7 +197,7 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                     <div className="text-foreground text-sm font-bold">{service.turnaround}</div>
                                                 </div>
 
-                                                <div className="bg-muted/50 border-border/70 space-y-1 rounded-xl border p-3.5">
+                                                <div className="bg-muted/60 space-y-2 rounded-2xl border-0 p-4">
                                                     <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
                                                         <ShieldCheck className="text-primary h-3.5 w-3.5" />
                                                         <span>Assurance</span>
@@ -211,7 +205,7 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                     <div className="text-foreground text-sm font-bold">{service.warranty}</div>
                                                 </div>
 
-                                                <div className="bg-muted/50 border-border/70 space-y-1 rounded-xl border p-3.5">
+                                                <div className="bg-muted/60 space-y-2 rounded-2xl border-0 p-4">
                                                     <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
                                                         <Wrench className="text-primary h-3.5 w-3.5" />
                                                         <span>Bay Standard</span>
@@ -219,7 +213,7 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                     <div className="text-foreground text-sm font-bold">{service.baySpec}</div>
                                                 </div>
 
-                                                <div className="bg-muted/50 border-border/70 space-y-1 rounded-xl border p-3.5">
+                                                <div className="bg-muted/60 space-y-2 rounded-2xl border-0 p-4">
                                                     <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
                                                         <Car className="text-primary h-3.5 w-3.5" />
                                                         <span>Vehicles</span>
@@ -233,10 +227,11 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                 <Button
                                                     size="lg"
                                                     onClick={scrollToBooking}
-                                                    className="bg-primary hover:bg-primary/90 text-primary-foreground flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold shadow-sm"
+                                                    aria-label={`Book ${service.title} appointment`}
+                                                    className="bg-primary hover:bg-primary/90 text-primary-foreground flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-bold shadow-sm"
                                                 >
                                                     <Wrench className="h-4 w-4" />
-                                                    <span>Book {service.title} Appointment</span>
+                                                    <span>Book appointment</span>
                                                     <ArrowRight className="h-4 w-4" />
                                                 </Button>
 
@@ -244,7 +239,7 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                     size="lg"
                                                     variant="outline"
                                                     asChild
-                                                    className="bg-background hover:bg-muted text-foreground border-border flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold"
+                                                    className="bg-background hover:bg-muted text-foreground border-border flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-bold"
                                                 >
                                                     <a href="tel:+8801723955460">
                                                         <Phone className="text-primary h-4 w-4" />
@@ -253,7 +248,7 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                 </Button>
                                             </div>
 
-                                            <div className="text-muted-foreground border-border flex items-center justify-between border-t pt-2 text-xs">
+                                            <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 text-sm leading-6">
                                                 <span className="text-foreground flex items-center gap-1.5 font-medium">
                                                     <MapPin className="text-primary h-3.5 w-3.5" />
                                                     Porabari Bazar, Gazipur
@@ -273,7 +268,7 @@ export default function ServiceShow({ slug, service: propService, services: prop
                             {/* 3-Step Workflow */}
                             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                                 {processSteps.map((item) => (
-                                    <Card key={item.step} className="border-border bg-card shadow-xs">
+                                    <Card key={item.step} className="bg-card rounded-3xl border-0 shadow-xs">
                                         <CardContent className="space-y-2 p-6">
                                             <span className="text-primary font-mono text-xs font-bold">STEP {item.step}</span>
                                             <h3 className="text-foreground text-base font-bold">{item.title}</h3>
@@ -285,7 +280,7 @@ export default function ServiceShow({ slug, service: propService, services: prop
 
                             {/* Checklist & Equipment + FAQs */}
                             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-                                <Card className="border-border bg-card shadow-xs lg:col-span-7">
+                                <Card className="bg-card rounded-3xl border-0 shadow-xs lg:col-span-7">
                                     <CardHeader className="border-border border-b pb-4">
                                         <CardTitle className="text-foreground text-lg font-extrabold sm:text-xl">
                                             What Is Included In {service.title}
@@ -297,14 +292,14 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                 <div className="bg-primary/10 text-primary mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
                                                     <CheckCircle2 className="h-4 w-4" />
                                                 </div>
-                                                <p className="text-foreground text-sm leading-relaxed">{check}</p>
+                                                <p className="text-foreground text-base leading-7">{check}</p>
                                             </div>
                                         ))}
                                     </CardContent>
                                 </Card>
 
                                 <div className="space-y-6 lg:col-span-5">
-                                    <Card className="border-border bg-card shadow-xs">
+                                    <Card className="bg-card rounded-3xl border-0 shadow-xs">
                                         <CardHeader className="border-border border-b pb-3">
                                             <CardTitle className="text-foreground text-base font-extrabold">Equipment & Tools</CardTitle>
                                         </CardHeader>
@@ -321,7 +316,7 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                         </CardContent>
                                     </Card>
 
-                                    <Card className="border-border bg-card shadow-xs">
+                                    <Card className="bg-card rounded-3xl border-0 shadow-xs">
                                         <CardHeader className="border-border border-b pb-3">
                                             <CardTitle className="text-foreground text-base font-extrabold">Frequently Asked Questions</CardTitle>
                                         </CardHeader>
@@ -329,11 +324,13 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                             {service.faqs.map((faq, idx) => {
                                                 const isOpen = openFaqIdx === idx;
                                                 return (
-                                                    <div key={idx} className="border-border bg-muted/30 overflow-hidden rounded-xl border">
+                                                    <div key={idx} className="bg-muted/50 overflow-hidden rounded-xl border-0">
                                                         <button
                                                             type="button"
                                                             onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                                                            className="text-foreground hover:text-primary flex w-full cursor-pointer items-center justify-between gap-2 p-3.5 text-left text-sm font-semibold transition-colors"
+                                                            aria-expanded={isOpen}
+                                                            aria-controls={`service-answer-${idx}`}
+                                                            className="text-foreground hover:text-primary flex min-h-14 w-full cursor-pointer items-center justify-between gap-2 p-3.5 text-left text-sm font-semibold transition-colors"
                                                         >
                                                             <span>{faq.q}</span>
                                                             <ChevronDown
@@ -343,7 +340,10 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                                             />
                                                         </button>
                                                         {isOpen && (
-                                                            <div className="text-muted-foreground border-border/60 border-t px-3.5 pt-2.5 pb-3.5 text-xs leading-relaxed sm:text-sm">
+                                                            <div
+                                                                id={`service-answer-${idx}`}
+                                                                className="text-muted-foreground px-3.5 pt-0 pb-4 text-base leading-7"
+                                                            >
                                                                 {faq.a}
                                                             </div>
                                                         )}
@@ -358,7 +358,9 @@ export default function ServiceShow({ slug, service: propService, services: prop
                     </section>
                 </main>
 
-                <Footer />
+                <div id="contact">
+                    <Footer />
+                </div>
             </div>
         </>
     );

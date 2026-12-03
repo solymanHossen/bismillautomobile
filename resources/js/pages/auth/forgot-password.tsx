@@ -1,19 +1,18 @@
-import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
-import { ArrowLeft, ArrowRight, LoaderCircle, Mail, ShieldCheck } from 'lucide-react';
-import { BrandLogo } from '@/components/landing/brand-logo';
-import { Badge } from '@/components/ui/badge';
+import { AuthPageShell } from '@/components/auth/auth-page-shell';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowRight, LoaderCircle, Mail } from 'lucide-react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 
 const forgotPasswordSchema = z.object({
-    email: z.string().trim().min(1, 'Email address is required').email('Enter a valid email address')
+    email: z.string().trim().min(1, 'Email address is required').email('Enter a valid email address'),
 });
 
 type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
@@ -24,8 +23,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
     const form = useForm<ForgotPasswordValues>({
         resolver: zodResolver(forgotPasswordSchema),
         defaultValues: {
-            email: ''
-        }
+            email: '',
+        },
     });
 
     const onSubmit = (values: ForgotPasswordValues) => {
@@ -36,141 +35,86 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     form.setError('email', { type: 'server', message: String(errors.email) });
                 }
             },
-            onFinish: () => setSubmitting(false)
+            onFinish: () => setSubmitting(false),
         });
     };
 
     return (
         <>
             <Head title="Forgot Password — Bismillah Automobile & Servicing Center" />
+            <AuthPageShell>
+                <Card className="bg-card rounded-3xl border-0 shadow-[0_6px_28px_-12px_rgba(15,23,42,0.16)]">
+                    <CardHeader className="space-y-1.5 pb-4">
+                        <h1 className="text-foreground text-[1.75rem] leading-tight font-extrabold tracking-tight">Forgot your password?</h1>
+                        <CardDescription className="text-muted-foreground text-base leading-7">
+                            Enter your email address to receive a password reset link.
+                        </CardDescription>
+                    </CardHeader>
 
-            <div className="min-h-screen w-full bg-background text-foreground font-sans grid grid-cols-1 lg:grid-cols-12">
-                {/* Left Editorial Visual Panel (Desktop) */}
-                <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-muted flex-col justify-between p-10">
-                    <img
-                        src="/images/hero-showroom-workshop.webp"
-                        alt="Bismillah Automobile & Servicing Center"
-                        className="absolute inset-0 w-full h-full object-cover object-center"
-                    />
-                    <div
-                        className="absolute inset-0 pointer-events-none"
-                        style={{
-                            background:
-                                'linear-gradient(180deg, color-mix(in oklch, var(--foreground) 72%, transparent) 0%, color-mix(in oklch, var(--foreground) 45%, transparent) 48%, color-mix(in oklch, var(--foreground) 88%, transparent) 100%)'
-                        }}
-                    />
-
-                    <div className="relative z-10 flex items-center justify-between">
-                        <Link href="/" className="inline-block bg-background/95 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-md">
-                            <BrandLogo />
-                        </Link>
-                        <Badge className="bg-primary text-primary-foreground font-semibold px-3.5 py-1 shadow-sm">
-                            Porabari Bazar, Gazipur
-                        </Badge>
-                    </div>
-
-                    <div className="relative z-10 max-w-lg space-y-4 text-primary-foreground">
-                        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary-foreground/90">
-                            <ShieldCheck className="w-4 h-4 text-primary" />
-                            <span>Secure Account Recovery</span>
-                        </div>
-                        <h2 className="text-4xl font-extrabold tracking-tight leading-tight">
-                            Reset your password in seconds.
-                        </h2>
-                        <p className="text-sm text-primary-foreground/85 leading-relaxed">
-                            Enter the email address associated with your Bismillah Automobile account and we will send you a 6-digit verification code.
-                        </p>
-                    </div>
-                </div>
-
-                {/* Right Forgot Password Form Panel */}
-                <div className="lg:col-span-6 flex flex-col justify-start lg:justify-center items-center px-4 pt-6 pb-10 sm:px-8 sm:pt-8 lg:p-12 bg-background">
-                    <div className="w-full max-w-lg lg:max-w-md space-y-6">
-                        <div className="flex items-center justify-between">
-                            <Link
-                                href="/"
-                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors"
-                            >
-                                <ArrowLeft className="w-4 h-4" />
-                                <span>Back to Home</span>
-                            </Link>
-                            <div className="lg:hidden">
-                                <BrandLogo />
+                    <CardContent className="space-y-5">
+                        {status && (
+                            <div className="border-primary/30 bg-primary/10 text-primary rounded-xl border px-4 py-3 text-xs font-medium sm:text-sm">
+                                {status}
                             </div>
-                        </div>
+                        )}
 
-                        <Card className="border-border bg-card shadow-lg">
-                            <CardHeader className="space-y-1.5 pb-4">
-                                <CardTitle className="text-2xl font-extrabold tracking-tight text-foreground">
-                                    Forgot your password?
-                                </CardTitle>
-                                <CardDescription className="text-sm text-muted-foreground">
-                                    Enter your email address to receive a password reset link.
-                                </CardDescription>
-                            </CardHeader>
+                        <Form {...form}>
+                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                                <FormField
+                                    control={form.control}
+                                    name="email"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel htmlFor={`auth-${field.name}`} className="text-sm font-semibold">
+                                                Email Address
+                                            </FormLabel>
+                                            <FormControl>
+                                                <div className="relative">
+                                                    <Mail className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
+                                                    <Input
+                                                        id={`auth-${field.name}`}
+                                                        aria-invalid={Boolean(form.formState.errors[field.name])}
+                                                        aria-describedby={form.formState.errors[field.name] ? `auth-${field.name}-error` : undefined}
+                                                        type="email"
+                                                        placeholder="name@example.com"
+                                                        autoComplete="email"
+                                                        autoFocus
+                                                        className="h-12 rounded-xl pl-10 text-base"
+                                                        {...field}
+                                                    />
+                                                </div>
+                                            </FormControl>
+                                            <FormMessage id={`auth-${field.name}-error`} />
+                                        </FormItem>
+                                    )}
+                                />
 
-                            <CardContent className="space-y-5">
-                                {status && (
-                                    <div className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-xs sm:text-sm font-medium text-primary">
-                                        {status}
-                                    </div>
-                                )}
+                                <Button
+                                    type="submit"
+                                    size="lg"
+                                    disabled={submitting}
+                                    className="bg-primary hover:bg-primary/90 text-primary-foreground mt-2 h-12 w-full cursor-pointer rounded-xl text-sm font-semibold shadow-none"
+                                >
+                                    {submitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <ArrowRight className="mr-2 h-4 w-4" />}
+                                    <span>{submitting ? 'Sending reset link...' : 'Email password reset link'}</span>
+                                </Button>
+                            </form>
+                        </Form>
+                    </CardContent>
 
-                                <Form {...form}>
-                                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                                        <FormField
-                                            control={form.control}
-                                            name="email"
-                                            render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel className="text-sm font-semibold">Email Address</FormLabel>
-                                                    <FormControl>
-                                                        <div className="relative">
-                                                            <Mail className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                                            <Input
-                                                                type="email"
-                                                                placeholder="name@example.com"
-                                                                autoComplete="email"
-                                                                autoFocus
-                                                                className="pl-10 h-11"
-                                                                {...field}
-                                                            />
-                                                        </div>
-                                                    </FormControl>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                        />
+                    <Separator />
 
-                                        <Button
-                                            type="submit"
-                                            size="lg"
-                                            disabled={submitting}
-                                            className="w-full h-11 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-sm cursor-pointer mt-2"
-                                        >
-                                            {submitting ? (
-                                                <LoaderCircle className="w-4 h-4 animate-spin mr-2" />
-                                            ) : (
-                                                <ArrowRight className="w-4 h-4 mr-2" />
-                                            )}
-                                            <span>{submitting ? 'Sending reset link...' : 'Email password reset link'}</span>
-                                        </Button>
-                                    </form>
-                                </Form>
-                            </CardContent>
-
-                            <Separator />
-
-                            <CardFooter className="py-4 flex items-center justify-center text-sm text-muted-foreground">
-                                <span>Remembered your password?</span>
-                                <Link href={route('login')} className="ml-1.5 font-semibold text-primary hover:underline">
-                                    Sign in
-                                </Link>
-                            </CardFooter>
-                        </Card>
-                    </div>
-                </div>
-            </div>
+                    <CardFooter className="text-muted-foreground flex flex-wrap items-center justify-center gap-y-1 py-4 text-sm">
+                        <span>Remembered your password?</span>
+                        <Link
+                            href={route('login')}
+                            className="text-primary ml-1.5 inline-flex min-h-11 items-center rounded-md font-semibold hover:underline"
+                        >
+                            Sign in
+                        </Link>
+                    </CardFooter>
+                </Card>
+            </AuthPageShell>
         </>
     );
 }
