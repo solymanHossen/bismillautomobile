@@ -1,3 +1,4 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Trash2 } from 'lucide-react';
@@ -26,19 +28,20 @@ export default function AdminProducts({ products }: AdminProductsProps) {
     const [typeFilter, setTypeFilter] = useState<'all' | 'part' | 'car'>('all');
     const [deleteTarget, setDeleteTarget] = useState<AutoProduct | null>(null);
 
-    const filteredProducts = useMemo(() => {
+    const searchedProducts = useMemo(() => {
         const q = productSearch.trim().toLowerCase();
         return products.filter((p) => {
-            const matchesType = typeFilter === 'all' || (p.itemType ?? 'part') === typeFilter;
             const matchesSearch =
                 !q ||
                 p.name.toLowerCase().includes(q) ||
                 p.brand.toLowerCase().includes(q) ||
                 p.category.toLowerCase().includes(q) ||
                 p.sku.toLowerCase().includes(q);
-            return matchesType && matchesSearch;
+            return matchesSearch;
         });
-    }, [products, productSearch, typeFilter]);
+    }, [products, productSearch]);
+    const typeCounts = useMemo(() => countItemsBy(searchedProducts, (p) => p.itemType ?? 'part'), [searchedProducts]);
+    const filteredProducts = searchedProducts.filter((p) => typeFilter === 'all' || (p.itemType ?? 'part') === typeFilter);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -84,14 +87,15 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                                             { id: 'car', label: 'Cars (New & Used)' },
                                         ] as const
                                     ).map((tab) => (
-                                        <Button
+                                        <CountFilterButton
                                             key={tab.id}
                                             size="comfortable"
-                                            variant={typeFilter === tab.id ? 'default' : 'outline'}
+                                            active={typeFilter === tab.id}
+                                            count={typeCounts[tab.id] ?? 0}
                                             onClick={() => setTypeFilter(tab.id)}
                                         >
                                             {tab.label}
-                                        </Button>
+                                        </CountFilterButton>
                                     ))}
                                 </div>
                             </div>

@@ -1,3 +1,4 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, HelpCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
@@ -41,17 +43,18 @@ export default function AdminFaqs({ faqs }: AdminFaqsProps) {
 
     const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
 
-    const indexedFaqs = useMemo(() => {
+    const searchedFaqs = useMemo(() => {
         const q = search.trim().toLowerCase();
         return faqs
             .map((item, idx) => ({ item, idx }))
             .filter(({ item }) => {
-                if (statusFilter === 'active' && !item.isActive) return false;
-                if (statusFilter === 'hidden' && item.isActive) return false;
                 if (!q) return true;
                 return item.question.toLowerCase().includes(q) || item.answer.toLowerCase().includes(q);
             });
-    }, [faqs, search, statusFilter]);
+    }, [faqs, search]);
+
+    const faqCounts = countItemsBy(searchedFaqs, ({ item }) => (item.isActive ? 'active' : 'hidden'));
+    const indexedFaqs = searchedFaqs.filter(({ item }) => statusFilter === 'all' || (item.isActive ? 'active' : 'hidden') === statusFilter);
 
     const activeCount = faqs.filter((f) => f.isActive).length;
 
@@ -143,19 +146,16 @@ export default function AdminFaqs({ faqs }: AdminFaqsProps) {
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     {(['all', 'active', 'hidden'] as const).map((filter) => (
-                                        <Button
+                                        <CountFilterButton
                                             key={filter}
                                             size="comfortable"
-                                            variant={statusFilter === filter ? 'default' : 'outline'}
+                                            active={statusFilter === filter}
+                                            count={faqCounts[filter] ?? 0}
                                             onClick={() => setStatusFilter(filter)}
                                             className="capitalize"
                                         >
-                                            {filter === 'all'
-                                                ? `All (${faqs.length})`
-                                                : filter === 'active'
-                                                  ? `Visible (${activeCount})`
-                                                  : `Hidden (${faqs.length - activeCount})`}
-                                        </Button>
+                                            {filter === 'all' ? 'All' : filter}
+                                        </CountFilterButton>
                                     ))}
                                 </div>
                             </div>

@@ -1,3 +1,4 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -6,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { ExternalLink, Eye, EyeOff, MessageSquareQuote, Search, Star, Trash2 } from 'lucide-react';
@@ -36,15 +38,16 @@ export default function AdminReviews({ reviews }: AdminReviewsProps) {
     const [filter, setFilter] = useState<'all' | 'approved' | 'hidden'>('all');
     const [deleteTarget, setDeleteTarget] = useState<AdminReviewItem | null>(null);
 
-    const filteredReviews = useMemo(() => {
+    const searchedReviews = useMemo(() => {
         const q = search.trim().toLowerCase();
         return reviews.filter((r) => {
-            if (filter === 'approved' && !r.isApproved) return false;
-            if (filter === 'hidden' && r.isApproved) return false;
             if (!q) return true;
             return r.name.toLowerCase().includes(q) || r.role.toLowerCase().includes(q) || r.comment.toLowerCase().includes(q);
         });
-    }, [reviews, search, filter]);
+    }, [reviews, search]);
+
+    const reviewCounts = countItemsBy(searchedReviews, (r) => (r.isApproved ? 'approved' : 'hidden'));
+    const filteredReviews = searchedReviews.filter((r) => filter === 'all' || (r.isApproved ? 'approved' : 'hidden') === filter);
 
     const approvedCount = reviews.filter((r) => r.isApproved).length;
 
@@ -91,19 +94,16 @@ export default function AdminReviews({ reviews }: AdminReviewsProps) {
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     {(['all', 'approved', 'hidden'] as const).map((f) => (
-                                        <Button
+                                        <CountFilterButton
                                             key={f}
                                             size="comfortable"
-                                            variant={filter === f ? 'default' : 'outline'}
+                                            active={filter === f}
+                                            count={reviewCounts[f] ?? 0}
                                             onClick={() => setFilter(f)}
                                             className="capitalize"
                                         >
-                                            {f === 'all'
-                                                ? `All (${reviews.length})`
-                                                : f === 'approved'
-                                                  ? `Approved (${approvedCount})`
-                                                  : `Hidden (${reviews.length - approvedCount})`}
-                                        </Button>
+                                            {f === 'all' ? 'All' : f}
+                                        </CountFilterButton>
                                     ))}
                                 </div>
                             </div>

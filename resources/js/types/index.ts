@@ -60,11 +60,22 @@ export interface AdminNotifications {
     lowStockItems: AdminLowStockItem[];
 }
 
+export interface SidebarCounts {
+    orders: number;
+    bookings: number;
+    jobCards: number;
+    rentBookings: number;
+    lowStock: number;
+    employeeLeaves: number;
+    reviews: number;
+}
+
 export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
     adminNotifications?: AdminNotifications | null;
+    sidebarCounts?: SidebarCounts | null;
     [key: string]: unknown;
 }
 

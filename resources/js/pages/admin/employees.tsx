@@ -22,6 +22,7 @@ import { useState } from 'react';
 
 interface Props {
     filters: EmployeeFilters;
+    filterCounts: { employees: Record<string, number>; leave: Record<string, number> };
     rows: PageResult<Employee | LeaveRecord>;
     summary: { active: number; presentToday: number; pendingLeaves: number; loanBalance: number };
     today: string;
@@ -43,7 +44,7 @@ const descriptions: Record<EmployeeTab, string> = {
     leave: 'Record and approve leave. Attendance and balances stay connected.',
     payroll: 'Review earned wages, pay salary and track advances and loans.',
 };
-export default function Employees({ filters, rows, summary, today, selectedEmployee }: Props) {
+export default function Employees({ filters, rows, filterCounts, summary, today, selectedEmployee }: Props) {
     const [search, setSearch] = useState(filters.q ?? '');
     const [loading, setLoading] = useState(false);
     const [editor, setEditor] = useState<Employee | 'new' | null>(null);
@@ -191,9 +192,9 @@ export default function Employees({ filters, rows, summary, today, selectedEmplo
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="all">All employees</SelectItem>
-                                                <SelectItem value="active">Current</SelectItem>
-                                                <SelectItem value="ended">Former</SelectItem>
+                                                <SelectItem value="all">All employees ({filterCounts.employees.all ?? 0})</SelectItem>
+                                                <SelectItem value="active">Current ({filterCounts.employees.active ?? 0})</SelectItem>
+                                                <SelectItem value="ended">Former ({filterCounts.employees.ended ?? 0})</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -214,7 +215,8 @@ export default function Employees({ filters, rows, summary, today, selectedEmplo
                                         <SelectContent>
                                             {['all', 'pending', 'approved', 'rejected', 'cancelled'].map((status) => (
                                                 <SelectItem value={status} key={status}>
-                                                    {status === 'all' ? 'All leave statuses' : status.charAt(0).toUpperCase() + status.slice(1)}
+                                                    {status === 'all' ? 'All leave statuses' : status.charAt(0).toUpperCase() + status.slice(1)} (
+                                                    {filterCounts.leave[status] ?? 0})
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>

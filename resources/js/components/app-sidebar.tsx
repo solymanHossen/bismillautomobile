@@ -3,7 +3,7 @@ import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, usePage, usePoll } from '@inertiajs/react';
 import {
     Boxes,
     CalendarCheck,
@@ -36,23 +36,42 @@ const footerNavItems: NavItem[] = [
     },
 ];
 
+// Reload the visible list with its sidebar total so newly arrived work stays consistent.
+const countRefreshProps: Record<string, string[]> = {
+    dashboard: ['stats', 'recentBookings'],
+    'admin/product-orders': ['orders', 'stats'],
+    'admin/rent-bookings': ['bookings', 'stats'],
+    'admin/job-cards': ['jobCards', 'pendingBookings'],
+    'admin/products': ['products'],
+    'admin/stock': ['products', 'stockSummary', 'stockMovements'],
+    'admin/reviews': ['reviews'],
+    'admin/faqs': ['faqs'],
+    'admin/employees': ['rows', 'summary', 'filterCounts'],
+};
+
 export function AppSidebar() {
-    const { auth, adminNotifications } = usePage<SharedData>().props;
+    const page = usePage<SharedData>();
+    const { auth, sidebarCounts } = page.props;
     const isSuperAdmin = auth?.user?.role === 'super-admin';
     const permissions = auth?.permissions ?? {};
-    const counts = adminNotifications?.counts;
+    const counts = sidebarCounts;
+    usePoll(30000, () => ({ only: ['sidebarCounts', ...(countRefreshProps[page.component] ?? [])], showProgress: false }), {
+        autoStart: Boolean(counts),
+    });
 
     const navItems: NavItem[] = [
         {
             title: 'Dashboard',
             url: '/dashboard',
             icon: LayoutGrid,
+            badge: counts?.bookings ?? 0,
         },
         ...(auth.vaultAccess ? [{ title: 'Secure Vault', url: '/admin/vault', icon: LockKeyhole }] : []),
         ...(isSuperAdmin || permissions.manage_services || permissions.manage_bookings
             ? [
                   {
                       title: 'Workshop',
+                      badge: counts?.jobCards ?? 0,
                       url: '/admin/job-cards',
                       icon: Wrench,
                       items: [
@@ -60,6 +79,7 @@ export function AppSidebar() {
                               ? [
                                     {
                                         title: 'Job Cards',
+                                        badge: counts?.jobCards ?? 0,
                                         url: '/admin/job-cards',
                                         icon: ClipboardList,
                                     },
@@ -82,6 +102,7 @@ export function AppSidebar() {
             ? [
                   {
                       title: 'Rent Car',
+                      badge: counts?.rentBookings ?? 0,
                       url: '/admin/rent-cars',
                       icon: Car,
                       items: [
@@ -109,6 +130,7 @@ export function AppSidebar() {
             ? [
                   {
                       title: 'Products & Store',
+                      badge: (counts?.orders ?? 0) + (counts?.lowStock ?? 0),
                       url: '/admin/products',
                       icon: ShoppingBag,
                       items: [
@@ -164,11 +186,14 @@ export function AppSidebar() {
                   },
               ]
             : []),
-        ...(isSuperAdmin || permissions.manage_employees ? [{ title: 'Employees', url: '/admin/employees', icon: Users }] : []),
+        ...(isSuperAdmin || permissions.manage_employees
+            ? [{ title: 'Employees', url: '/admin/employees', icon: Users, badge: counts?.employeeLeaves ?? 0 }]
+            : []),
         ...(isSuperAdmin
             ? [
                   {
                       title: 'System & Security',
+                      badge: counts?.reviews ?? 0,
                       url: '/admin/roles',
                       icon: ShieldCheck,
                       items: [
@@ -199,6 +224,7 @@ export function AppSidebar() {
                           },
                           {
                               title: 'Customer Reviews',
+                              badge: counts?.reviews ?? 0,
                               url: '/admin/reviews',
                               icon: MessageSquareQuote,
                           },

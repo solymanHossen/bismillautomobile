@@ -1,3 +1,4 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
@@ -98,10 +100,9 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
     const [roundTripFare, setRoundTripFare] = useState('');
     const [estimatedDuration, setEstimatedDuration] = useState('');
 
-    const filteredBookings = useMemo(() => {
+    const searchedBookings = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return bookings.filter((b) => {
-            const matchesStatus = statusFilter === 'all' || b.tripStatus === statusFilter;
             const matchesSearch =
                 !q ||
                 b.referenceCode.toLowerCase().includes(q) ||
@@ -110,9 +111,11 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                 b.carName.toLowerCase().includes(q) ||
                 b.fromLocation.toLowerCase().includes(q) ||
                 b.toLocation.toLowerCase().includes(q);
-            return matchesStatus && matchesSearch;
+            return matchesSearch;
         });
-    }, [bookings, searchQuery, statusFilter]);
+    }, [bookings, searchQuery]);
+    const statusCounts = useMemo(() => countItemsBy(searchedBookings, (b) => b.tripStatus), [searchedBookings]);
+    const filteredBookings = searchedBookings.filter((b) => statusFilter === 'all' || b.tripStatus === statusFilter);
 
     const openNewTrip = () => {
         setEditingTrip(null);
@@ -318,15 +321,16 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     {(['all', 'pending', 'confirmed', 'on_trip', 'completed', 'cancelled'] as const).map((st) => (
-                                        <Button
+                                        <CountFilterButton
                                             key={st}
                                             size="comfortable"
-                                            variant={statusFilter === st ? 'default' : 'outline'}
+                                            active={statusFilter === st}
+                                            count={statusCounts[st] ?? 0}
                                             onClick={() => setStatusFilter(st)}
                                             className="capitalize"
                                         >
                                             {st.replace('_', ' ')}
-                                        </Button>
+                                        </CountFilterButton>
                                     ))}
                                 </div>
                             </div>

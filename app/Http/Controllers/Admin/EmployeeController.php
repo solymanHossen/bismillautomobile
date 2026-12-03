@@ -42,8 +42,26 @@ class EmployeeController extends Controller
     {
         $filters = $this->filters($request);
         $query = $this->employees($filters);
+        $monthStart = $filters['month'].'-01';
+        $leaveQuery = EmployeeLeave::query()->whereHas('employee', fn ($q) => $q->whereIn('id', (clone $query)->select('id')))
+            ->where('starts_on', '<=', CarbonImmutable::parse($monthStart)->endOfMonth()->toDateString())
+            ->where('ends_on', '>=', $monthStart);
+        $leaveCounts = $filters['tab'] === 'leave'
+            ? (clone $leaveQuery)->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status')->map(fn ($count) => (int) $count)->all()
+            : [];
+        $leaveCounts['all'] = array_sum($leaveCounts);
+        $stateQuery = $this->employees(array_replace($filters, ['state' => 'all']));
+        if ($filters['tab'] === 'attendance') {
+            $stateQuery->where('joined_on', '<=', $filters['date'])->where(fn ($q) => $q->whereNull('ended_on')->orWhere('ended_on', '>=', $filters['date']));
+        }
+        $currentDate = now('Asia/Dhaka')->toDateString();
+        $employeeCounts = [
+            'all' => (clone $stateQuery)->count(),
+            'active' => (clone $stateQuery)->where(fn ($q) => $q->whereNull('ended_on')->orWhere('ended_on', '>=', $currentDate))->count(),
+            'ended' => (clone $stateQuery)->where('ended_on', '<', $currentDate)->count(),
+        ];
         $rows = match ($filters['tab']) {
-            'leave' => EmployeeLeave::query()->with('employee:id,name')->whereHas('employee', fn ($q) => $q->whereIn('id', $query->select('id')))->where('starts_on', '<=', CarbonImmutable::parse($filters['month'].'-01')->endOfMonth()->toDateString())->where('ends_on', '>=', $filters['month'].'-01')->when($filters['status'] !== 'all', fn ($q) => $q->where('status', $filters['status']))->latest('id')->paginate(25)->withQueryString()->through(fn ($record) => $record->toFrontendArray()),
+            'leave' => (clone $leaveQuery)->with('employee:id,name')->when($filters['status'] !== 'all', fn ($q) => $q->where('status', $filters['status']))->latest('id')->paginate(25)->withQueryString()->through(fn ($record) => $record->toFrontendArray()),
             default => $query->when($filters['tab'] === 'attendance', fn ($q) => $q->where('joined_on', '<=', $filters['date'])->where(fn ($q) => $q->whereNull('ended_on')->orWhere('ended_on', '>=', $filters['date'])))->orderBy('name')->orderBy('id')->paginate(25)->withQueryString(),
         };
         if ($filters['tab'] !== 'leave') {
@@ -71,7 +89,7 @@ class EmployeeController extends Controller
         $today = now('Asia/Dhaka')->toDateString();
         $summary = ['active' => Employee::query()->where('joined_on', '<=', $today)->where(fn ($q) => $q->whereNull('ended_on')->orWhere('ended_on', '>=', $today))->count(), 'presentToday' => StaffAttendance::query()->where('attendance_date', $today)->whereIn('status', ['present', 'half_day'])->count(), 'pendingLeaves' => EmployeeLeave::query()->where('status', 'pending')->count(), 'loanBalance' => (int) EmployeePayment::query()->whereNull('voided_at')->selectRaw("COALESCE(SUM(CASE WHEN type = 'loan' THEN amount WHEN type = 'repayment' THEN -amount ELSE 0 END - loan_recovery), 0) AS balance")->value('balance')];
 
-        return Inertia::render('admin/employees', ['filters' => $filters, 'rows' => $rows, 'summary' => $summary, 'today' => $today, 'selectedEmployee' => $filters['employee_id'] ? Employee::query()->find($filters['employee_id'], ['id', 'name']) : null]);
+        return Inertia::render('admin/employees', ['filters' => $filters, 'rows' => $rows, 'filterCounts' => ['employees' => $employeeCounts, 'leave' => $leaveCounts], 'summary' => $summary, 'today' => $today, 'selectedEmployee' => $filters['employee_id'] ? Employee::query()->find($filters['employee_id'], ['id', 'name']) : null]);
     }
 
     public function store(EmployeeRequest $request): RedirectResponse

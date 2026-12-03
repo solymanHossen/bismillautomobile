@@ -1,3 +1,4 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Banknote, MessageCircle, Plus, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
@@ -134,19 +136,20 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
     const [paymentStatus, setPaymentStatus] = useState<'unpaid' | 'paid'>('paid');
     const [submitting, setSubmitting] = useState(false);
 
-    const filteredOrders = useMemo(() => {
+    const searchedOrders = useMemo(() => {
         const q = orderSearch.trim().toLowerCase();
         return orders.filter((o) => {
-            const matchesStatus = statusFilter === 'all' || o.orderStatus === statusFilter;
             const matchesSearch =
                 !q ||
                 o.orderCode.toLowerCase().includes(q) ||
                 o.productName.toLowerCase().includes(q) ||
                 o.customerName.toLowerCase().includes(q) ||
                 o.customerPhone.toLowerCase().includes(q);
-            return matchesStatus && matchesSearch;
+            return matchesSearch;
         });
-    }, [orders, orderSearch, statusFilter]);
+    }, [orders, orderSearch]);
+    const statusCounts = useMemo(() => countItemsBy(searchedOrders, (o) => o.orderStatus), [searchedOrders]);
+    const filteredOrders = searchedOrders.filter((o) => statusFilter === 'all' || o.orderStatus === statusFilter);
 
     const allOrdersSelected = filteredOrders.length > 0 && filteredOrders.every((o) => selectedIds.includes(o.id));
 
@@ -261,15 +264,16 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     {(['all', 'pending', 'confirmed', 'delivered', 'cancelled'] as const).map((st) => (
-                                        <Button
+                                        <CountFilterButton
                                             key={st}
                                             size="comfortable"
-                                            variant={statusFilter === st ? 'default' : 'outline'}
+                                            active={statusFilter === st}
+                                            count={statusCounts[st] ?? 0}
                                             onClick={() => setStatusFilter(st)}
                                             className="capitalize"
                                         >
                                             {st}
-                                        </Button>
+                                        </CountFilterButton>
                                     ))}
                                 </div>
                             </div>

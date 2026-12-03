@@ -1,3 +1,4 @@
+import { NavCountBadge } from '@/components/nav-count-badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
     SidebarGroup,
@@ -43,7 +44,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                     <CollapsibleTrigger asChild>
                                         <SidebarMenuButton
                                             tooltip={item.title}
-                                            aria-label={item.title}
+                                            aria-label={item.badge ? `${item.title}, ${item.badge} items needing attention` : item.title}
                                             isActive={hasActiveChild}
                                             onClick={() => {
                                                 if (state === 'collapsed' && !isMobile) setOpen(true);
@@ -51,8 +52,9 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                             className="h-11 cursor-pointer px-3 text-sm font-semibold"
                                         >
                                             {item.icon && <item.icon className="h-4 w-4" />}
-                                            <span className="truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
-                                            <ChevronRight className="ml-auto h-4 w-4 transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90" />
+                                            <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
+                                            <NavCountBadge count={item.badge} className="group-data-[collapsible=icon]:hidden" />
+                                            <ChevronRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90" />
                                         </SidebarMenuButton>
                                     </CollapsibleTrigger>
                                     <CollapsibleContent>
@@ -71,11 +73,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                                                 {subItem.icon && <subItem.icon className="h-3.5 w-3.5 shrink-0" />}
                                                                 <span className="truncate">{subItem.title}</span>
                                                             </span>
-                                                            {typeof subItem.badge === 'number' && subItem.badge > 0 && (
-                                                                <span className="bg-primary text-primary-foreground ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-bold">
-                                                                    {subItem.badge > 99 ? '99+' : subItem.badge}
-                                                                </span>
-                                                            )}
+                                                            <NavCountBadge count={subItem.badge} />
                                                         </Link>
                                                     </SidebarMenuSubButton>
                                                 </SidebarMenuSubItem>
@@ -93,7 +91,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                 asChild
                                 isActive={isUrlActive(item.url)}
                                 tooltip={item.title}
-                                aria-label={item.title}
+                                aria-label={item.badge ? `${item.title}, ${item.badge} items needing attention` : item.title}
                                 className="h-11 px-3 text-sm font-semibold"
                             >
                                 <Link
@@ -103,7 +101,8 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                     aria-current={isUrlActive(item.url) ? 'page' : undefined}
                                 >
                                     {item.icon && <item.icon className="h-4 w-4" />}
-                                    <span className="truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
+                                    <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
+                                    <NavCountBadge count={item.badge} className="group-data-[collapsible=icon]:hidden" />
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

@@ -1,3 +1,4 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem, type SharedData, type UserRole } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, router, usePage } from '@inertiajs/react';
@@ -98,15 +100,16 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
         },
     });
 
-    const filteredUsers = useMemo(() => {
+    const searchedUsers = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return users.filter((u) => {
-            const matchesRole = roleFilter === 'all' || u.role === roleFilter;
             const matchesSearch =
                 !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || (u.phone ?? '').toLowerCase().includes(q);
-            return matchesRole && matchesSearch;
+            return matchesSearch;
         });
-    }, [users, searchQuery, roleFilter]);
+    }, [users, searchQuery]);
+    const roleCountsMap = useMemo(() => countItemsBy(searchedUsers, (u) => u.role), [searchedUsers]);
+    const filteredUsers = searchedUsers.filter((u) => roleFilter === 'all' || u.role === roleFilter);
 
     const openCreateUser = () => {
         setEditingUser(null);
@@ -198,14 +201,6 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
         });
     };
 
-    const roleCountsMap = useMemo(() => {
-        const counts: Record<string, number> = { all: users.length };
-        roles.forEach((r) => {
-            counts[r.value] = r.userCount;
-        });
-        return counts;
-    }, [roles, users.length]);
-
     const errorBanner = pageErrors?.role || pageErrors?.user || pageErrors?.permission;
 
     useEffect(() => {
@@ -249,14 +244,15 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     {(['all', 'super-admin', 'staff', 'customer'] as const).map((filter) => (
-                                        <Button
+                                        <CountFilterButton
                                             key={filter}
                                             size="comfortable"
-                                            variant={roleFilter === filter ? 'default' : 'outline'}
+                                            active={roleFilter === filter}
+                                            count={roleCountsMap[filter] ?? 0}
                                             onClick={() => setRoleFilter(filter)}
                                         >
-                                            {filter === 'all' ? 'All Roles' : roleLabel(filter)} ({roleCountsMap[filter] ?? 0})
-                                        </Button>
+                                            {filter === 'all' ? 'All Roles' : roleLabel(filter)}
+                                        </CountFilterButton>
                                     ))}
                                 </div>
                             </div>

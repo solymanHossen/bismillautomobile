@@ -1,3 +1,4 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { CheckCircle2, MessageCircle, Plus, Search, Trash2, Wrench } from 'lucide-react';
@@ -105,16 +107,9 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
     const [submitting, setSubmitting] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<JobCardRecord | null>(null);
 
-    const myAssignedCount = useMemo(
-        () => (currentUserId ? jobCards.filter((jc) => jc.assignedMechanicId === currentUserId).length : 0),
-        [jobCards, currentUserId],
-    );
-
-    const filteredCards = useMemo(() => {
+    const searchedCards = useMemo(() => {
         const q = search.trim().toLowerCase();
         return jobCards.filter((jc) => {
-            if (onlyMine && currentUserId && jc.assignedMechanicId !== currentUserId) return false;
-            if (stageFilter !== 'all' && jc.stage !== stageFilter) return false;
             if (!q) return true;
             return (
                 jc.jobCode.toLowerCase().includes(q) ||
@@ -124,7 +119,12 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                 jc.customerPhone.toLowerCase().includes(q)
             );
         });
-    }, [jobCards, search, stageFilter, onlyMine, currentUserId]);
+    }, [jobCards, search]);
+
+    const myAssignedCount = searchedCards.filter((jc) => jc.assignedMechanicId === currentUserId).length;
+    const scopedCards = searchedCards.filter((jc) => !onlyMine || !currentUserId || jc.assignedMechanicId === currentUserId);
+    const stageCounts = countItemsBy(scopedCards, (jc) => jc.stage);
+    const filteredCards = scopedCards.filter((jc) => stageFilter === 'all' || jc.stage === stageFilter);
 
     const addPartToJob = () => {
         const found = products.find((p) => String(p.id) === partPickerId);
@@ -238,24 +238,26 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     {currentUserId && (
-                                        <Button
+                                        <CountFilterButton
                                             size="comfortable"
-                                            variant={onlyMine ? 'default' : 'outline'}
+                                            active={onlyMine}
+                                            count={myAssignedCount}
                                             onClick={() => setOnlyMine((prev) => !prev)}
                                         >
-                                            My Assigned ({myAssignedCount})
-                                        </Button>
+                                            My Assigned
+                                        </CountFilterButton>
                                     )}
                                     {(['all', 'inspection', 'working', 'painting', 'ready', 'delivered', 'cancelled'] as const).map((st) => (
-                                        <Button
+                                        <CountFilterButton
                                             key={st}
                                             size="comfortable"
-                                            variant={stageFilter === st ? 'default' : 'outline'}
+                                            active={stageFilter === st}
+                                            count={stageCounts[st] ?? 0}
                                             onClick={() => setStageFilter(st)}
                                             className="capitalize"
                                         >
                                             {st}
-                                        </Button>
+                                        </CountFilterButton>
                                     ))}
                                 </div>
                             </div>

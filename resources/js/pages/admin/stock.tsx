@@ -1,3 +1,4 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { History, Minus, PackageCheck, Search } from 'lucide-react';
@@ -55,19 +57,13 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
     const [adjustReason, setAdjustReason] = useState<string>('');
     const [adjusting, setAdjusting] = useState(false);
 
-    const filteredStockProducts = useMemo(() => {
+    const searchedStockProducts = useMemo(() => {
         const q = stockSearch.trim().toLowerCase();
-        return products.filter((p) => {
-            const qty = p.stockQty ?? 0;
-            const matchesStock =
-                stockFilter === 'all' ||
-                (stockFilter === 'out' && qty <= 0) ||
-                (stockFilter === 'low' && qty > 0 && qty <= 5) ||
-                (stockFilter === 'healthy' && qty > 5);
-            const matchesSearch = !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
-            return matchesStock && matchesSearch;
-        });
-    }, [products, stockSearch, stockFilter]);
+        return products.filter((p) => !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
+    }, [products, stockSearch]);
+    const stockCategory = (p: AutoProduct) => ((p.stockQty ?? 0) <= 0 ? 'out' : (p.stockQty ?? 0) <= 5 ? 'low' : 'healthy');
+    const stockCounts = countItemsBy(searchedStockProducts, stockCategory);
+    const filteredStockProducts = searchedStockProducts.filter((p) => stockFilter === 'all' || stockCategory(p) === stockFilter);
 
     const quickAdjustStock = (product: AutoProduct, mode: 'add' | 'reduce', qty: number, reason: string) => {
         if (!product.id) return;
@@ -187,14 +183,15 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
                                             { id: 'healthy', label: 'Healthy (>5)' },
                                         ] as const
                                     ).map((f) => (
-                                        <Button
+                                        <CountFilterButton
                                             key={f.id}
                                             size="comfortable"
-                                            variant={stockFilter === f.id ? 'default' : 'outline'}
+                                            active={stockFilter === f.id}
+                                            count={stockCounts[f.id] ?? 0}
                                             onClick={() => setStockFilter(f.id)}
                                         >
                                             {f.label}
-                                        </Button>
+                                        </CountFilterButton>
                                     ))}
                                 </div>
                             </div>

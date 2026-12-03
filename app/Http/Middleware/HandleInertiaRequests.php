@@ -9,6 +9,7 @@ use App\Models\ProductOrder;
 use App\Models\RentCarBooking;
 use App\Models\RolePermission;
 use App\Models\User;
+use App\Services\AdminSidebarCounts;
 use App\Services\SiteSettings;
 use App\Services\Vault\VaultAccess;
 use Illuminate\Foundation\Inspiring;
@@ -68,6 +69,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'siteSettings' => fn () => SiteSettings::getFooterConfig(),
             'adminNotifications' => fn () => $this->buildAdminNotifications($user, $permissions),
+            'sidebarCounts' => fn () => app(AdminSidebarCounts::class)->forUser($user, $permissions),
         ]);
     }
 
