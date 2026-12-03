@@ -17,6 +17,7 @@ import {
     Check,
     CheckCircle2,
     Copy,
+    Loader2,
     MapPin,
     Minus,
     Package,
@@ -153,6 +154,33 @@ export default function ProductShow({
     const subtotal = unitPriceNumeric * orderForm.data.quantity;
     const deliveryFee = paymentConfig.deliveryFee ?? 0;
     const grandTotal = subtotal + deliveryFee;
+
+    const paymentMethods = [
+        {
+            value: 'cod' as const,
+            label: paymentConfig.codLabel || 'Cash on Delivery',
+            description: 'Pay on delivery',
+            Icon: Banknote,
+            iconClass: 'bg-primary/10 text-primary',
+            enabled: paymentConfig.codEnabled,
+        },
+        {
+            value: 'bkash' as const,
+            label: 'bKash',
+            description: paymentConfig.bkashAccountType,
+            Icon: Smartphone,
+            iconClass: 'bg-[#E2136E]/10 text-[#E2136E]',
+            enabled: paymentConfig.bkashEnabled,
+        },
+        {
+            value: 'nagad' as const,
+            label: 'Nagad',
+            description: paymentConfig.nagadAccountType,
+            Icon: Smartphone,
+            iconClass: 'bg-[#F6921E]/10 text-[#F6921E]',
+            enabled: paymentConfig.nagadEnabled,
+        },
+    ].filter((method) => method.enabled);
 
     const copyAccountNumber = (num: string) => {
         if (!num) return;
@@ -396,346 +424,385 @@ export default function ProductShow({
                     <Footer />
                 </div>
 
-                {/* Production Checkout Dialog */}
+                {/* Product checkout: a wider form with a persistent action bar. */}
                 <Dialog open={orderDialogOpen} onOpenChange={setOrderDialogOpen}>
-                    <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border-0 p-5 sm:max-w-lg sm:p-6 [&>button:last-child]:top-3 [&>button:last-child]:right-3 [&>button:last-child]:flex [&>button:last-child]:size-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-full">
-                        <DialogHeader className="pr-9 text-left">
-                            <DialogTitle className="text-xl font-extrabold tracking-tight">Complete your order</DialogTitle>
-                            <DialogDescription>
-                                Complete your order for <span className="text-foreground font-semibold">{product.name}</span>.
+                    <DialogContent className="border-border/70 [&>button:last-child]:hover:bg-muted flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-5xl flex-col gap-0 overflow-hidden rounded-3xl p-0 shadow-2xl sm:max-w-5xl sm:rounded-3xl [&>button:last-child]:top-4 [&>button:last-child]:right-4 [&>button:last-child]:flex [&>button:last-child]:size-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-full sm:[&>button:last-child]:top-5 sm:[&>button:last-child]:right-5">
+                        <DialogHeader className="border-border/70 shrink-0 border-b px-5 py-5 pr-16 text-left sm:px-8 sm:py-6 sm:pr-20">
+                            <DialogTitle className="text-2xl leading-tight font-extrabold tracking-[-0.03em] sm:text-[1.75rem]">
+                                Complete your order
+                            </DialogTitle>
+                            <DialogDescription className="text-base leading-6">
+                                Add your delivery details and choose how you’d like to pay.
                             </DialogDescription>
                         </DialogHeader>
 
-                        <form onSubmit={handleOrderSubmit} className="space-y-4">
-                            {/* Compact Order Summary + Quantity Stepper */}
-                            <div className="bg-muted/45 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
-                                <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
-                                    <img src={product.image} alt={product.name} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
-                                    <div className="min-w-0">
-                                        <p className="text-foreground text-sm leading-6 font-bold">{product.name}</p>
-                                        <p className="text-primary font-mono text-xs font-semibold">
-                                            {product.price} × {orderForm.data.quantity}
-                                        </p>
+                        <form onSubmit={handleOrderSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                            <div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid-cols-[minmax(0,1fr)_19rem] lg:grid-cols-[minmax(0,1fr)_22rem]">
+                                <aside
+                                    aria-labelledby="checkout-summary-title"
+                                    className="border-border/70 bg-muted/30 min-w-0 border-b p-5 sm:p-6 md:order-2 md:border-b-0 md:border-l lg:p-7"
+                                >
+                                    <h3 id="checkout-summary-title" className="text-base font-extrabold tracking-tight">
+                                        Order summary
+                                    </h3>
+                                    <div className="mt-5 flex items-start gap-4">
+                                        <div className="border-border/60 bg-card size-20 shrink-0 overflow-hidden rounded-2xl border">
+                                            <ProductPhoto src={product.image} name={product.name} />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-base leading-6 font-bold break-words">{product.name}</p>
+                                            <p className="text-muted-foreground mt-1 text-sm leading-6">{product.price} each</p>
+                                        </div>
                                     </div>
-                                </div>
 
-                                <div className="bg-background ring-border/70 flex shrink-0 items-center gap-1 rounded-full p-1 ring-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => orderForm.setData('quantity', Math.max(1, orderForm.data.quantity - 1))}
-                                        className="hover:bg-muted focus-visible:ring-ring flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
-                                        aria-label="Decrease quantity"
-                                        disabled={orderForm.data.quantity <= 1}
-                                    >
-                                        <Minus className="h-3.5 w-3.5" />
-                                    </button>
-                                    <span className="w-8 text-center text-sm font-bold tabular-nums" aria-live="polite">
-                                        {orderForm.data.quantity}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const maxQty = product.stockQty ?? 100;
-                                            orderForm.setData('quantity', Math.min(maxQty, orderForm.data.quantity + 1));
-                                        }}
-                                        className="hover:bg-muted focus-visible:ring-ring flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
-                                        aria-label="Increase quantity"
-                                        disabled={orderForm.data.quantity >= (product.stockQty ?? 100)}
-                                    >
-                                        <Plus className="h-3.5 w-3.5" />
-                                    </button>
-                                </div>
-                            </div>
-                            {orderForm.errors.quantity && <p className="text-destructive text-xs">{orderForm.errors.quantity}</p>}
-
-                            {/* Customer Details */}
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="order-customer-name">Full Name</Label>
-                                    <Input
-                                        id="order-customer-name"
-                                        aria-invalid={Boolean(orderForm.errors.customer_name)}
-                                        aria-describedby={orderForm.errors.customer_name ? 'order-customer-name-error' : undefined}
-                                        autoComplete="name"
-                                        className="h-12 rounded-xl text-base"
-                                        required
-                                        value={orderForm.data.customer_name}
-                                        onChange={(e) => orderForm.setData('customer_name', e.target.value)}
-                                        placeholder="e.g. Md. Rahim"
-                                    />
-                                    {orderForm.errors.customer_name && (
-                                        <p id="order-customer-name-error" role="alert" className="text-destructive text-xs">
-                                            {orderForm.errors.customer_name}
-                                        </p>
-                                    )}
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="order-phone">Phone Number</Label>
-                                    <Input
-                                        id="order-phone"
-                                        aria-invalid={Boolean(orderForm.errors.customer_phone)}
-                                        aria-describedby={orderForm.errors.customer_phone ? 'order-phone-error' : undefined}
-                                        type="tel"
-                                        autoComplete="tel"
-                                        className="h-12 rounded-xl text-base"
-                                        required
-                                        value={orderForm.data.customer_phone}
-                                        onChange={(e) => orderForm.setData('customer_phone', e.target.value)}
-                                        placeholder="01XXXXXXXXX"
-                                    />
-                                    {orderForm.errors.customer_phone && (
-                                        <p id="order-phone-error" role="alert" className="text-destructive text-xs">
-                                            {orderForm.errors.customer_phone}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <Label htmlFor="order-address">Delivery Address / Pickup Location</Label>
-                                <textarea
-                                    id="order-address"
-                                    aria-invalid={Boolean(orderForm.errors.delivery_address)}
-                                    aria-describedby={orderForm.errors.delivery_address ? 'order-address-error' : undefined}
-                                    required
-                                    rows={2}
-                                    value={orderForm.data.delivery_address}
-                                    onChange={(e) => orderForm.setData('delivery_address', e.target.value)}
-                                    placeholder="Full delivery address (or write 'Workshop Pickup - Porabari Bazar')"
-                                    className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex min-h-[64px] w-full rounded-xl border px-3 py-2 text-base shadow-xs outline-none focus-visible:ring-[3px]"
-                                />
-                                {orderForm.errors.delivery_address && (
-                                    <p id="order-address-error" role="alert" className="text-destructive text-xs">
-                                        {orderForm.errors.delivery_address}
-                                    </p>
-                                )}
-                            </div>
-
-                            {/* Payment Method Selection (Admin Controlled) */}
-                            <div className="space-y-2">
-                                <Label>Payment Method</Label>
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                    {paymentConfig.codEnabled && (
-                                        <button
-                                            type="button"
-                                            onClick={() => orderForm.setData('payment_method', 'cod')}
-                                            aria-pressed={orderForm.data.payment_method === 'cod'}
-                                            className={`focus-visible:ring-ring flex min-h-16 cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-left transition-colors outline-none focus-visible:ring-2 ${
-                                                orderForm.data.payment_method === 'cod'
-                                                    ? 'border-primary bg-primary/[0.06] ring-primary/30 ring-1'
-                                                    : 'border-border bg-card hover:bg-muted/40'
-                                            }`}
+                                    <div className="mt-5 flex items-center justify-between gap-3">
+                                        <span className="text-muted-foreground text-sm">Quantity</span>
+                                        <div
+                                            role="group"
+                                            aria-label="Order quantity"
+                                            className="border-border/70 bg-card flex shrink-0 items-center rounded-xl border p-0.5"
                                         >
-                                            <div className="bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-                                                <Banknote className="h-4 w-4" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-foreground text-sm leading-5 font-bold">
-                                                    {paymentConfig.codLabel || 'Cash on Delivery'}
-                                                </p>
-                                                <p className="text-muted-foreground text-xs">Pay on delivery</p>
-                                            </div>
-                                        </button>
-                                    )}
-
-                                    {paymentConfig.bkashEnabled && (
-                                        <button
-                                            type="button"
-                                            onClick={() => orderForm.setData('payment_method', 'bkash')}
-                                            aria-pressed={orderForm.data.payment_method === 'bkash'}
-                                            className={`focus-visible:ring-ring flex min-h-16 cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-left transition-colors outline-none focus-visible:ring-2 ${
-                                                orderForm.data.payment_method === 'bkash'
-                                                    ? 'border-[#E2136E] bg-[#E2136E]/[0.06] ring-1 ring-[#E2136E]/30'
-                                                    : 'border-border bg-card hover:bg-muted/40'
-                                            }`}
-                                        >
-                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E2136E]/10 text-[#E2136E]">
-                                                <Smartphone className="h-4 w-4" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-foreground text-sm leading-5 font-bold">bKash</p>
-                                                <p className="text-muted-foreground text-xs">{paymentConfig.bkashAccountType}</p>
-                                            </div>
-                                        </button>
-                                    )}
-
-                                    {paymentConfig.nagadEnabled && (
-                                        <button
-                                            type="button"
-                                            onClick={() => orderForm.setData('payment_method', 'nagad')}
-                                            aria-pressed={orderForm.data.payment_method === 'nagad'}
-                                            className={`focus-visible:ring-ring flex min-h-16 cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-left transition-colors outline-none focus-visible:ring-2 ${
-                                                orderForm.data.payment_method === 'nagad'
-                                                    ? 'border-[#F6921E] bg-[#F6921E]/[0.06] ring-1 ring-[#F6921E]/30'
-                                                    : 'border-border bg-card hover:bg-muted/40'
-                                            }`}
-                                        >
-                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F6921E]/10 text-[#F6921E]">
-                                                <Smartphone className="h-4 w-4" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-foreground text-sm leading-5 font-bold">Nagad</p>
-                                                <p className="text-muted-foreground text-xs">{paymentConfig.nagadAccountType}</p>
-                                            </div>
-                                        </button>
-                                    )}
-                                </div>
-                                {orderForm.errors.payment_method && <p className="text-destructive text-xs">{orderForm.errors.payment_method}</p>}
-
-                                {/* COD Instructions */}
-                                {orderForm.data.payment_method === 'cod' && paymentConfig.codInstructions && (
-                                    <div className="bg-muted/40 text-muted-foreground rounded-xl p-3 text-sm leading-6">
-                                        {paymentConfig.codInstructions}
-                                    </div>
-                                )}
-
-                                {/* bKash / Nagad Payment Instructions + TrxID Fields */}
-                                {(orderForm.data.payment_method === 'bkash' || orderForm.data.payment_method === 'nagad') && (
-                                    <div
-                                        className={`space-y-3 rounded-xl border p-3.5 ${
-                                            orderForm.data.payment_method === 'bkash'
-                                                ? 'border-[#E2136E]/30 bg-[#E2136E]/[0.04]'
-                                                : 'border-[#F6921E]/30 bg-[#F6921E]/[0.04]'
-                                        }`}
-                                    >
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <div>
-                                                <p className="text-foreground text-xs font-bold">
-                                                    {orderForm.data.payment_method === 'bkash' ? 'bKash' : 'Nagad'}{' '}
-                                                    {orderForm.data.payment_method === 'bkash'
-                                                        ? paymentConfig.bkashAccountType
-                                                        : paymentConfig.nagadAccountType}{' '}
-                                                    Number
-                                                </p>
-                                                <p className="text-foreground font-mono text-base font-extrabold">
-                                                    {orderForm.data.payment_method === 'bkash'
-                                                        ? paymentConfig.bkashNumber
-                                                        : paymentConfig.nagadNumber}
-                                                </p>
-                                            </div>
-                                            <Button
+                                            <button
                                                 type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                className="h-11 rounded-xl px-3 text-sm"
-                                                onClick={() =>
-                                                    copyAccountNumber(
-                                                        orderForm.data.payment_method === 'bkash'
-                                                            ? paymentConfig.bkashNumber
-                                                            : paymentConfig.nagadNumber,
-                                                    )
-                                                }
+                                                onClick={() => orderForm.setData('quantity', Math.max(1, orderForm.data.quantity - 1))}
+                                                className="hover:bg-muted focus-visible:ring-ring flex size-11 items-center justify-center rounded-lg outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-35"
+                                                aria-label="Decrease quantity"
+                                                disabled={orderForm.data.quantity <= 1}
                                             >
-                                                {copiedNumber ===
-                                                (orderForm.data.payment_method === 'bkash'
-                                                    ? paymentConfig.bkashNumber
-                                                    : paymentConfig.nagadNumber) ? (
-                                                    <>
-                                                        <Check className="mr-1 h-3.5 w-3.5 text-emerald-600" />
-                                                        Copied
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Copy className="mr-1 h-3.5 w-3.5" />
-                                                        Copy Number
-                                                    </>
-                                                )}
-                                            </Button>
-                                        </div>
-
-                                        <p className="text-muted-foreground text-sm leading-6">
-                                            {orderForm.data.payment_method === 'bkash'
-                                                ? paymentConfig.bkashInstructions
-                                                : paymentConfig.nagadInstructions}
-                                        </p>
-
-                                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                            <div className="space-y-1">
-                                                <Label htmlFor="payment-sender" className="text-xs">
-                                                    Your {orderForm.data.payment_method === 'bkash' ? 'bKash' : 'Nagad'} Number
-                                                </Label>
-                                                <Input
-                                                    id="payment-sender"
-                                                    aria-invalid={Boolean(orderForm.errors.payment_sender_number)}
-                                                    aria-describedby={orderForm.errors.payment_sender_number ? 'payment-sender-error' : undefined}
-                                                    type="tel"
-                                                    required
-                                                    value={orderForm.data.payment_sender_number}
-                                                    onChange={(e) => orderForm.setData('payment_sender_number', e.target.value)}
-                                                    placeholder="01XXXXXXXXX"
-                                                    className="bg-background h-12 rounded-xl text-base"
-                                                />
-                                                {orderForm.errors.payment_sender_number && (
-                                                    <p id="payment-sender-error" role="alert" className="text-destructive text-xs">
-                                                        {orderForm.errors.payment_sender_number}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <div className="space-y-1">
-                                                <Label htmlFor="payment-trx" className="text-xs">
-                                                    Transaction ID (TrxID)
-                                                </Label>
-                                                <Input
-                                                    id="payment-trx"
-                                                    aria-invalid={Boolean(orderForm.errors.payment_trx_id)}
-                                                    aria-describedby={orderForm.errors.payment_trx_id ? 'payment-trx-error' : undefined}
-                                                    required
-                                                    value={orderForm.data.payment_trx_id}
-                                                    onChange={(e) => orderForm.setData('payment_trx_id', e.target.value)}
-                                                    placeholder="e.g. BGD9K2M1X4"
-                                                    className="bg-background h-12 rounded-xl text-base uppercase"
-                                                />
-                                                {orderForm.errors.payment_trx_id && (
-                                                    <p id="payment-trx-error" role="alert" className="text-destructive text-xs">
-                                                        {orderForm.errors.payment_trx_id}
-                                                    </p>
-                                                )}
-                                            </div>
+                                                <Minus className="size-4" aria-hidden="true" />
+                                            </button>
+                                            <span className="w-8 text-center text-base font-bold tabular-nums" aria-live="polite" aria-atomic="true">
+                                                {orderForm.data.quantity}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    orderForm.setData('quantity', Math.min(product.stockQty ?? 100, orderForm.data.quantity + 1))
+                                                }
+                                                className="hover:bg-muted focus-visible:ring-ring flex size-11 items-center justify-center rounded-lg outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-35"
+                                                aria-label="Increase quantity"
+                                                disabled={orderForm.data.quantity >= (product.stockQty ?? 100)}
+                                            >
+                                                <Plus className="size-4" aria-hidden="true" />
+                                            </button>
                                         </div>
                                     </div>
-                                )}
+                                    {orderForm.errors.quantity && (
+                                        <p role="alert" className="text-destructive mt-2 text-sm">
+                                            {orderForm.errors.quantity}
+                                        </p>
+                                    )}
+
+                                    <dl className="border-border/70 mt-6 space-y-3 border-t pt-5 text-sm">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <dt className="text-muted-foreground">
+                                                Subtotal ({orderForm.data.quantity} {orderForm.data.quantity === 1 ? 'item' : 'items'})
+                                            </dt>
+                                            <dd className="font-semibold tabular-nums">৳{subtotal.toLocaleString()}</dd>
+                                        </div>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <dt className="text-muted-foreground">Delivery charge</dt>
+                                            <dd className="font-semibold tabular-nums">৳{deliveryFee.toLocaleString()}</dd>
+                                        </div>
+                                        <div className="border-border/70 flex items-center justify-between gap-3 border-t pt-4">
+                                            <dt className="text-base font-bold">Total payable</dt>
+                                            <dd
+                                                className="text-primary text-2xl font-extrabold tracking-tight tabular-nums"
+                                                aria-live="polite"
+                                                aria-atomic="true"
+                                            >
+                                                ৳{grandTotal.toLocaleString()}
+                                            </dd>
+                                        </div>
+                                    </dl>
+
+                                    <div className="border-border/70 text-muted-foreground mt-6 flex items-start gap-2.5 border-t pt-5 text-sm leading-6">
+                                        <MapPin className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                        <p>
+                                            <span className="text-foreground font-semibold">Workshop pickup available</span>
+                                            <br />
+                                            Porabari Bazar, Gazipur
+                                        </p>
+                                    </div>
+                                </aside>
+
+                                <div className="min-w-0 space-y-7 p-5 sm:p-6 md:order-1 lg:p-8">
+                                    <section aria-labelledby="checkout-delivery-title" className="space-y-4">
+                                        <h3 id="checkout-delivery-title" className="text-base font-extrabold tracking-tight">
+                                            Contact &amp; delivery
+                                        </h3>
+                                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                            <div className="space-y-2">
+                                                <Label htmlFor="order-customer-name">Full name</Label>
+                                                <Input
+                                                    id="order-customer-name"
+                                                    aria-invalid={Boolean(orderForm.errors.customer_name)}
+                                                    aria-describedby={orderForm.errors.customer_name ? 'order-customer-name-error' : undefined}
+                                                    autoComplete="name"
+                                                    className="bg-card h-12 rounded-xl text-base shadow-none md:text-base"
+                                                    required
+                                                    value={orderForm.data.customer_name}
+                                                    onChange={(e) => orderForm.setData('customer_name', e.target.value)}
+                                                    placeholder="e.g. Md. Rahim"
+                                                />
+                                                {orderForm.errors.customer_name && (
+                                                    <p id="order-customer-name-error" role="alert" className="text-destructive text-sm">
+                                                        {orderForm.errors.customer_name}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="order-phone">Phone number</Label>
+                                                <Input
+                                                    id="order-phone"
+                                                    aria-invalid={Boolean(orderForm.errors.customer_phone)}
+                                                    aria-describedby={orderForm.errors.customer_phone ? 'order-phone-error' : undefined}
+                                                    type="tel"
+                                                    autoComplete="tel"
+                                                    className="bg-card h-12 rounded-xl text-base shadow-none md:text-base"
+                                                    required
+                                                    value={orderForm.data.customer_phone}
+                                                    onChange={(e) => orderForm.setData('customer_phone', e.target.value)}
+                                                    placeholder="01XXXXXXXXX"
+                                                />
+                                                {orderForm.errors.customer_phone && (
+                                                    <p id="order-phone-error" role="alert" className="text-destructive text-sm">
+                                                        {orderForm.errors.customer_phone}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <Label htmlFor="order-address">Delivery address / pickup location</Label>
+                                            <textarea
+                                                id="order-address"
+                                                aria-invalid={Boolean(orderForm.errors.delivery_address)}
+                                                aria-describedby={
+                                                    orderForm.errors.delivery_address
+                                                        ? 'order-address-hint order-address-error'
+                                                        : 'order-address-hint'
+                                                }
+                                                required
+                                                rows={3}
+                                                value={orderForm.data.delivery_address}
+                                                onChange={(e) => orderForm.setData('delivery_address', e.target.value)}
+                                                placeholder="House, road, area and city, or workshop pickup"
+                                                className="border-input bg-card placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/30 flex min-h-24 w-full resize-y rounded-xl border px-3 py-3 text-base outline-none focus-visible:ring-[3px]"
+                                            />
+                                            <p id="order-address-hint" className="text-muted-foreground text-sm leading-6">
+                                                Picking up? Enter &ldquo;Workshop pickup — Porabari Bazar&rdquo;.
+                                            </p>
+                                            {orderForm.errors.delivery_address && (
+                                                <p id="order-address-error" role="alert" className="text-destructive text-sm">
+                                                    {orderForm.errors.delivery_address}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="order-notes">
+                                                Vehicle model / notes <span className="text-muted-foreground font-normal">(optional)</span>
+                                            </Label>
+                                            <Input
+                                                id="order-notes"
+                                                aria-invalid={Boolean(orderForm.errors.notes)}
+                                                aria-describedby={orderForm.errors.notes ? 'order-notes-error' : undefined}
+                                                className="bg-card h-12 rounded-xl text-base shadow-none md:text-base"
+                                                value={orderForm.data.notes}
+                                                onChange={(e) => orderForm.setData('notes', e.target.value)}
+                                                placeholder="e.g. Toyota Axio 2018"
+                                            />
+                                            {orderForm.errors.notes && (
+                                                <p id="order-notes-error" role="alert" className="text-destructive text-sm">
+                                                    {orderForm.errors.notes}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </section>
+
+                                    <fieldset
+                                        className="min-w-0 space-y-4"
+                                        aria-describedby={orderForm.errors.payment_method ? 'order-payment-method-error' : undefined}
+                                    >
+                                        <legend className="mb-4 text-base font-extrabold tracking-tight">Payment method</legend>
+                                        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+                                            {paymentMethods.map(({ value, label, description, Icon, iconClass }) => {
+                                                const selected = orderForm.data.payment_method === value;
+                                                return (
+                                                    <button
+                                                        key={value}
+                                                        type="button"
+                                                        onClick={() => orderForm.setData('payment_method', value)}
+                                                        aria-pressed={selected}
+                                                        className={`focus-visible:ring-ring relative flex min-h-22 items-center gap-3 rounded-2xl border p-3 pr-9 text-left transition-colors outline-none focus-visible:ring-2 ${selected ? 'border-primary/60 bg-primary/5 ring-primary/10 ring-2' : 'border-border/70 bg-card hover:border-primary/30 hover:bg-muted/40'}`}
+                                                    >
+                                                        <span
+                                                            className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${iconClass}`}
+                                                            aria-hidden="true"
+                                                        >
+                                                            <Icon className="size-4" />
+                                                        </span>
+                                                        <span className="min-w-0">
+                                                            <span className="block text-sm leading-5 font-bold">{label}</span>
+                                                            <span className="text-muted-foreground mt-1 block text-sm leading-5">{description}</span>
+                                                        </span>
+                                                        <span
+                                                            className={`absolute top-3 right-3 flex size-4 items-center justify-center rounded-full border ${selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background'}`}
+                                                            aria-hidden="true"
+                                                        >
+                                                            {selected && <Check className="size-2.5" strokeWidth={3} />}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                        {orderForm.errors.payment_method && (
+                                            <p id="order-payment-method-error" role="alert" className="text-destructive text-sm">
+                                                {orderForm.errors.payment_method}
+                                            </p>
+                                        )}
+
+                                        {orderForm.data.payment_method === 'cod' && paymentConfig.codInstructions && (
+                                            <p className="bg-muted/45 text-muted-foreground rounded-xl p-4 text-sm leading-6">
+                                                {paymentConfig.codInstructions}
+                                            </p>
+                                        )}
+
+                                        {/* bKash / Nagad Payment Instructions + TrxID Fields */}
+                                        {(orderForm.data.payment_method === 'bkash' || orderForm.data.payment_method === 'nagad') && (
+                                            <div
+                                                className={`space-y-4 rounded-2xl border p-4 ${
+                                                    orderForm.data.payment_method === 'bkash'
+                                                        ? 'border-[#E2136E]/30 bg-[#E2136E]/[0.04]'
+                                                        : 'border-[#F6921E]/30 bg-[#F6921E]/[0.04]'
+                                                }`}
+                                            >
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <div>
+                                                        <p className="text-foreground text-sm font-bold">
+                                                            {orderForm.data.payment_method === 'bkash' ? 'bKash' : 'Nagad'}{' '}
+                                                            {orderForm.data.payment_method === 'bkash'
+                                                                ? paymentConfig.bkashAccountType
+                                                                : paymentConfig.nagadAccountType}{' '}
+                                                            Number
+                                                        </p>
+                                                        <p className="text-foreground font-mono text-base font-extrabold">
+                                                            {orderForm.data.payment_method === 'bkash'
+                                                                ? paymentConfig.bkashNumber
+                                                                : paymentConfig.nagadNumber}
+                                                        </p>
+                                                    </div>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="h-11 rounded-xl px-3 text-sm"
+                                                        onClick={() =>
+                                                            copyAccountNumber(
+                                                                orderForm.data.payment_method === 'bkash'
+                                                                    ? paymentConfig.bkashNumber
+                                                                    : paymentConfig.nagadNumber,
+                                                            )
+                                                        }
+                                                    >
+                                                        {copiedNumber ===
+                                                        (orderForm.data.payment_method === 'bkash'
+                                                            ? paymentConfig.bkashNumber
+                                                            : paymentConfig.nagadNumber) ? (
+                                                            <>
+                                                                <Check className="mr-1 h-3.5 w-3.5 text-emerald-600" />
+                                                                Copied
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Copy className="mr-1 h-3.5 w-3.5" />
+                                                                Copy Number
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                </div>
+
+                                                <p className="text-muted-foreground text-sm leading-6">
+                                                    {orderForm.data.payment_method === 'bkash'
+                                                        ? paymentConfig.bkashInstructions
+                                                        : paymentConfig.nagadInstructions}
+                                                </p>
+
+                                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                                                    <div className="space-y-2">
+                                                        <Label htmlFor="payment-sender" className="text-sm">
+                                                            Your {orderForm.data.payment_method === 'bkash' ? 'bKash' : 'Nagad'} Number
+                                                        </Label>
+                                                        <Input
+                                                            id="payment-sender"
+                                                            aria-invalid={Boolean(orderForm.errors.payment_sender_number)}
+                                                            aria-describedby={
+                                                                orderForm.errors.payment_sender_number ? 'payment-sender-error' : undefined
+                                                            }
+                                                            type="tel"
+                                                            required
+                                                            value={orderForm.data.payment_sender_number}
+                                                            onChange={(e) => orderForm.setData('payment_sender_number', e.target.value)}
+                                                            placeholder="01XXXXXXXXX"
+                                                            className="bg-card h-12 rounded-xl text-base shadow-none md:text-base"
+                                                        />
+                                                        {orderForm.errors.payment_sender_number && (
+                                                            <p id="payment-sender-error" role="alert" className="text-destructive text-sm">
+                                                                {orderForm.errors.payment_sender_number}
+                                                            </p>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="space-y-2">
+                                                        <Label htmlFor="payment-trx" className="text-sm">
+                                                            Transaction ID (TrxID)
+                                                        </Label>
+                                                        <Input
+                                                            id="payment-trx"
+                                                            aria-invalid={Boolean(orderForm.errors.payment_trx_id)}
+                                                            aria-describedby={orderForm.errors.payment_trx_id ? 'payment-trx-error' : undefined}
+                                                            required
+                                                            value={orderForm.data.payment_trx_id}
+                                                            onChange={(e) => orderForm.setData('payment_trx_id', e.target.value)}
+                                                            placeholder="e.g. BGD9K2M1X4"
+                                                            className="bg-card h-12 rounded-xl text-base uppercase shadow-none md:text-base"
+                                                        />
+                                                        {orderForm.errors.payment_trx_id && (
+                                                            <p id="payment-trx-error" role="alert" className="text-destructive text-sm">
+                                                                {orderForm.errors.payment_trx_id}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </fieldset>
+                                </div>
                             </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="order-notes">Vehicle Model / Notes (Optional)</Label>
-                                <Input
-                                    id="order-notes"
-                                    aria-invalid={Boolean(orderForm.errors.notes)}
-                                    aria-describedby={orderForm.errors.notes ? 'order-notes-error' : undefined}
-                                    className="h-12 rounded-xl text-base"
-                                    value={orderForm.data.notes}
-                                    onChange={(e) => orderForm.setData('notes', e.target.value)}
-                                    placeholder="e.g. Toyota Axio 2018"
-                                />
-                            </div>
-
-                            {/* Total Breakdown */}
-                            <div className="bg-muted/40 space-y-3 rounded-2xl p-4 text-sm">
-                                <div className="text-muted-foreground flex items-center justify-between">
-                                    <span>Subtotal ({orderForm.data.quantity} item)</span>
-                                    <span className="text-foreground font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
+                            <DialogFooter className="border-border/70 bg-background shrink-0 gap-3 border-t px-5 py-4 sm:items-center sm:justify-between sm:space-x-0 sm:px-8 sm:py-5">
+                                <div className="hidden sm:block">
+                                    <p className="text-muted-foreground text-sm">Total payable</p>
+                                    <p className="mt-0.5 text-lg font-extrabold tabular-nums">৳{grandTotal.toLocaleString()}</p>
                                 </div>
-                                <div className="text-muted-foreground flex items-center justify-between">
-                                    <span>Delivery Charge</span>
-                                    <span className="text-foreground font-mono font-semibold">
-                                        {deliveryFee > 0 ? `৳${deliveryFee.toLocaleString()}` : '৳0'}
-                                    </span>
+                                <div className="flex items-center gap-3">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className="h-12 rounded-xl px-4 text-base sm:px-5"
+                                        onClick={() => setOrderDialogOpen(false)}
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        disabled={orderForm.processing}
+                                        className="h-12 min-w-0 flex-1 rounded-xl px-5 text-base font-bold sm:flex-none sm:px-7"
+                                    >
+                                        {orderForm.processing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                                        {orderForm.processing ? 'Placing order…' : `Confirm order · ৳${grandTotal.toLocaleString()}`}
+                                    </Button>
                                 </div>
-                                <Separator className="my-1" />
-                                <div className="text-foreground flex items-center justify-between text-sm font-extrabold">
-                                    <span>Total Payable</span>
-                                    <span className="text-primary font-mono text-base">৳{grandTotal.toLocaleString()}</span>
-                                </div>
-                            </div>
-
-                            <DialogFooter className="gap-2">
-                                <Button type="button" variant="outline" className="h-12 rounded-xl" onClick={() => setOrderDialogOpen(false)}>
-                                    Cancel
-                                </Button>
-                                <Button type="submit" disabled={orderForm.processing} className="h-12 rounded-xl px-6">
-                                    {orderForm.processing ? 'Placing Order...' : `Confirm Order (৳${grandTotal.toLocaleString()})`}
-                                </Button>
                             </DialogFooter>
                         </form>
                     </DialogContent>
