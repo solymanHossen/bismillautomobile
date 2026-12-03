@@ -17,10 +17,15 @@ use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\Admin\StaffAttendanceController;
 use App\Http\Controllers\Admin\SupplierController;
+use App\Http\Controllers\Admin\VaultAccessController;
+use App\Http\Controllers\Admin\VaultController;
+use App\Http\Controllers\Admin\VaultSessionController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ProductOrderPublicController;
 use App\Http\Controllers\RentBookingPublicController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Middleware\EnsureVaultUnlocked;
+use App\Http\Middleware\VaultHeaders;
 use App\Models\Booking;
 use App\Models\CustomerReview;
 use App\Models\JobCard;
@@ -378,6 +383,26 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
 });
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('vault')->name('vault.')->middleware(['verified.if_enabled', VaultHeaders::class])->group(function () {
+        Route::get('unlock', [VaultSessionController::class, 'show'])->name('unlock');
+        Route::post('unlock', [VaultSessionController::class, 'store'])->middleware('throttle:5,1')->name('unlock.store');
+        Route::post('lock', [VaultSessionController::class, 'destroy'])->middleware('throttle:20,1')->name('lock');
+
+        Route::middleware(EnsureVaultUnlocked::class)->group(function () {
+            Route::get('/', [VaultController::class, 'index'])->name('index');
+            Route::get('users', [VaultAccessController::class, 'users'])->name('users');
+            Route::post('entries', [VaultController::class, 'store'])->name('entries.store');
+            Route::get('entries/{entry}', [VaultController::class, 'show'])->name('entries.show');
+            Route::put('entries/{entry}', [VaultController::class, 'update'])->name('entries.update');
+            Route::delete('entries/{entry}', [VaultController::class, 'destroy'])->name('entries.destroy');
+            Route::post('entries/{entry}/reveal', [VaultController::class, 'reveal'])->middleware('throttle:30,1')->name('entries.reveal');
+            Route::get('entries/{entry}/access', [VaultAccessController::class, 'show'])->name('access.show');
+            Route::patch('entries/{entry}/access', [VaultAccessController::class, 'update'])->name('access.update');
+            Route::get('entries/{entry}/files/{attachment}', [VaultController::class, 'file'])->name('files.show');
+            Route::delete('entries/{entry}/files/{attachment}', [VaultController::class, 'destroyFile'])->name('files.destroy');
+        });
+    });
+
     Route::post('notifications/seen', function (Request $request) {
         $user = $request->user();
         if (! $user || (! $user->isSuperAdmin() && ! $user->isStaff())) {

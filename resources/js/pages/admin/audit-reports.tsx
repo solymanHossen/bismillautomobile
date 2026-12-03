@@ -201,6 +201,7 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                         <SelectItem value="services">Services</SelectItem>
                                         <SelectItem value="audit">Audit Settings</SelectItem>
                                         <SelectItem value="authentication_settings">Authentication Settings</SelectItem>
+                                        <SelectItem value="vault">Secure Vault</SelectItem>
                                         <SelectItem value="site_settings">Website Settings</SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -213,6 +214,12 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                         <SelectItem value="all">All Events</SelectItem>
                                         <SelectItem value="created">Created</SelectItem>
                                         <SelectItem value="updated">Updated</SelectItem>
+                                        <SelectItem value="viewed">Viewed</SelectItem>
+                                        <SelectItem value="revealed">Protected details revealed</SelectItem>
+                                        <SelectItem value="downloaded">File accessed</SelectItem>
+                                        <SelectItem value="unlocked">Vault unlocked</SelectItem>
+                                        <SelectItem value="locked">Vault locked</SelectItem>
+                                        <SelectItem value="unlock_failed">Vault unlock failed</SelectItem>
                                         <SelectItem value="deleted">Deleted</SelectItem>
                                         <SelectItem value="bulk_action">Bulk Action</SelectItem>
                                         <SelectItem value="pruned">Pruned</SelectItem>

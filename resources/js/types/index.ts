@@ -3,6 +3,7 @@ import { LucideIcon } from 'lucide-react';
 export interface Auth {
     user: User;
     permissions?: Record<string, boolean>;
+    vaultAccess?: boolean;
 }
 
 export interface BreadcrumbItem {

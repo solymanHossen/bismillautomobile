@@ -10,6 +10,7 @@ use App\Models\RentCarBooking;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Services\SiteSettings;
+use App\Services\Vault\VaultAccess;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -57,6 +58,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
                 'permissions' => $permissions,
+                'vaultAccess' => $user ? VaultAccess::canEnter($user) : false,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

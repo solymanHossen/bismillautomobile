@@ -14,6 +14,7 @@ import {
     HelpCircle,
     KeyRound,
     LayoutGrid,
+    LockKeyhole,
     MessageSquareQuote,
     Receipt,
     Route,
@@ -47,6 +48,7 @@ export function AppSidebar() {
             url: '/dashboard',
             icon: LayoutGrid,
         },
+        ...(auth.vaultAccess ? [{ title: 'Secure Vault', url: '/admin/vault', icon: LockKeyhole }] : []),
         ...(isSuperAdmin || permissions.manage_services || permissions.manage_bookings
             ? [
                   {
