@@ -1,3 +1,4 @@
+import { DataList, DataListFooter, DataListRow } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { DashboardStatCard } from '@/components/dashboard/stat-card';
 import { Badge } from '@/components/ui/badge';
@@ -218,8 +219,8 @@ export default function Dashboard({
                 </div>
 
                 <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
-                    <Card variant="panel" className="bg-card">
-                        <CardHeader className="flex flex-col gap-2 space-y-0 p-6 sm:flex-row sm:items-center sm:justify-between">
+                    <Card variant="panel" className="overflow-hidden">
+                        <CardHeader className="border-border flex flex-col gap-2 space-y-0 border-b p-6 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <CardTitle className="text-lg leading-normal font-bold tracking-tight">
                                     {isAdminOrStaff ? 'Recent bookings' : 'My recent requests'}
@@ -230,9 +231,9 @@ export default function Dashboard({
                                 {recentBookings.length} {recentBookings.length === 1 ? 'request' : 'requests'}
                             </Badge>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="p-0">
                             {recentBookings.length === 0 ? (
-                                <div className="bg-muted/35 flex flex-col items-center rounded-2xl px-5 py-12 text-center">
+                                <div className="bg-muted/35 flex flex-col items-center px-5 py-12 text-center">
                                     <span className="bg-card text-muted-foreground border-border/70 mb-4 flex size-12 items-center justify-center rounded-2xl border">
                                         <CalendarCheck className="size-5" aria-hidden="true" />
                                     </span>
@@ -245,12 +246,9 @@ export default function Dashboard({
                                     </Button>
                                 </div>
                             ) : (
-                                <div className="divide-border/70 divide-y">
+                                <DataList>
                                     {recentBookings.map((booking) => (
-                                        <div
-                                            key={booking.id}
-                                            className="flex min-w-0 flex-col justify-between gap-4 py-5 first:pt-1 last:pb-1 2xl:flex-row 2xl:items-center"
-                                        >
+                                        <DataListRow key={booking.id} className="flex flex-col justify-between gap-4 2xl:flex-row 2xl:items-center">
                                             <div className="min-w-0 space-y-2">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-primary font-mono text-sm font-semibold">{booking.reference_code}</span>
@@ -298,17 +296,17 @@ export default function Dashboard({
                                                         </Button>
                                                     ))}
                                             </div>
-                                        </div>
+                                        </DataListRow>
                                     ))}
-                                </div>
+                                </DataList>
                             )}
                         </CardContent>
                     </Card>
 
                     <aside className="min-w-0 space-y-6">
                         {canManageStock && lowStockProducts.length > 0 && (
-                            <Card variant="panel" className="bg-card">
-                                <CardHeader className="gap-2 space-y-0 p-6">
+                            <Card variant="panel" className="overflow-hidden">
+                                <CardHeader className="border-border gap-2 space-y-0 border-b p-6">
                                     <div className="flex items-center justify-between gap-3">
                                         <CardTitle className="text-lg leading-normal font-bold tracking-tight">Stock attention</CardTitle>
                                         <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
@@ -317,10 +315,10 @@ export default function Dashboard({
                                         {lowStockProducts.length} {lowStockProducts.length === 1 ? 'item needs' : 'items need'} a stock check.
                                     </CardDescription>
                                 </CardHeader>
-                                <CardContent>
-                                    <div className="divide-border/70 divide-y">
+                                <CardContent className="p-0">
+                                    <DataList>
                                         {lowStockProducts.slice(0, 5).map((product) => (
-                                            <div key={product.id} className="flex items-start justify-between gap-3 py-3 first:pt-0">
+                                            <DataListRow key={product.id} className="flex items-start justify-between gap-3">
                                                 <div className="min-w-0">
                                                     <p className="text-sm leading-6 font-semibold">{product.name}</p>
                                                     {product.sku && <p className="text-muted-foreground mt-1 text-sm">{product.sku}</p>}
@@ -331,15 +329,17 @@ export default function Dashboard({
                                                 >
                                                     {product.stock_qty} left
                                                 </Badge>
-                                            </div>
+                                            </DataListRow>
                                         ))}
-                                    </div>
-                                    <Button size="comfortable" variant="outline" asChild className="mt-4 w-full">
-                                        <Link href="/admin/stock">
-                                            <Boxes className="size-4" aria-hidden="true" />
-                                            View inventory
-                                        </Link>
-                                    </Button>
+                                    </DataList>
+                                    <DataListFooter>
+                                        <Button size="comfortable" variant="outline" asChild className="w-full">
+                                            <Link href="/admin/stock">
+                                                <Boxes className="size-4" aria-hidden="true" />
+                                                View inventory
+                                            </Link>
+                                        </Button>
+                                    </DataListFooter>
                                 </CardContent>
                             </Card>
                         )}

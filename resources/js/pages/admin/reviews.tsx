@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -74,47 +75,46 @@ export default function AdminReviews({ reviews }: AdminReviewsProps) {
                         </a>
                     </Button>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-4 p-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    density="comfortable"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Search customer, service, comment..."
-                                    className="pl-9"
-                                />
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search customer, service, comment..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {(['all', 'approved', 'hidden'] as const).map((f) => (
+                                        <Button
+                                            key={f}
+                                            size="comfortable"
+                                            variant={filter === f ? 'default' : 'outline'}
+                                            onClick={() => setFilter(f)}
+                                            className="capitalize"
+                                        >
+                                            {f === 'all'
+                                                ? `All (${reviews.length})`
+                                                : f === 'approved'
+                                                  ? `Approved (${approvedCount})`
+                                                  : `Hidden (${reviews.length - approvedCount})`}
+                                        </Button>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {(['all', 'approved', 'hidden'] as const).map((f) => (
-                                    <Button
-                                        key={f}
-                                        size="comfortable"
-                                        variant={filter === f ? 'default' : 'outline'}
-                                        onClick={() => setFilter(f)}
-                                        className="capitalize"
-                                    >
-                                        {f === 'all'
-                                            ? `All (${reviews.length})`
-                                            : f === 'approved'
-                                              ? `Approved (${approvedCount})`
-                                              : `Hidden (${reviews.length - approvedCount})`}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
+                        </DataListToolbar>
 
                         {filteredReviews.length === 0 ? (
-                            <div className="text-muted-foreground py-12 text-center text-sm">No customer reviews found.</div>
+                            <DataListEmpty>No customer reviews found.</DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {filteredReviews.map((review) => (
-                                    <div
-                                        key={review.id}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-4 p-4.5 transition-colors lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={review.id} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="min-w-0 space-y-1.5">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-foreground text-base font-bold">{review.name}</span>
@@ -161,9 +161,9 @@ export default function AdminReviews({ reviews }: AdminReviewsProps) {
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>

@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -231,48 +232,45 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
                         <span>Add Account</span>
                     </Button>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-5 px-6 pb-6 sm:px-7 sm:pb-7">
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
                         {/* Search & Filter Bar */}
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-sm">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    density="comfortable"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search name, email or phone..."
-                                    className="pl-10"
-                                />
+                        <DataListToolbar>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-sm">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        placeholder="Search name, email or phone..."
+                                        className="pl-10"
+                                    />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {(['all', 'super-admin', 'staff', 'customer'] as const).map((filter) => (
+                                        <Button
+                                            key={filter}
+                                            size="comfortable"
+                                            variant={roleFilter === filter ? 'default' : 'outline'}
+                                            onClick={() => setRoleFilter(filter)}
+                                        >
+                                            {filter === 'all' ? 'All Roles' : roleLabel(filter)} ({roleCountsMap[filter] ?? 0})
+                                        </Button>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {(['all', 'super-admin', 'staff', 'customer'] as const).map((filter) => (
-                                    <Button
-                                        key={filter}
-                                        size="comfortable"
-                                        variant={roleFilter === filter ? 'default' : 'outline'}
-                                        onClick={() => setRoleFilter(filter)}
-                                    >
-                                        {filter === 'all' ? 'All Roles' : roleLabel(filter)} ({roleCountsMap[filter] ?? 0})
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <Separator />
+                        </DataListToolbar>
 
                         {/* Users List */}
                         {filteredUsers.length === 0 ? (
-                            <p className="text-muted-foreground py-10 text-center text-base">No matching user accounts found.</p>
+                            <DataListEmpty>No matching user accounts found.</DataListEmpty>
                         ) : (
-                            <div className="space-y-3">
+                            <DataList>
                                 {filteredUsers.map((user) => {
                                     const isSelf = auth.user?.id === user.id;
                                     return (
-                                        <div
-                                            key={user.id}
-                                            className="border-border bg-card hover:bg-muted/20 flex flex-col gap-3 rounded-2xl border p-4 transition-colors sm:flex-row sm:items-center sm:justify-between"
-                                        >
+                                        <DataListRow key={user.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                             <div className="min-w-0 space-y-1">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-foreground text-base font-bold">{user.name}</span>
@@ -334,16 +332,16 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
                                             </div>
-                                        </div>
+                                        </DataListRow>
                                     );
                                 })}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>
 
                 {/* Role Permissions Matrix */}
-                <Card variant="panel" className="bg-card">
+                <Card variant="panel" className="overflow-hidden">
                     <CardHeader className="gap-2 space-y-0 p-6">
                         <div className="flex items-center gap-2.5">
                             <Shield className="text-primary h-5 w-5" />
@@ -354,57 +352,55 @@ export default function AdminRoles({ users, roles, permissionsCatalog, permissio
                         </CardDescription>
                     </CardHeader>
                     <Separator />
-                    <CardContent className="p-6 sm:p-7">
-                        <div className="overflow-x-auto">
-                            <Table className="w-full text-left text-sm">
-                                <TableHeader>
-                                    <TableRow className="border-border text-muted-foreground border-b text-sm tracking-wider uppercase">
-                                        <TableHead className="py-3.5 pr-4 font-semibold">Permission</TableHead>
-                                        <TableHead className="px-4 py-3.5 text-center font-semibold">
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <Lock className="text-primary h-3.5 w-3.5" />
-                                                Super Admin
-                                            </span>
-                                        </TableHead>
-                                        <TableHead className="px-4 py-3.5 text-center font-semibold">Staff</TableHead>
-                                        <TableHead className="px-4 py-3.5 text-center font-semibold">Customer</TableHead>
+                    <CardContent className="p-0">
+                        <Table className="w-full text-left text-sm">
+                            <TableHeader>
+                                <TableRow className="border-border text-muted-foreground border-b text-sm tracking-wider uppercase">
+                                    <TableHead className="py-3.5 pr-4 font-semibold">Permission</TableHead>
+                                    <TableHead className="px-4 py-3.5 text-center font-semibold">
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <Lock className="text-primary h-3.5 w-3.5" />
+                                            Super Admin
+                                        </span>
+                                    </TableHead>
+                                    <TableHead className="px-4 py-3.5 text-center font-semibold">Staff</TableHead>
+                                    <TableHead className="px-4 py-3.5 text-center font-semibold">Customer</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody className="divide-border divide-y">
+                                {permissionsCatalog.map((perm) => (
+                                    <TableRow key={perm.key} className="hover:bg-muted/20">
+                                        <TableCell className="py-4 pr-4">
+                                            <div className="text-foreground text-sm font-semibold">{perm.label}</div>
+                                            <div className="text-muted-foreground mt-0.5 text-sm sm:text-sm">{perm.description}</div>
+                                        </TableCell>
+                                        <TableCell className="px-4 py-3 text-center">
+                                            <div className="flex justify-center">
+                                                <Checkbox checked={true} disabled aria-label={`${perm.label} for Super Admin`} />
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="px-4 py-3 text-center">
+                                            <div className="flex justify-center">
+                                                <Checkbox
+                                                    checked={Boolean(permissionMatrix['staff']?.[perm.key])}
+                                                    onCheckedChange={(checked) => handleTogglePermission('staff', perm.key, Boolean(checked))}
+                                                    aria-label={`${perm.label} for Staff`}
+                                                />
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="px-4 py-3 text-center">
+                                            <div className="flex justify-center">
+                                                <Checkbox
+                                                    checked={Boolean(permissionMatrix['customer']?.[perm.key])}
+                                                    onCheckedChange={(checked) => handleTogglePermission('customer', perm.key, Boolean(checked))}
+                                                    aria-label={`${perm.label} for Customer`}
+                                                />
+                                            </div>
+                                        </TableCell>
                                     </TableRow>
-                                </TableHeader>
-                                <TableBody className="divide-border divide-y">
-                                    {permissionsCatalog.map((perm) => (
-                                        <TableRow key={perm.key} className="hover:bg-muted/20">
-                                            <TableCell className="py-4 pr-4">
-                                                <div className="text-foreground text-sm font-semibold">{perm.label}</div>
-                                                <div className="text-muted-foreground mt-0.5 text-sm sm:text-sm">{perm.description}</div>
-                                            </TableCell>
-                                            <TableCell className="px-4 py-3 text-center">
-                                                <div className="flex justify-center">
-                                                    <Checkbox checked={true} disabled aria-label={`${perm.label} for Super Admin`} />
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className="px-4 py-3 text-center">
-                                                <div className="flex justify-center">
-                                                    <Checkbox
-                                                        checked={Boolean(permissionMatrix['staff']?.[perm.key])}
-                                                        onCheckedChange={(checked) => handleTogglePermission('staff', perm.key, Boolean(checked))}
-                                                        aria-label={`${perm.label} for Staff`}
-                                                    />
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className="px-4 py-3 text-center">
-                                                <div className="flex justify-center">
-                                                    <Checkbox
-                                                        checked={Boolean(permissionMatrix['customer']?.[perm.key])}
-                                                        onCheckedChange={(checked) => handleTogglePermission('customer', perm.key, Boolean(checked))}
-                                                        aria-label={`${perm.label} for Customer`}
-                                                    />
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
+                                ))}
+                            </TableBody>
+                        </Table>
                     </CardContent>
                 </Card>
             </DashboardPage>

@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -300,10 +301,10 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                         <span>New Booking</span>
                     </Button>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="p-6">
-                        <div className="space-y-4">
-                            {/* Search & Status Filter */}
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        {/* Search & Status Filter */}
+                        <DataListToolbar>
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="relative w-full sm:max-w-xs">
                                     <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
@@ -329,208 +330,197 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                     ))}
                                 </div>
                             </div>
+                        </DataListToolbar>
 
-                            {filteredBookings.length === 0 ? (
-                                <div className="text-muted-foreground py-14 text-center text-sm">
-                                    No bookings yet. Click <strong>New Booking</strong> to add one, or customer requests from Rent Car will appear
-                                    here.
-                                </div>
-                            ) : (
-                                <div className="space-y-3">
-                                    {/* Select All & Bulk Actions Bar */}
-                                    <div className="border-border bg-muted/30 flex flex-col gap-3 rounded-2xl border p-3.5 lg:flex-row lg:items-center lg:justify-between">
-                                        <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
-                                            <Checkbox
-                                                checked={allFilteredSelected}
-                                                onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
-                                            />
-                                            <span>Select All ({filteredBookings.length})</span>
-                                            {selectedIds.length > 0 && (
-                                                <Badge
-                                                    variant="soft"
-                                                    className="ml-1 max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
-                                                >
-                                                    {selectedIds.length} selected
-                                                </Badge>
-                                            )}
-                                        </label>
-
+                        {filteredBookings.length === 0 ? (
+                            <DataListEmpty>
+                                No bookings yet. Click <strong>New Booking</strong> to add one, or customer requests from Rent Car will appear here.
+                            </DataListEmpty>
+                        ) : (
+                            <DataList>
+                                {/* Select All & Bulk Actions Bar */}
+                                <DataListToolbar className="bg-muted/30 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                                    <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
+                                        <Checkbox checked={allFilteredSelected} onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))} />
+                                        <span>Select All ({filteredBookings.length})</span>
                                         {selectedIds.length > 0 && (
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <Button size="comfortable" variant="default" onClick={() => runBulkAction('confirm')}>
-                                                    Confirm
-                                                </Button>
-                                                <Button size="comfortable" variant="secondary" onClick={() => runBulkAction('on_trip')}>
-                                                    On Trip
-                                                </Button>
-                                                <Button size="comfortable" variant="secondary" onClick={() => runBulkAction('complete')}>
-                                                    Complete
-                                                </Button>
-                                                <Button size="comfortable" variant="outline" onClick={() => runBulkAction('mark_paid')}>
-                                                    Mark Paid
-                                                </Button>
-                                                <Button size="comfortable" variant="outline" onClick={() => runBulkAction('mark_unpaid')}>
-                                                    Mark Unpaid
-                                                </Button>
-                                                <Button size="comfortable" variant="outline" onClick={() => runBulkAction('cancel')}>
-                                                    Cancel
-                                                </Button>
-                                                <Button size="comfortable" variant="destructive" onClick={() => setBulkDeleteOpen(true)}>
-                                                    Delete
-                                                </Button>
-                                                <Button size="comfortable" variant="ghost" onClick={() => setSelectedIds([])}>
-                                                    Clear
-                                                </Button>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {filteredBookings.map((trip) => {
-                                        const isSelected = selectedIds.includes(trip.id);
-                                        return (
-                                            <div
-                                                key={trip.id}
-                                                className={`flex flex-col gap-4 rounded-2xl border p-4 transition-colors xl:flex-row xl:items-center xl:justify-between ${
-                                                    isSelected ? 'border-primary/50 bg-primary/5' : 'border-border bg-card hover:bg-muted/20'
-                                                }`}
+                                            <Badge
+                                                variant="soft"
+                                                className="ml-1 max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
                                             >
-                                                <div className="flex min-w-0 items-start gap-3">
-                                                    <Checkbox
-                                                        checked={isSelected}
-                                                        onCheckedChange={(checked) => toggleSelectOne(trip.id, Boolean(checked))}
-                                                        className="mt-1"
-                                                        aria-label={`Select trip ${trip.referenceCode}`}
-                                                    />
-                                                    <div className="min-w-0 space-y-1.5">
-                                                        <div className="flex flex-wrap items-center gap-2">
-                                                            <span className="text-primary font-mono text-sm font-bold">{trip.referenceCode}</span>
-                                                            <span className="text-foreground text-base font-bold">{trip.carName}</span>
-                                                            <Badge
-                                                                variant="outline"
-                                                                className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
-                                                            >
-                                                                {trip.tripType.replace('_', ' ')}
-                                                            </Badge>
-                                                            <Badge
-                                                                variant={paymentBadgeVariant(trip.paymentStatus)}
-                                                                className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
-                                                            >
-                                                                {trip.paymentStatus}
-                                                            </Badge>
-                                                        </div>
+                                                {selectedIds.length} selected
+                                            </Badge>
+                                        )}
+                                    </label>
 
-                                                        <div className="text-foreground flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                                                            <MapPin className="text-primary h-3.5 w-3.5" />
-                                                            <span>{trip.fromLocation}</span>
-                                                            <ArrowRight className="text-muted-foreground h-3.5 w-3.5" />
-                                                            <span>{trip.toLocation}</span>
-                                                        </div>
+                                    {selectedIds.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <Button size="comfortable" variant="default" onClick={() => runBulkAction('confirm')}>
+                                                Confirm
+                                            </Button>
+                                            <Button size="comfortable" variant="secondary" onClick={() => runBulkAction('on_trip')}>
+                                                On Trip
+                                            </Button>
+                                            <Button size="comfortable" variant="secondary" onClick={() => runBulkAction('complete')}>
+                                                Complete
+                                            </Button>
+                                            <Button size="comfortable" variant="outline" onClick={() => runBulkAction('mark_paid')}>
+                                                Mark Paid
+                                            </Button>
+                                            <Button size="comfortable" variant="outline" onClick={() => runBulkAction('mark_unpaid')}>
+                                                Mark Unpaid
+                                            </Button>
+                                            <Button size="comfortable" variant="outline" onClick={() => runBulkAction('cancel')}>
+                                                Cancel
+                                            </Button>
+                                            <Button size="comfortable" variant="destructive" onClick={() => setBulkDeleteOpen(true)}>
+                                                Delete
+                                            </Button>
+                                            <Button size="comfortable" variant="ghost" onClick={() => setSelectedIds([])}>
+                                                Clear
+                                            </Button>
+                                        </div>
+                                    )}
+                                </DataListToolbar>
 
-                                                        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                                                            <span className="text-foreground font-semibold">{trip.customerName}</span>
-                                                            <span>•</span>
-                                                            <span>{trip.customerPhone}</span>
-                                                            {trip.pickupDate && (
-                                                                <>
-                                                                    <span>•</span>
-                                                                    <span>Date: {trip.pickupDate}</span>
-                                                                </>
-                                                            )}
-                                                        </div>
+                                {filteredBookings.map((trip) => {
+                                    const isSelected = selectedIds.includes(trip.id);
+                                    return (
+                                        <DataListRow
+                                            key={trip.id}
+                                            className={`flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between ${
+                                                isSelected ? 'bg-primary/5 hover:bg-primary/10' : ''
+                                            }`}
+                                        >
+                                            <div className="flex min-w-0 items-start gap-3">
+                                                <Checkbox
+                                                    checked={isSelected}
+                                                    onCheckedChange={(checked) => toggleSelectOne(trip.id, Boolean(checked))}
+                                                    className="mt-1"
+                                                    aria-label={`Select trip ${trip.referenceCode}`}
+                                                />
+                                                <div className="min-w-0 space-y-1.5">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="text-primary font-mono text-sm font-bold">{trip.referenceCode}</span>
+                                                        <span className="text-foreground text-base font-bold">{trip.carName}</span>
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                        >
+                                                            {trip.tripType.replace('_', ' ')}
+                                                        </Badge>
+                                                        <Badge
+                                                            variant={paymentBadgeVariant(trip.paymentStatus)}
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                        >
+                                                            {trip.paymentStatus}
+                                                        </Badge>
                                                     </div>
-                                                </div>
 
-                                                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                                                    <div className="bg-muted/50 flex flex-col items-end gap-0.5 rounded-xl px-3.5 py-1.5 font-mono">
-                                                        <span className="text-primary text-sm font-extrabold">
-                                                            ৳ {trip.fareAmount.toLocaleString()}
-                                                        </span>
-                                                        {(trip.tripExpense ?? 0) > 0 && (
-                                                            <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                                                                Net: ৳{' '}
-                                                                {(trip.netTripProfit ?? trip.fareAmount - (trip.tripExpense ?? 0)).toLocaleString()}
-                                                            </span>
+                                                    <div className="text-foreground flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                                                        <MapPin className="text-primary h-3.5 w-3.5" />
+                                                        <span>{trip.fromLocation}</span>
+                                                        <ArrowRight className="text-muted-foreground h-3.5 w-3.5" />
+                                                        <span>{trip.toLocation}</span>
+                                                    </div>
+
+                                                    <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                                                        <span className="text-foreground font-semibold">{trip.customerName}</span>
+                                                        <span>•</span>
+                                                        <span>{trip.customerPhone}</span>
+                                                        {trip.pickupDate && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span>Date: {trip.pickupDate}</span>
+                                                            </>
                                                         )}
                                                     </div>
-
-                                                    <Select
-                                                        value={trip.tripStatus}
-                                                        onValueChange={(val) =>
-                                                            quickUpdateTrip(trip, { trip_status: val as RentBookingItem['tripStatus'] })
-                                                        }
-                                                    >
-                                                        <SelectTrigger density="comfortable" className="w-[130px] capitalize">
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                                            <SelectItem value="pending">Pending</SelectItem>
-                                                            <SelectItem value="confirmed">Confirmed</SelectItem>
-                                                            <SelectItem value="on_trip">On Trip</SelectItem>
-                                                            <SelectItem value="completed">Completed</SelectItem>
-                                                            <SelectItem value="cancelled">Cancelled</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-
-                                                    <Select
-                                                        value={trip.paymentStatus}
-                                                        onValueChange={(val) =>
-                                                            quickUpdateTrip(trip, { payment_status: val as RentBookingItem['paymentStatus'] })
-                                                        }
-                                                    >
-                                                        <SelectTrigger density="comfortable" className="w-[110px] capitalize">
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                                            <SelectItem value="unpaid">Unpaid</SelectItem>
-                                                            <SelectItem value="partial">Partial</SelectItem>
-                                                            <SelectItem value="paid">Paid</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-
-                                                    <Button
-                                                        variant="outline"
-                                                        size="icon-lg"
-                                                        asChild
-                                                        className="text-emerald-700 dark:text-emerald-400"
-                                                        title="Send WhatsApp update"
-                                                    >
-                                                        <a
-                                                            href={`https://wa.me/${trip.customerPhone.replace(/[^0-9]/g, '').replace(/^0/, '880')}?text=${encodeURIComponent(
-                                                                `Assalamu Alaikum ${trip.customerName}, your Sky Net Rent A Car trip ${trip.referenceCode} (${trip.carName}: ${trip.fromLocation} -> ${trip.toLocation}) is "${trip.tripStatus.toUpperCase()}". Fare: ৳${trip.fareAmount.toLocaleString()}.`,
-                                                            )}`}
-                                                            target="_blank"
-                                                            rel="noreferrer"
-                                                        >
-                                                            <MessageCircle className="h-4 w-4" />
-                                                        </a>
-                                                    </Button>
-
-                                                    <Button
-                                                        variant="secondary"
-                                                        size="comfortable"
-                                                        onClick={() => openEditTrip(trip)}
-                                                        className="gap-1.5"
-                                                    >
-                                                        <Pencil className="h-3.5 w-3.5" />
-                                                        <span>Edit</span>
-                                                    </Button>
-
-                                                    <Button
-                                                        aria-label="Delete item"
-                                                        variant="destructive"
-                                                        size="icon-lg"
-                                                        onClick={() => deleteTrip(trip)}
-                                                        title="Delete trip"
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
                                                 </div>
                                             </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
+
+                                            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                                                <div className="bg-muted/50 flex flex-col items-end gap-0.5 rounded-xl px-3.5 py-1.5 font-mono">
+                                                    <span className="text-primary text-sm font-extrabold">৳ {trip.fareAmount.toLocaleString()}</span>
+                                                    {(trip.tripExpense ?? 0) > 0 && (
+                                                        <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                                                            Net: ৳{' '}
+                                                            {(trip.netTripProfit ?? trip.fareAmount - (trip.tripExpense ?? 0)).toLocaleString()}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <Select
+                                                    value={trip.tripStatus}
+                                                    onValueChange={(val) =>
+                                                        quickUpdateTrip(trip, { trip_status: val as RentBookingItem['tripStatus'] })
+                                                    }
+                                                >
+                                                    <SelectTrigger density="comfortable" className="w-[130px] capitalize">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                        <SelectItem value="pending">Pending</SelectItem>
+                                                        <SelectItem value="confirmed">Confirmed</SelectItem>
+                                                        <SelectItem value="on_trip">On Trip</SelectItem>
+                                                        <SelectItem value="completed">Completed</SelectItem>
+                                                        <SelectItem value="cancelled">Cancelled</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+
+                                                <Select
+                                                    value={trip.paymentStatus}
+                                                    onValueChange={(val) =>
+                                                        quickUpdateTrip(trip, { payment_status: val as RentBookingItem['paymentStatus'] })
+                                                    }
+                                                >
+                                                    <SelectTrigger density="comfortable" className="w-[110px] capitalize">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                        <SelectItem value="unpaid">Unpaid</SelectItem>
+                                                        <SelectItem value="partial">Partial</SelectItem>
+                                                        <SelectItem value="paid">Paid</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+
+                                                <Button
+                                                    variant="outline"
+                                                    size="icon-lg"
+                                                    asChild
+                                                    className="text-emerald-700 dark:text-emerald-400"
+                                                    title="Send WhatsApp update"
+                                                >
+                                                    <a
+                                                        href={`https://wa.me/${trip.customerPhone.replace(/[^0-9]/g, '').replace(/^0/, '880')}?text=${encodeURIComponent(
+                                                            `Assalamu Alaikum ${trip.customerName}, your Sky Net Rent A Car trip ${trip.referenceCode} (${trip.carName}: ${trip.fromLocation} -> ${trip.toLocation}) is "${trip.tripStatus.toUpperCase()}". Fare: ৳${trip.fareAmount.toLocaleString()}.`,
+                                                        )}`}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                    >
+                                                        <MessageCircle className="h-4 w-4" />
+                                                    </a>
+                                                </Button>
+
+                                                <Button variant="secondary" size="comfortable" onClick={() => openEditTrip(trip)} className="gap-1.5">
+                                                    <Pencil className="h-3.5 w-3.5" />
+                                                    <span>Edit</span>
+                                                </Button>
+
+                                                <Button
+                                                    aria-label="Delete item"
+                                                    variant="destructive"
+                                                    size="icon-lg"
+                                                    onClick={() => deleteTrip(trip)}
+                                                    title="Delete trip"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </DataListRow>
+                                    );
+                                })}
+                            </DataList>
+                        )}
                     </CardContent>
                 </Card>
             </DashboardPage>

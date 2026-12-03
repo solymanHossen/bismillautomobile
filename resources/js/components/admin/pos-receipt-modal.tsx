@@ -260,39 +260,36 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                             </div>
 
                             {/* Items Table */}
-                            <div className="overflow-x-auto px-5 py-4">
-                                <Table className="w-full text-left text-xs">
-                                    <TableHeader>
-                                        <TableRow className="border-border text-muted-foreground border-b text-[10px] font-bold tracking-wider uppercase">
-                                            <TableHead className="pr-2 pb-2">#</TableHead>
-                                            <TableHead className="pb-2">Item / Service</TableHead>
-                                            <TableHead className="pb-2 text-center">Qty</TableHead>
-                                            <TableHead className="pb-2 text-right">Rate</TableHead>
-                                            <TableHead className="pb-2 text-right">Total</TableHead>
+
+                            <Table className="w-full text-left text-xs">
+                                <TableHeader>
+                                    <TableRow className="border-border text-muted-foreground border-b text-[10px] font-bold tracking-wider uppercase">
+                                        <TableHead className="pr-2 pb-2">#</TableHead>
+                                        <TableHead className="pb-2">Item / Service</TableHead>
+                                        <TableHead className="pb-2 text-center">Qty</TableHead>
+                                        <TableHead className="pb-2 text-right">Rate</TableHead>
+                                        <TableHead className="pb-2 text-right">Total</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-border/60 divide-y">
+                                    {invoice.items.map((item, idx) => (
+                                        <TableRow key={item.id}>
+                                            <TableCell className="text-muted-foreground py-2.5 pr-2 font-mono">{idx + 1}</TableCell>
+                                            <TableCell className="text-foreground py-2.5 font-semibold">
+                                                <div>{item.itemName}</div>
+                                                {item.itemSku && <div className="text-muted-foreground font-mono text-[10px]">{item.itemSku}</div>}
+                                            </TableCell>
+                                            <TableCell className="py-2.5 text-center font-mono">{item.quantity}</TableCell>
+                                            <TableCell className="text-muted-foreground py-2.5 text-right font-mono">
+                                                ৳{item.unitPrice.toLocaleString()}
+                                            </TableCell>
+                                            <TableCell className="text-foreground py-2.5 text-right font-mono font-bold">
+                                                ৳{item.lineTotal.toLocaleString()}
+                                            </TableCell>
                                         </TableRow>
-                                    </TableHeader>
-                                    <TableBody className="divide-border/60 divide-y">
-                                        {invoice.items.map((item, idx) => (
-                                            <TableRow key={item.id}>
-                                                <TableCell className="text-muted-foreground py-2.5 pr-2 font-mono">{idx + 1}</TableCell>
-                                                <TableCell className="text-foreground py-2.5 font-semibold">
-                                                    <div>{item.itemName}</div>
-                                                    {item.itemSku && (
-                                                        <div className="text-muted-foreground font-mono text-[10px]">{item.itemSku}</div>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="py-2.5 text-center font-mono">{item.quantity}</TableCell>
-                                                <TableCell className="text-muted-foreground py-2.5 text-right font-mono">
-                                                    ৳{item.unitPrice.toLocaleString()}
-                                                </TableCell>
-                                                <TableCell className="text-foreground py-2.5 text-right font-mono font-bold">
-                                                    ৳{item.lineTotal.toLocaleString()}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
+                                    ))}
+                                </TableBody>
+                            </Table>
 
                             {/* Summary */}
                             <div className="border-border bg-muted/20 border-t px-5 py-4">

@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -92,83 +93,84 @@ export default function AdminAttendance({ selectedDate, rows, monthPayroll }: Ad
                         />
                     </div>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="p-6">
-                        <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
-                            {rows.map((r) => {
-                                const d = drafts[r.userId] ?? r;
-                                return (
-                                    <div
-                                        key={r.userId}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-4 p-4.5 transition-colors lg:flex-row lg:items-center lg:justify-between"
-                                    >
-                                        <div className="space-y-0.5">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-foreground font-bold">{r.name}</span>
-                                                <Badge
-                                                    variant="outline"
-                                                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
-                                                >
-                                                    {r.role}
-                                                </Badge>
-                                                {r.recorded && (
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        {rows.length === 0 ? (
+                            <DataListEmpty>No attendance records to display.</DataListEmpty>
+                        ) : (
+                            <DataList>
+                                {rows.map((r) => {
+                                    const d = drafts[r.userId] ?? r;
+                                    return (
+                                        <DataListRow key={r.userId} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                                            <div className="space-y-0.5">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-foreground font-bold">{r.name}</span>
                                                     <Badge
-                                                        variant="soft"
-                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                        variant="outline"
+                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
                                                     >
-                                                        Saved
+                                                        {r.role}
                                                     </Badge>
-                                                )}
+                                                    {r.recorded && (
+                                                        <Badge
+                                                            variant="soft"
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                        >
+                                                            Saved
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                                {r.phone && <p className="text-muted-foreground text-sm">{r.phone}</p>}
                                             </div>
-                                            {r.phone && <p className="text-muted-foreground text-sm">{r.phone}</p>}
-                                        </div>
 
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <Select
-                                                value={d.status}
-                                                onValueChange={(val) => updateDraft(r.userId, 'status', val as AttendanceRow['status'])}
-                                            >
-                                                <SelectTrigger density="comfortable" className="w-28 capitalize">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                                    <SelectItem value="present">Present</SelectItem>
-                                                    <SelectItem value="half_day">Half Day</SelectItem>
-                                                    <SelectItem value="absent">Absent</SelectItem>
-                                                </SelectContent>
-                                            </Select>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <Select
+                                                    value={d.status}
+                                                    onValueChange={(val) => updateDraft(r.userId, 'status', val as AttendanceRow['status'])}
+                                                >
+                                                    <SelectTrigger density="comfortable" className="w-28 capitalize">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                        <SelectItem value="present">Present</SelectItem>
+                                                        <SelectItem value="half_day">Half Day</SelectItem>
+                                                        <SelectItem value="absent">Absent</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
 
-                                            <Input
-                                                density="comfortable"
-                                                type="number"
-                                                min={0}
-                                                value={d.dailyWage}
-                                                onChange={(e) => updateDraft(r.userId, 'dailyWage', Number(e.target.value) || 0)}
-                                                placeholder="Wage ৳"
-                                                className="w-24 font-mono"
-                                                title="Daily Wage (৳)"
-                                            />
+                                                <Input
+                                                    density="comfortable"
+                                                    type="number"
+                                                    min={0}
+                                                    value={d.dailyWage}
+                                                    onChange={(e) => updateDraft(r.userId, 'dailyWage', Number(e.target.value) || 0)}
+                                                    placeholder="Wage ৳"
+                                                    className="w-24 font-mono"
+                                                    title="Daily Wage (৳)"
+                                                />
 
-                                            <Input
-                                                density="comfortable"
-                                                type="number"
-                                                min={0}
-                                                value={d.commissionAmount}
-                                                onChange={(e) => updateDraft(r.userId, 'commissionAmount', Number(e.target.value) || 0)}
-                                                placeholder="Comm ৳"
-                                                className="w-24 font-mono"
-                                                title="Commission (৳)"
-                                            />
+                                                <Input
+                                                    density="comfortable"
+                                                    type="number"
+                                                    min={0}
+                                                    value={d.commissionAmount}
+                                                    onChange={(e) => updateDraft(r.userId, 'commissionAmount', Number(e.target.value) || 0)}
+                                                    placeholder="Comm ৳"
+                                                    className="w-24 font-mono"
+                                                    title="Commission (৳)"
+                                                />
 
-                                            <Button type="button" size="comfortable" onClick={() => saveRow(r.userId)} className="gap-1.5">
-                                                <Save className="h-3.5 w-3.5" />
-                                                Save
-                                            </Button>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                                                <Button type="button" size="comfortable" onClick={() => saveRow(r.userId)} className="gap-1.5">
+                                                    <Save className="h-3.5 w-3.5" />
+                                                    Save
+                                                </Button>
+                                            </div>
+                                        </DataListRow>
+                                    );
+                                })}
+                            </DataList>
+                        )}
                     </CardContent>
                 </Card>
             </DashboardPage>

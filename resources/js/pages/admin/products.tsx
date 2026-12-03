@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -61,48 +62,47 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                         </Link>
                     </Button>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-4 p-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    density="comfortable"
-                                    value={productSearch}
-                                    onChange={(e) => setProductSearch(e.target.value)}
-                                    placeholder="Search part, car, brand, SKU..."
-                                    className="pl-9"
-                                />
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={productSearch}
+                                        onChange={(e) => setProductSearch(e.target.value)}
+                                        placeholder="Search part, car, brand, SKU..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {(
+                                        [
+                                            { id: 'all', label: 'All' },
+                                            { id: 'part', label: 'Car Parts' },
+                                            { id: 'car', label: 'Cars (New & Used)' },
+                                        ] as const
+                                    ).map((tab) => (
+                                        <Button
+                                            key={tab.id}
+                                            size="comfortable"
+                                            variant={typeFilter === tab.id ? 'default' : 'outline'}
+                                            onClick={() => setTypeFilter(tab.id)}
+                                        >
+                                            {tab.label}
+                                        </Button>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {(
-                                    [
-                                        { id: 'all', label: 'All' },
-                                        { id: 'part', label: 'Car Parts' },
-                                        { id: 'car', label: 'Cars (New & Used)' },
-                                    ] as const
-                                ).map((tab) => (
-                                    <Button
-                                        key={tab.id}
-                                        size="comfortable"
-                                        variant={typeFilter === tab.id ? 'default' : 'outline'}
-                                        onClick={() => setTypeFilter(tab.id)}
-                                    >
-                                        {tab.label}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
+                        </DataListToolbar>
 
                         {filteredProducts.length === 0 ? (
-                            <div className="text-muted-foreground py-12 text-center text-sm">No products found.</div>
+                            <DataListEmpty>No products found.</DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {filteredProducts.map((product, index) => (
-                                    <div
-                                        key={product.slug}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-4 p-4.5 transition-colors lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={product.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="flex min-w-0 items-start gap-3.5">
                                             <div className="border-border bg-muted h-14 w-16 shrink-0 overflow-hidden rounded-xl border">
                                                 <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
@@ -194,9 +194,9 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>

@@ -1,4 +1,5 @@
 import { PosReceiptModal } from '@/components/admin/pos-receipt-modal';
+import { DataList, DataListEmpty, DataListFooter, DataListRow } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -348,7 +349,7 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                     </Card>
 
                     {/* Right: Active Cart & Checkout */}
-                    <Card variant="panel" className="bg-card lg:col-span-5">
+                    <Card variant="panel" className="overflow-hidden">
                         <CardHeader className="gap-2 space-y-0 p-6">
                             <div className="flex items-center justify-between">
                                 <CardTitle className="flex items-center gap-2 text-lg leading-normal font-bold tracking-tight">
@@ -363,20 +364,15 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                             </div>
                         </CardHeader>
                         <Separator />
-                        <CardContent className="p-5">
-                            <form onSubmit={completeSale} className="space-y-4">
+                        <CardContent className="p-0">
+                            <form onSubmit={completeSale}>
                                 {cart.length === 0 ? (
-                                    <div className="border-border text-muted-foreground rounded-xl border border-dashed py-10 text-center text-sm">
-                                        Cart is empty. Click products on the left to start billing.
-                                    </div>
+                                    <DataListEmpty>Cart is empty. Click products on the left to start billing.</DataListEmpty>
                                 ) : (
-                                    <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                                    <DataList className="max-h-56 overflow-y-auto">
                                         {cart.map((item) => (
-                                            <div
-                                                key={item.key}
-                                                className="border-border bg-muted/20 flex items-center justify-between gap-2 rounded-xl border p-2.5"
-                                            >
-                                                <div className="min-w-0 flex-1">
+                                            <DataListRow key={item.key} className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
+                                                <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
                                                     <p className="text-foreground truncate text-sm font-bold">{item.itemName}</p>
                                                     <div className="mt-1 flex items-center gap-1.5">
                                                         <span className="text-muted-foreground text-sm">৳</span>
@@ -414,120 +410,119 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                                                 <span className="text-primary w-16 text-right font-mono text-sm font-extrabold">
                                                     ৳{(item.unitPrice * item.quantity).toLocaleString()}
                                                 </span>
-                                            </div>
+                                            </DataListRow>
                                         ))}
-                                    </div>
+                                    </DataList>
                                 )}
 
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    <div className="space-y-1">
-                                        <Label className="text-sm leading-6 font-semibold">Customer Name</Label>
-                                        <Input
-                                            density="comfortable"
-                                            value={customerName}
-                                            onChange={(e) => setCustomerName(e.target.value)}
-                                            placeholder="Walk-in Customer"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-sm leading-6 font-semibold">Phone (Optional)</Label>
-                                        <Input
-                                            density="comfortable"
-                                            value={customerPhone}
-                                            onChange={(e) => setCustomerPhone(e.target.value)}
-                                            placeholder="01XXXXXXXXX"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="grid gap-3 sm:grid-cols-3">
-                                    <div className="space-y-1">
-                                        <Label className="text-sm leading-6 font-semibold">Discount (৳)</Label>
-                                        <Input
-                                            density="comfortable"
-                                            type="number"
-                                            min={0}
-                                            value={discount}
-                                            onChange={(e) => setDiscount(e.target.value)}
-                                            className="font-mono"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-sm leading-6 font-semibold">Payment</Label>
-                                        <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as typeof paymentMethod)}>
-                                            <SelectTrigger density="comfortable">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                                <SelectItem value="cash">Cash</SelectItem>
-                                                <SelectItem value="bkash">bKash</SelectItem>
-                                                <SelectItem value="nagad">Nagad</SelectItem>
-                                                <SelectItem value="bank">Bank</SelectItem>
-                                                <SelectItem value="due">Full Due</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-sm leading-6 font-semibold">Paid (৳)</Label>
-                                        <Input
-                                            density="comfortable"
-                                            type="number"
-                                            min={0}
-                                            max={totalAmount}
-                                            disabled={paymentMethod === 'due'}
-                                            value={paymentMethod === 'due' ? '0' : paidAmount}
-                                            onChange={(e) => setPaidAmount(e.target.value)}
-                                            placeholder={String(totalAmount)}
-                                            className="font-mono"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="border-border bg-muted/30 space-y-1.5 rounded-xl border p-3 text-sm">
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Subtotal</span>
-                                        <span className="font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
-                                    </div>
-                                    {discountNum > 0 && (
-                                        <div className="flex justify-between text-emerald-600">
-                                            <span>Discount</span>
-                                            <span className="font-mono font-semibold">-৳{discountNum.toLocaleString()}</span>
+                                <DataListFooter className="space-y-4">
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <div className="space-y-1">
+                                            <Label className="text-sm leading-6 font-semibold">Customer Name</Label>
+                                            <Input
+                                                density="comfortable"
+                                                value={customerName}
+                                                onChange={(e) => setCustomerName(e.target.value)}
+                                                placeholder="Walk-in Customer"
+                                            />
                                         </div>
-                                    )}
-                                    <Separator />
-                                    <div className="flex justify-between text-sm font-extrabold">
-                                        <span>Net Payable</span>
-                                        <span className="text-primary font-mono">৳{totalAmount.toLocaleString()}</span>
+                                        <div className="space-y-1">
+                                            <Label className="text-sm leading-6 font-semibold">Phone (Optional)</Label>
+                                            <Input
+                                                density="comfortable"
+                                                value={customerPhone}
+                                                onChange={(e) => setCustomerPhone(e.target.value)}
+                                                placeholder="01XXXXXXXXX"
+                                            />
+                                        </div>
                                     </div>
-                                </div>
 
-                                <Button size="comfortable" type="submit" disabled={submitting || cart.length === 0} className="w-full gap-2">
-                                    <Receipt className="h-4 w-4" />
-                                    <span>{submitting ? 'Processing...' : `Complete Sale (৳${totalAmount.toLocaleString()})`}</span>
-                                </Button>
+                                    <div className="grid gap-3 sm:grid-cols-3">
+                                        <div className="space-y-1">
+                                            <Label className="text-sm leading-6 font-semibold">Discount (৳)</Label>
+                                            <Input
+                                                density="comfortable"
+                                                type="number"
+                                                min={0}
+                                                value={discount}
+                                                onChange={(e) => setDiscount(e.target.value)}
+                                                className="font-mono"
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-sm leading-6 font-semibold">Payment</Label>
+                                            <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as typeof paymentMethod)}>
+                                                <SelectTrigger density="comfortable">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                    <SelectItem value="cash">Cash</SelectItem>
+                                                    <SelectItem value="bkash">bKash</SelectItem>
+                                                    <SelectItem value="nagad">Nagad</SelectItem>
+                                                    <SelectItem value="bank">Bank</SelectItem>
+                                                    <SelectItem value="due">Full Due</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-sm leading-6 font-semibold">Paid (৳)</Label>
+                                            <Input
+                                                density="comfortable"
+                                                type="number"
+                                                min={0}
+                                                max={totalAmount}
+                                                disabled={paymentMethod === 'due'}
+                                                value={paymentMethod === 'due' ? '0' : paidAmount}
+                                                onChange={(e) => setPaidAmount(e.target.value)}
+                                                placeholder={String(totalAmount)}
+                                                className="font-mono"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="border-border bg-muted/30 space-y-1.5 rounded-xl border p-3 text-sm">
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">Subtotal</span>
+                                            <span className="font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
+                                        </div>
+                                        {discountNum > 0 && (
+                                            <div className="flex justify-between text-emerald-600">
+                                                <span>Discount</span>
+                                                <span className="font-mono font-semibold">-৳{discountNum.toLocaleString()}</span>
+                                            </div>
+                                        )}
+                                        <Separator />
+                                        <div className="flex justify-between text-sm font-extrabold">
+                                            <span>Net Payable</span>
+                                            <span className="text-primary font-mono">৳{totalAmount.toLocaleString()}</span>
+                                        </div>
+                                    </div>
+
+                                    <Button size="comfortable" type="submit" disabled={submitting || cart.length === 0} className="w-full gap-2">
+                                        <Receipt className="h-4 w-4" />
+                                        <span>{submitting ? 'Processing...' : `Complete Sale (৳${totalAmount.toLocaleString()})`}</span>
+                                    </Button>
+                                </DataListFooter>
                             </form>
                         </CardContent>
                     </Card>
                 </div>
 
                 {/* Recent POS Invoices */}
-                <Card variant="panel" className="bg-card">
+                <Card variant="panel" className="overflow-hidden">
                     <CardHeader className="gap-2 space-y-0 p-6">
                         <CardTitle className="text-lg leading-normal font-bold tracking-tight">
                             Recent POS Invoices ({recentInvoices.length})
                         </CardTitle>
                     </CardHeader>
                     <Separator />
-                    <CardContent className="p-5">
+                    <CardContent className="p-0">
                         {recentInvoices.length === 0 ? (
-                            <p className="text-muted-foreground py-8 text-center text-sm">No POS invoices recorded yet.</p>
+                            <DataListEmpty>No POS invoices recorded yet.</DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {recentInvoices.map((inv) => (
-                                    <div
-                                        key={inv.id}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-3 p-4.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
-                                    >
+                                    <DataListRow key={inv.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-primary font-mono text-sm font-bold">{inv.invoiceCode}</span>
@@ -605,9 +600,9 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>

@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -95,30 +96,29 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
                         <span>Add Route</span>
                     </Button>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-4 p-6">
-                        <div className="relative w-full sm:max-w-xs">
-                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                            <Input
-                                density="comfortable"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search destination or car..."
-                                className="pl-9"
-                            />
-                        </div>
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="relative w-full sm:max-w-xs">
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                <Input
+                                    density="comfortable"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Search destination or car..."
+                                    className="pl-9"
+                                />
+                            </div>
+                        </DataListToolbar>
 
                         {filteredRoutes.length === 0 ? (
-                            <div className="text-muted-foreground py-12 text-center text-sm">
+                            <DataListEmpty>
                                 No routes configured yet. Click <strong>Add Route</strong> to create one.
-                            </div>
+                            </DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {filteredRoutes.map((route) => (
-                                    <div
-                                        key={route.id}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-3 p-4.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
-                                    >
+                                    <DataListRow key={route.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Badge
@@ -159,9 +159,9 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>

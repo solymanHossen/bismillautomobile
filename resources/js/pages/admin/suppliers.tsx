@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -184,22 +185,21 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                     </Card>
                 )}
 
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-6 p-6">
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
                         {/* Recent Purchases */}
-                        <div className="space-y-3">
-                            <h3 className="text-muted-foreground text-sm font-extrabold tracking-wider uppercase">
-                                Recent Stock Purchases ({purchases.length})
-                            </h3>
+                        <div>
+                            <DataListToolbar>
+                                <h3 className="text-muted-foreground text-sm font-extrabold tracking-wider uppercase">
+                                    Recent Stock Purchases ({purchases.length})
+                                </h3>
+                            </DataListToolbar>
                             {purchases.length === 0 ? (
-                                <p className="text-muted-foreground py-6 text-center text-sm">No purchases recorded yet.</p>
+                                <DataListEmpty>No purchases recorded yet.</DataListEmpty>
                             ) : (
-                                <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                                <DataList>
                                     {purchases.map((pur) => (
-                                        <div
-                                            key={pur.id}
-                                            className="hover:bg-muted/40 flex min-w-0 flex-col gap-3 p-4.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
-                                        >
+                                        <DataListRow key={pur.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                             <div className="space-y-1">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-primary font-mono text-sm font-bold">{pur.purchaseCode}</span>
@@ -247,21 +247,25 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                                                     Mark Paid
                                                 </Button>
                                             )}
-                                        </div>
+                                        </DataListRow>
                                     ))}
-                                </div>
+                                </DataList>
                             )}
                         </div>
 
                         {/* Suppliers Directory */}
-                        <div className="space-y-3">
-                            <h3 className="text-muted-foreground text-sm font-extrabold tracking-wider uppercase">Suppliers ({suppliers.length})</h3>
+                        <div className="border-border border-t">
+                            <DataListToolbar>
+                                <h3 className="text-muted-foreground text-sm font-extrabold tracking-wider uppercase">
+                                    Suppliers ({suppliers.length})
+                                </h3>
+                            </DataListToolbar>
                             {suppliers.length === 0 ? (
-                                <p className="text-muted-foreground py-4 text-center text-sm">No suppliers added yet.</p>
+                                <DataListEmpty>No suppliers added yet.</DataListEmpty>
                             ) : (
-                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                <DataList>
                                     {suppliers.map((sup) => (
-                                        <div key={sup.id} className="border-border flex items-center justify-between rounded-2xl border p-4">
+                                        <DataListRow key={sup.id} className="flex items-center justify-between">
                                             <div className="min-w-0 space-y-0.5">
                                                 <p className="text-foreground truncate font-bold">{sup.name}</p>
                                                 <p className="text-muted-foreground truncate text-sm">{sup.company || sup.phone || 'Supplier'}</p>
@@ -275,9 +279,9 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                                             >
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </Button>
-                                        </div>
+                                        </DataListRow>
                                     ))}
-                                </div>
+                                </DataList>
                             )}
                         </div>
                     </CardContent>

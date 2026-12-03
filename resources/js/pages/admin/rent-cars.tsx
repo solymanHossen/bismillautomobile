@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -55,28 +56,27 @@ export default function AdminRentCars({ cars }: AdminRentCarsProps) {
                         </Link>
                     </Button>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-4 p-6">
-                        <div className="relative w-full sm:max-w-xs">
-                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                            <Input
-                                density="comfortable"
-                                value={carSearch}
-                                onChange={(e) => setCarSearch(e.target.value)}
-                                placeholder="Search cars or category..."
-                                className="pl-9"
-                            />
-                        </div>
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="relative w-full sm:max-w-xs">
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                <Input
+                                    density="comfortable"
+                                    value={carSearch}
+                                    onChange={(e) => setCarSearch(e.target.value)}
+                                    placeholder="Search cars or category..."
+                                    className="pl-9"
+                                />
+                            </div>
+                        </DataListToolbar>
 
                         {filteredCars.length === 0 ? (
-                            <div className="text-muted-foreground py-12 text-center text-sm">No rental cars found.</div>
+                            <DataListEmpty>No rental cars found.</DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {filteredCars.map((car, index) => (
-                                    <div
-                                        key={car.slug}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-4 p-4.5 transition-colors lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={car.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="flex min-w-0 items-start gap-3.5">
                                             <div className="border-border bg-muted h-14 w-18 shrink-0 overflow-hidden rounded-xl border">
                                                 <img src={car.image} alt={car.models} className="h-full w-full object-cover" />
@@ -176,9 +176,9 @@ export default function AdminRentCars({ cars }: AdminRentCarsProps) {
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>

@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -126,49 +127,48 @@ export default function AdminFaqs({ faqs }: AdminFaqsProps) {
                         </Button>
                     </div>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-4 p-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    density="comfortable"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Search questions or answers..."
-                                    className="pl-9"
-                                />
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search questions or answers..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {(['all', 'active', 'hidden'] as const).map((filter) => (
+                                        <Button
+                                            key={filter}
+                                            size="comfortable"
+                                            variant={statusFilter === filter ? 'default' : 'outline'}
+                                            onClick={() => setStatusFilter(filter)}
+                                            className="capitalize"
+                                        >
+                                            {filter === 'all'
+                                                ? `All (${faqs.length})`
+                                                : filter === 'active'
+                                                  ? `Visible (${activeCount})`
+                                                  : `Hidden (${faqs.length - activeCount})`}
+                                        </Button>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {(['all', 'active', 'hidden'] as const).map((filter) => (
-                                    <Button
-                                        key={filter}
-                                        size="comfortable"
-                                        variant={statusFilter === filter ? 'default' : 'outline'}
-                                        onClick={() => setStatusFilter(filter)}
-                                        className="capitalize"
-                                    >
-                                        {filter === 'all'
-                                            ? `All (${faqs.length})`
-                                            : filter === 'active'
-                                              ? `Visible (${activeCount})`
-                                              : `Hidden (${faqs.length - activeCount})`}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
+                        </DataListToolbar>
 
                         {indexedFaqs.length === 0 ? (
-                            <div className="text-muted-foreground py-12 text-center text-sm">
+                            <DataListEmpty>
                                 No FAQs found. Click <strong>Add FAQ</strong> to create one.
-                            </div>
+                            </DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {indexedFaqs.map(({ item, idx }) => (
-                                    <div
-                                        key={idx}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-4 p-4.5 transition-colors lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={idx} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="flex min-w-0 items-start gap-3.5">
                                             <span className="bg-muted text-muted-foreground mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-bold">
                                                 {String(idx + 1).padStart(2, '0')}
@@ -225,9 +225,9 @@ export default function AdminFaqs({ faqs }: AdminFaqsProps) {
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>

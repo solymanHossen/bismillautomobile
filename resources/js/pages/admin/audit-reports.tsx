@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListFooter, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,6 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
@@ -171,85 +171,82 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                         <span>Retention Settings ({retentionDays}d)</span>
                     </Button>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-5 p-6">
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
                         {/* Compact Filter Strip */}
-                        <form onSubmit={applyFilters} className="flex flex-wrap items-center gap-2.5">
-                            <div className="relative min-w-[200px] flex-1">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    density="comfortable"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Search user, action, IP..."
-                                    className="pl-9"
-                                />
-                            </div>
+                        <DataListToolbar>
+                            <form onSubmit={applyFilters} className="flex flex-wrap items-center gap-2.5">
+                                <div className="relative min-w-[200px] flex-1">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search user, action, IP..."
+                                        className="pl-9"
+                                    />
+                                </div>
 
-                            <Select value={moduleFilter} onValueChange={setModuleFilter}>
-                                <SelectTrigger density="comfortable" className="w-[155px]">
-                                    <SelectValue placeholder="Module" />
-                                </SelectTrigger>
-                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                    <SelectItem value="all">All Modules</SelectItem>
-                                    <SelectItem value="roles">Users &amp; Roles</SelectItem>
-                                    <SelectItem value="permissions">Permissions</SelectItem>
-                                    <SelectItem value="rent_bookings">Rent Bookings</SelectItem>
-                                    <SelectItem value="rent_routes">Rent Routes</SelectItem>
-                                    <SelectItem value="rent_cars">Rent Cars</SelectItem>
-                                    <SelectItem value="services">Services</SelectItem>
-                                    <SelectItem value="audit">Audit Settings</SelectItem>
-                                </SelectContent>
-                            </Select>
+                                <Select value={moduleFilter} onValueChange={setModuleFilter}>
+                                    <SelectTrigger density="comfortable" className="w-[155px]">
+                                        <SelectValue placeholder="Module" />
+                                    </SelectTrigger>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                        <SelectItem value="all">All Modules</SelectItem>
+                                        <SelectItem value="roles">Users &amp; Roles</SelectItem>
+                                        <SelectItem value="permissions">Permissions</SelectItem>
+                                        <SelectItem value="rent_bookings">Rent Bookings</SelectItem>
+                                        <SelectItem value="rent_routes">Rent Routes</SelectItem>
+                                        <SelectItem value="rent_cars">Rent Cars</SelectItem>
+                                        <SelectItem value="services">Services</SelectItem>
+                                        <SelectItem value="audit">Audit Settings</SelectItem>
+                                    </SelectContent>
+                                </Select>
 
-                            <Select value={eventFilter} onValueChange={setEventFilter}>
-                                <SelectTrigger density="comfortable" className="w-[135px]">
-                                    <SelectValue placeholder="Event" />
-                                </SelectTrigger>
-                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                    <SelectItem value="all">All Events</SelectItem>
-                                    <SelectItem value="created">Created</SelectItem>
-                                    <SelectItem value="updated">Updated</SelectItem>
-                                    <SelectItem value="deleted">Deleted</SelectItem>
-                                    <SelectItem value="bulk_action">Bulk Action</SelectItem>
-                                    <SelectItem value="pruned">Pruned</SelectItem>
-                                </SelectContent>
-                            </Select>
+                                <Select value={eventFilter} onValueChange={setEventFilter}>
+                                    <SelectTrigger density="comfortable" className="w-[135px]">
+                                        <SelectValue placeholder="Event" />
+                                    </SelectTrigger>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                        <SelectItem value="all">All Events</SelectItem>
+                                        <SelectItem value="created">Created</SelectItem>
+                                        <SelectItem value="updated">Updated</SelectItem>
+                                        <SelectItem value="deleted">Deleted</SelectItem>
+                                        <SelectItem value="bulk_action">Bulk Action</SelectItem>
+                                        <SelectItem value="pruned">Pruned</SelectItem>
+                                    </SelectContent>
+                                </Select>
 
-                            <div className="w-[145px]">
-                                <DatePicker density="comfortable" value={dateFrom} onChange={setDateFrom} placeholder="From date" />
-                            </div>
-                            <div className="w-[145px]">
-                                <DatePicker density="comfortable" value={dateTo} onChange={setDateTo} placeholder="To date" />
-                            </div>
+                                <div className="w-[145px]">
+                                    <DatePicker density="comfortable" value={dateFrom} onChange={setDateFrom} placeholder="From date" />
+                                </div>
+                                <div className="w-[145px]">
+                                    <DatePicker density="comfortable" value={dateTo} onChange={setDateTo} placeholder="To date" />
+                                </div>
 
-                            <Button type="submit" size="comfortable">
-                                Filter
-                            </Button>
-                            <Button
-                                aria-label="Reset filters"
-                                type="button"
-                                variant="ghost"
-                                size="icon-lg"
-                                onClick={resetFilters}
-                                title="Reset filters"
-                            >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                            </Button>
-                        </form>
-
-                        <Separator />
+                                <Button type="submit" size="comfortable">
+                                    Filter
+                                </Button>
+                                <Button
+                                    aria-label="Reset filters"
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-lg"
+                                    onClick={resetFilters}
+                                    title="Reset filters"
+                                >
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                </Button>
+                            </form>
+                        </DataListToolbar>
 
                         {/* Audit Logs List */}
                         {logs.data.length === 0 ? (
-                            <div className="text-muted-foreground py-14 text-center text-sm">No critical audit events recorded yet.</div>
+                            <DataListEmpty>No critical audit events recorded yet.</DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {logs.data.map((log) => (
-                                    <div
-                                        key={log.id}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-3 p-4.5 transition-colors lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={log.id} className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Badge
@@ -291,14 +288,14 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                                 <span>Diff</span>
                                             </Button>
                                         )}
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
 
                         {/* Pagination */}
                         {logs.last_page > 1 && (
-                            <div className="text-muted-foreground flex items-center justify-between pt-1 text-sm">
+                            <DataListFooter className="text-muted-foreground flex flex-wrap items-center justify-between gap-3 text-sm">
                                 <span>
                                     Page {logs.current_page} of {logs.last_page} ({logs.total} total)
                                 </span>
@@ -310,7 +307,7 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                         {logs.next_page_url ? <Link href={logs.next_page_url}>Next</Link> : <span>Next</span>}
                                     </Button>
                                 </div>
-                            </div>
+                            </DataListFooter>
                         )}
                     </CardContent>
                 </Card>

@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -244,41 +245,43 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                         </Button>
                     </div>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-4 p-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    density="comfortable"
-                                    value={orderSearch}
-                                    onChange={(e) => setOrderSearch(e.target.value)}
-                                    placeholder="Search order, product, customer..."
-                                    className="pl-9"
-                                />
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={orderSearch}
+                                        onChange={(e) => setOrderSearch(e.target.value)}
+                                        placeholder="Search order, product, customer..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {(['all', 'pending', 'confirmed', 'delivered', 'cancelled'] as const).map((st) => (
+                                        <Button
+                                            key={st}
+                                            size="comfortable"
+                                            variant={statusFilter === st ? 'default' : 'outline'}
+                                            onClick={() => setStatusFilter(st)}
+                                            className="capitalize"
+                                        >
+                                            {st}
+                                        </Button>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {(['all', 'pending', 'confirmed', 'delivered', 'cancelled'] as const).map((st) => (
-                                    <Button
-                                        key={st}
-                                        size="comfortable"
-                                        variant={statusFilter === st ? 'default' : 'outline'}
-                                        onClick={() => setStatusFilter(st)}
-                                        className="capitalize"
-                                    >
-                                        {st}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
+                        </DataListToolbar>
 
                         {filteredOrders.length === 0 ? (
-                            <div className="text-muted-foreground py-14 text-center text-sm">
+                            <DataListEmpty>
                                 No orders yet. Click <strong>New Order</strong> for counter sales, or online orders will appear here.
-                            </div>
+                            </DataListEmpty>
                         ) : (
-                            <div className="space-y-3">
-                                <div className="border-border bg-muted/30 flex flex-col gap-3 rounded-2xl border p-3.5 lg:flex-row lg:items-center lg:justify-between">
+                            <DataList>
+                                <DataListToolbar className="bg-muted/30 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                                     <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
                                         <Checkbox checked={allOrdersSelected} onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))} />
                                         <span>Select All ({filteredOrders.length})</span>
@@ -317,15 +320,15 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                             </Button>
                                         </div>
                                     )}
-                                </div>
+                                </DataListToolbar>
 
                                 {filteredOrders.map((order) => {
                                     const isSelected = selectedIds.includes(order.id);
                                     return (
-                                        <div
+                                        <DataListRow
                                             key={order.id}
-                                            className={`flex flex-col gap-4 rounded-2xl border p-4 transition-colors xl:flex-row xl:items-center xl:justify-between ${
-                                                isSelected ? 'border-primary/50 bg-primary/5' : 'border-border bg-card hover:bg-muted/20'
+                                            className={`flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between ${
+                                                isSelected ? 'bg-primary/5 hover:bg-primary/10' : ''
                                             }`}
                                         >
                                             <div className="flex min-w-0 items-start gap-3">
@@ -454,10 +457,10 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
                                             </div>
-                                        </div>
+                                        </DataListRow>
                                     );
                                 })}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>

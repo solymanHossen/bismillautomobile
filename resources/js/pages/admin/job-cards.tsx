@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -221,54 +222,53 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                         <span>New Job Card</span>
                     </Button>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-4 p-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    density="comfortable"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Search plate, job code, customer..."
-                                    className="pl-9"
-                                />
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search plate, job code, customer..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {currentUserId && (
+                                        <Button
+                                            size="comfortable"
+                                            variant={onlyMine ? 'default' : 'outline'}
+                                            onClick={() => setOnlyMine((prev) => !prev)}
+                                        >
+                                            My Assigned ({myAssignedCount})
+                                        </Button>
+                                    )}
+                                    {(['all', 'inspection', 'working', 'painting', 'ready', 'delivered', 'cancelled'] as const).map((st) => (
+                                        <Button
+                                            key={st}
+                                            size="comfortable"
+                                            variant={stageFilter === st ? 'default' : 'outline'}
+                                            onClick={() => setStageFilter(st)}
+                                            className="capitalize"
+                                        >
+                                            {st}
+                                        </Button>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {currentUserId && (
-                                    <Button
-                                        size="comfortable"
-                                        variant={onlyMine ? 'default' : 'outline'}
-                                        onClick={() => setOnlyMine((prev) => !prev)}
-                                    >
-                                        My Assigned ({myAssignedCount})
-                                    </Button>
-                                )}
-                                {(['all', 'inspection', 'working', 'painting', 'ready', 'delivered', 'cancelled'] as const).map((st) => (
-                                    <Button
-                                        key={st}
-                                        size="comfortable"
-                                        variant={stageFilter === st ? 'default' : 'outline'}
-                                        onClick={() => setStageFilter(st)}
-                                        className="capitalize"
-                                    >
-                                        {st}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
+                        </DataListToolbar>
 
                         {filteredCards.length === 0 ? (
-                            <div className="text-muted-foreground py-12 text-center text-sm">
+                            <DataListEmpty>
                                 No job cards found. Click <strong>New Job Card</strong> to open one.
-                            </div>
+                            </DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {filteredCards.map((jc) => (
-                                    <div
-                                        key={jc.id}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-4 p-4.5 transition-colors xl:flex-row xl:items-center xl:justify-between"
-                                    >
+                                    <DataListRow key={jc.id} className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-primary font-mono text-sm font-bold">{jc.jobCode}</span>
@@ -367,9 +367,9 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>

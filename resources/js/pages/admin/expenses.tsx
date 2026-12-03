@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -110,54 +111,55 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
                         <span>Add Expense</span>
                     </Button>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="space-y-5 p-6">
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            <Card variant="panel" className="p-5">
-                                <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Today&apos;s Expense</p>
-                                <p className="text-destructive mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
-                                    ৳{summary.todayTotal.toLocaleString()}
-                                </p>
-                            </Card>
-                            <Card variant="panel" className="p-5">
-                                <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">This Month</p>
-                                <p className="text-foreground mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
-                                    ৳{summary.thisMonthTotal.toLocaleString()}
-                                </p>
-                            </Card>
-                            <Card variant="panel" className="p-5">
-                                <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Filtered Total</p>
-                                <p className="text-primary mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
-                                    ৳{summary.filteredTotal.toLocaleString()}
-                                </p>
-                            </Card>
-                        </div>
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar className="space-y-4">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                <Card variant="panel" className="p-5">
+                                    <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Today&apos;s Expense</p>
+                                    <p className="text-destructive mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                                        ৳{summary.todayTotal.toLocaleString()}
+                                    </p>
+                                </Card>
+                                <Card variant="panel" className="p-5">
+                                    <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">This Month</p>
+                                    <p className="text-foreground mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                                        ৳{summary.thisMonthTotal.toLocaleString()}
+                                    </p>
+                                </Card>
+                                <Card variant="panel" className="p-5">
+                                    <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Filtered Total</p>
+                                    <p className="text-primary mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                                        ৳{summary.filteredTotal.toLocaleString()}
+                                    </p>
+                                </Card>
+                            </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                                <Button
-                                    key={key}
-                                    type="button"
-                                    size="comfortable"
-                                    variant={activeCategory === key ? 'default' : 'outline'}
-                                    onClick={() => router.get('/admin/expenses', key === 'all' ? {} : { category: key }, { preserveScroll: true })}
-                                >
-                                    {label}
-                                </Button>
-                            ))}
-                        </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+                                    <Button
+                                        key={key}
+                                        type="button"
+                                        size="comfortable"
+                                        variant={activeCategory === key ? 'default' : 'outline'}
+                                        onClick={() =>
+                                            router.get('/admin/expenses', key === 'all' ? {} : { category: key }, { preserveScroll: true })
+                                        }
+                                    >
+                                        {label}
+                                    </Button>
+                                ))}
+                            </div>
+                        </DataListToolbar>
 
                         {expenses.length === 0 ? (
-                            <div className="text-muted-foreground py-12 text-center text-sm">
+                            <DataListEmpty>
                                 No expenses recorded yet. Click <strong>Add Expense</strong> to log one.
-                            </div>
+                            </DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {expenses.map((exp) => (
-                                    <div
-                                        key={exp.id}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-3 p-4.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
-                                    >
+                                    <DataListRow key={exp.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-foreground font-bold">{exp.title}</span>
@@ -185,9 +187,9 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>

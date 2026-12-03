@@ -1,3 +1,4 @@
+import { DataList, DataListEmpty, DataListRow } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -135,17 +136,14 @@ export default function AdminServices({ services }: AdminServicesProps) {
                         </Button>
                     </div>
                 </DashboardPageHeader>
-                <Card variant="panel" className="bg-card">
-                    <CardContent className="p-6">
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
                         {filteredServices.length === 0 ? (
-                            <div className="text-muted-foreground py-12 text-center text-sm">No matching services found.</div>
+                            <DataListEmpty>No matching services found.</DataListEmpty>
                         ) : (
-                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
+                            <DataList>
                                 {filteredServices.map((service, index) => (
-                                    <div
-                                        key={service.slug}
-                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-4 p-4.5 transition-colors lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={service.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="flex min-w-0 items-start gap-3.5">
                                             <div className="bg-primary/10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl p-2">
                                                 {service.iconImage ? (
@@ -223,9 +221,9 @@ export default function AdminServices({ services }: AdminServicesProps) {
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>
