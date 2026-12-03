@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Vault\VaultUploadLimits;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -27,7 +28,7 @@ class VaultEntryRequest extends FormRequest
             'website' => ['nullable', 'url:http,https', 'max:2048'],
             'notes' => ['required_if:kind,note', 'nullable', 'string', 'max:20000'],
             'files' => [Rule::requiredIf($this->input('kind') === 'document' && ! $this->route('entry')), 'array', 'max:'.config('vault.max_files')],
-            'files.*' => [File::types(config('vault.allowed_extensions'))->max(config('vault.max_file_kilobytes')), 'extensions:'.implode(',', config('vault.allowed_extensions'))],
+            'files.*' => [File::types(config('vault.allowed_extensions'))->max(VaultUploadLimits::fileKilobytes()), 'extensions:'.implode(',', config('vault.allowed_extensions'))],
         ];
     }
 

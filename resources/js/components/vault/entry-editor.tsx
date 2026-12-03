@@ -40,6 +40,13 @@ export function VaultEntryEditor({ entry, limits, onClose }: { entry: VaultEntry
         files: [],
     });
     const { setData } = form;
+    const uploadError = (files: File[]) => {
+        if (files.length + existing.length > limits.maxFiles) return `An item can contain up to ${limits.maxFiles} files.`;
+        if (files.some((file) => file.size > limits.maxMegabytes * 1024 * 1024)) return `Each file must be ${limits.maxMegabytes} MB or smaller.`;
+        if (files.reduce((total, file) => total + file.size, 0) > limits.maxTotalMegabytes * 1024 * 1024)
+            return `Choose no more than ${limits.maxTotalMegabytes} MB of files in one upload.`;
+        return null;
+    };
     useEffect(() => {
         if (!entry) return;
         const abort = new AbortController();
@@ -106,6 +113,11 @@ export function VaultEntryEditor({ entry, limits, onClose }: { entry: VaultEntry
                         autoComplete="off"
                         onSubmit={(event) => {
                             event.preventDefault();
+                            const fileError = uploadError(form.data.files);
+                            if (fileError) {
+                                form.setError('files', fileError);
+                                return;
+                            }
                             form.transform((data) => (entry ? { ...data, _method: 'put' } : data));
                             form.post(entry ? `/admin/vault/entries/${entry.id}` : '/admin/vault/entries', {
                                 forceFormData: true,
@@ -223,8 +235,8 @@ export function VaultEntryEditor({ entry, limits, onClose }: { entry: VaultEntry
                         <div className="space-y-3">
                             <Label htmlFor="vault-files">Documents & images</Label>
                             <p className="text-muted-foreground text-sm">
-                                Up to {limits.maxFiles} files per item, {limits.maxMegabytes} MB each. Images, PDF, Word, Excel, PowerPoint and text
-                                files.
+                                Up to {limits.maxFiles} files per item, {limits.maxMegabytes} MB each and {limits.maxTotalMegabytes} MB per upload.
+                                Images, PDF, Word, Excel, PowerPoint and text files.
                             </p>
                             <Input
                                 id="vault-files"
@@ -232,7 +244,18 @@ export function VaultEntryEditor({ entry, limits, onClose }: { entry: VaultEntry
                                 multiple
                                 accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                                 className="min-w-0"
-                                onChange={(event) => form.setData('files', [...(event.target.files ?? [])])}
+                                onChange={(event) => {
+                                    const files = [...(event.target.files ?? [])];
+                                    const error = uploadError(files);
+                                    if (error) {
+                                        form.setError('files', error);
+                                        form.setData('files', []);
+                                    } else {
+                                        form.clearErrors('files');
+                                        form.setData('files', files);
+                                    }
+                                    event.target.value = '';
+                                }}
                             />
                             <InputError message={form.errors.files} />
                             {Object.entries(form.errors)

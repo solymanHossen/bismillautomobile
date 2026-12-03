@@ -6,7 +6,7 @@ Open `/admin/vault` from the dashboard sidebar. Super Admins can create, edit, d
 
 Users confirm their current account password before entering. This creates a separate, fixed ten-minute vault session; ordinary login or password confirmation does not unlock it. The session is tied to the account and its current password hash. Changing the account password, expiry, logout, or **Lock Vault** requires another unlock.
 
-The timeout and upload limits are configured in `config/vault.php`. Unlock attempts are rate limited. The existing optional email-verification policy also applies.
+The timeout and upload limits are configured in `config/vault.php`. Password attempts, detail reveals and lock actions use separate rate-limit buckets. The existing optional email-verification policy also applies.
 
 ## Access
 
@@ -41,12 +41,15 @@ npm run build
 
 Keep a recoverable, protected backup of the database, `storage/app/vault`, and the application's existing encryption key. Losing the encryption key makes encrypted credentials and documents unreadable. Do not regenerate `APP_KEY` on an existing installation. Follow Laravel's previous-key procedure when rotating keys. Serve the application over HTTPS with production debugging disabled.
 
+Upload hints and validation automatically respect PHP's `upload_max_filesize` and `post_max_size` when they are below the configured vault limit. The browser checks individual and combined upload sizes before submission. To allow larger documents, raise the PHP/web-server limits as well as `config/vault.php`; the application does not change global server settings.
+
 ## Validation
 
 Run the focused feature tests using an isolated testing database, never the live business database:
 
 ```sh
-APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL= MAIL_MAILER=array \
+APP_ENV=testing APP_CONFIG_CACHE=/tmp/bismillah-vault-tests-no-cached-config.php \
+  DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL= CACHE_STORE=array SESSION_DRIVER=array MAIL_MAILER=array \
   ./vendor/bin/phpunit --do-not-cache-result tests/Feature/Admin/SecureVaultTest.php
 ```
 

@@ -9,6 +9,7 @@ use App\Services\AuditLogger;
 use App\Services\Vault\VaultAccess;
 use App\Services\Vault\VaultFiles;
 use App\Services\Vault\VaultPresenter;
+use App\Services\Vault\VaultUploadLimits;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -53,7 +54,7 @@ class VaultController extends Controller
             'counts' => ['all' => $counts->sum(), 'credential' => (int) ($counts['credential'] ?? 0), 'document' => (int) ($counts['document'] ?? 0), 'note' => (int) ($counts['note'] ?? 0)],
             'canManage' => $user->isSuperAdmin(),
             'vaultExpiresAt' => $request->session()->get('vault.expires_at'),
-            'uploadLimits' => ['maxFiles' => (int) config('vault.max_files'), 'maxMegabytes' => (int) config('vault.max_file_kilobytes') / 1024],
+            'uploadLimits' => VaultUploadLimits::toFrontend(),
         ]);
     }
 

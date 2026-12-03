@@ -108,6 +108,28 @@ class SecureVaultTest extends TestCase
         $this->post('/admin/vault/lock')->assertRedirect('/admin/vault/unlock')->assertSessionMissing('vault');
     }
 
+    public function test_reveals_and_locking_do_not_consume_password_attempts(): void
+    {
+        $entry = $this->entry();
+        $this->unlock();
+        for ($count = 0; $count < 10; $count++) {
+            $this->postJson('/admin/vault/entries/'.$entry->public_id.'/reveal')->assertOk();
+        }
+        $this->post('/admin/vault/lock')->assertRedirect('/admin/vault/unlock');
+        $this->unlock();
+    }
+
+    public function test_upload_hints_respect_the_actual_php_upload_limit(): void
+    {
+        $this->unlock();
+        $phpLimit = (int) ini_parse_quantity((string) ini_get('upload_max_filesize'));
+        $this->get('/admin/vault')->assertInertia(fn (Assert $page) => $page
+            ->where('uploadLimits.maxFiles', 10)
+            ->where('uploadLimits.maxMegabytes', fn ($value) => $value > 0 && $value <= 10 && ($phpLimit <= 0 || $value * 1024 * 1024 <= $phpLimit))
+            ->where('uploadLimits.maxTotalMegabytes', fn ($value) => $value > 0)
+        );
+    }
+
     public function test_unlock_is_bound_to_the_user_and_password_version(): void
     {
         $this->share($this->entry(), $this->staff);

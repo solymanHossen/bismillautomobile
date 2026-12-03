@@ -128,6 +128,12 @@ class RolePermission extends Model
                     UserRole::Customer->value => false,
                 ],
             ],
+            'manage_employees' => [
+                'label' => 'Manage Employees & Payroll',
+                'description' => 'Manage employee profiles, attendance, leave, wages, advances and loans.',
+                'group' => 'Administration',
+                'defaults' => [UserRole::SuperAdmin->value => true, UserRole::Staff->value => false, UserRole::Customer->value => false],
+            ],
             'manage_users' => [
                 'label' => 'Manage User Accounts',
                 'description' => 'Create accounts, update profiles, and manage staff or customer users.',

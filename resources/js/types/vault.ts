@@ -61,4 +61,5 @@ export interface VaultAccessResponse {
 export interface VaultUploadLimits {
     maxFiles: number;
     maxMegabytes: number;
+    maxTotalMegabytes: number;
 }

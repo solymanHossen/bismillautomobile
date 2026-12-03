@@ -160,15 +160,11 @@ export function AppSidebar() {
                               url: '/admin/profit-loss',
                               icon: TrendingUp,
                           },
-                          {
-                              title: 'Staff Attendance',
-                              url: '/admin/attendance',
-                              icon: Users,
-                          },
                       ],
                   },
               ]
             : []),
+        ...(isSuperAdmin || permissions.manage_employees ? [{ title: 'Employees', url: '/admin/employees', icon: Users }] : []),
         ...(isSuperAdmin
             ? [
                   {

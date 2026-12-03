@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\EmployeePayment;
 use App\Models\Expense;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,7 +17,7 @@ class ExpenseController extends Controller
     public function index(Request $request): Response
     {
         $category = (string) $request->query('category', 'all');
-        $query = Expense::query()->latest('expense_date')->latest('id');
+        $query = Expense::query()->withExists('employeePayment')->latest('expense_date')->latest('id');
 
         if ($category !== 'all' && in_array($category, ['shop_rent', 'utility', 'salary', 'parts_purchase', 'maintenance', 'other'], true)) {
             $query->where('category', $category);
@@ -66,6 +68,9 @@ class ExpenseController extends Controller
 
     public function destroy(Expense $expense): RedirectResponse
     {
+        if (EmployeePayment::query()->where('expense_id', $expense->id)->exists()) {
+            throw ValidationException::withMessages(['expense' => 'This expense is linked to payroll. Void the employee transaction from Employees to correct both records.']);
+        }
         $title = $expense->title;
         $expense->delete();
 

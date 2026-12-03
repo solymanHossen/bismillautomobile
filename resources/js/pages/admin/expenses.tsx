@@ -24,6 +24,7 @@ interface ExpenseRecord {
     expenseDateFormatted: string;
     notes: string;
     actorName: string;
+    payrollLinked: boolean;
 }
 
 interface AdminExpensesProps {
@@ -171,6 +172,11 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
                                                 </Badge>
                                                 <span className="text-muted-foreground text-sm">• {exp.expenseDateFormatted}</span>
                                             </div>
+                                            {exp.payrollLinked && (
+                                                <p className="text-muted-foreground text-xs">
+                                                    Managed in Employees · void the payroll entry to correct this expense.
+                                                </p>
+                                            )}
                                             {exp.notes && <p className="text-muted-foreground text-sm">{exp.notes}</p>}
                                         </div>
 
@@ -182,6 +188,8 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
                                                 aria-label="Delete item"
                                                 variant="destructive"
                                                 size="icon-lg"
+                                                disabled={exp.payrollLinked}
+                                                title={exp.payrollLinked ? 'Correct this payment from Employees' : 'Delete expense'}
                                                 onClick={() => setDeleteTarget(exp)}
                                             >
                                                 <Trash2 className="h-3.5 w-3.5" />
@@ -287,6 +295,10 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
                                 router.delete(`/admin/expenses/${deleteTarget.id}`, {
                                     preserveScroll: true,
                                     onSuccess: () => setDeleteTarget(null),
+                                    onError: (errors) => {
+                                        const message = Object.values(errors)[0];
+                                        if (message) toast.error(String(message));
+                                    },
                                 });
                             }}
                         >
