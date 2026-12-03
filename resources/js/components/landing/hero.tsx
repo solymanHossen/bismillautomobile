@@ -1,48 +1,12 @@
+import { ServiceIcon } from '@/components/service-icon';
 import { Button } from '@/components/ui/button';
 import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 import { Link } from '@inertiajs/react';
-import { Car, Cog, Cpu, Droplets, Gauge, Hammer, MapPin, ShieldCheck, Sparkles, SprayCan, Wrench, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Car, MapPin, Wrench } from 'lucide-react';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
     services?: ServiceDetail[];
-}
-
-const SERVICE_ICONS: Record<string, LucideIcon> = {
-    hammer: Hammer,
-    'spray-can': SprayCan,
-    cpu: Cpu,
-    cog: Cog,
-    droplets: Droplets,
-    car: Car,
-    'shield-check': ShieldCheck,
-    sparkles: Sparkles,
-    gauge: Gauge,
-};
-
-function ServiceIcon({ item }: { item: ServiceDetail }) {
-    const [imageFailed, setImageFailed] = useState(false);
-    const Icon = SERVICE_ICONS[item.iconName] ?? Wrench;
-
-    return (
-        <span className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
-            {imageFailed ? (
-                <Icon className="size-5" strokeWidth={1.75} />
-            ) : (
-                <img
-                    src={item.iconImage || `/images/services/${item.slug}.png`}
-                    alt=""
-                    width={28}
-                    height={28}
-                    loading="lazy"
-                    decoding="async"
-                    onError={() => setImageFailed(true)}
-                    className="size-7 object-contain"
-                />
-            )}
-        </span>
-    );
 }
 
 export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
@@ -165,7 +129,9 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                                         href={`/services/${item.slug}`}
                                         className="group bg-card hover:bg-primary/[0.035] focus-visible:ring-ring flex h-full min-h-24 items-center gap-3 rounded-xl border-0 p-4 shadow-xs transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                                     >
-                                        <ServiceIcon item={item} />
+                                        <span className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
+                                            <ServiceIcon service={item} />
+                                        </span>
                                         <div className="min-w-0">
                                             <p className="text-foreground group-hover:text-primary text-base leading-6 font-extrabold break-words transition-colors">
                                                 {item.title}

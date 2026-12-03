@@ -1,5 +1,6 @@
 import { DataList, DataListEmpty, DataListRow } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
+import { ServiceIcon } from '@/components/service-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,27 +10,7 @@ import { type ServiceDetail } from '@/data/services';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowDown,
-    ArrowUp,
-    Car,
-    Cog,
-    Cpu,
-    Droplets,
-    ExternalLink,
-    Eye,
-    EyeOff,
-    Gauge,
-    Hammer,
-    Pencil,
-    Plus,
-    Search,
-    ShieldCheck,
-    Sparkles,
-    SprayCan,
-    Trash2,
-    Wrench,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface AdminServicesProps {
@@ -40,32 +21,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
     { title: 'Workshop Services', href: '/admin/services' },
 ];
-
-function renderIcon(iconName: string) {
-    const props = { className: 'h-5 w-5 text-primary', strokeWidth: 2 };
-    switch (iconName) {
-        case 'hammer':
-            return <Hammer {...props} />;
-        case 'spray-can':
-            return <SprayCan {...props} />;
-        case 'cpu':
-            return <Cpu {...props} />;
-        case 'cog':
-            return <Cog {...props} />;
-        case 'droplets':
-            return <Droplets {...props} />;
-        case 'car':
-            return <Car {...props} />;
-        case 'shield-check':
-            return <ShieldCheck {...props} />;
-        case 'sparkles':
-            return <Sparkles {...props} />;
-        case 'gauge':
-            return <Gauge {...props} />;
-        default:
-            return <Wrench {...props} />;
-    }
-}
 
 export default function AdminServices({ services }: AdminServicesProps) {
     const [searchQuery, setSearchQuery] = useState('');
@@ -145,12 +100,8 @@ export default function AdminServices({ services }: AdminServicesProps) {
                                 {filteredServices.map((service, index) => (
                                     <DataListRow key={service.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="flex min-w-0 items-start gap-3.5">
-                                            <div className="bg-primary/10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl p-2">
-                                                {service.iconImage ? (
-                                                    <img src={service.iconImage} alt={service.title} className="h-full w-full object-contain" />
-                                                ) : (
-                                                    renderIcon(service.iconName)
-                                                )}
+                                            <div className="bg-primary/10 flex size-12 shrink-0 items-center justify-center rounded-2xl p-2">
+                                                <ServiceIcon service={service} />
                                             </div>
                                             <div className="min-w-0 space-y-0.5">
                                                 <div className="flex flex-wrap items-center gap-2">

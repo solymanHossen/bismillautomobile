@@ -1,30 +1,13 @@
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { openQuickBooking } from '@/components/landing/quick-booking-modal';
+import { ServiceIcon } from '@/components/service-icon';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { getServiceBySlug, WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 import { Head, Link } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    ArrowRight,
-    Car,
-    CheckCircle2,
-    ChevronDown,
-    Clock,
-    Cog,
-    Cpu,
-    Droplets,
-    Gauge,
-    Hammer,
-    MapPin,
-    Phone,
-    ShieldCheck,
-    Sparkles,
-    SprayCan,
-    Wrench,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Car, CheckCircle2, ChevronDown, Clock, MapPin, Phone, ShieldCheck, Wrench } from 'lucide-react';
 import { useState } from 'react';
 
 interface ServiceShowProps {
@@ -32,19 +15,6 @@ interface ServiceShowProps {
     service?: ServiceDetail;
     services?: ServiceDetail[];
 }
-
-const iconMap: Record<string, React.ReactNode> = {
-    hammer: <Hammer className="h-4 w-4" strokeWidth={2} />,
-    'spray-can': <SprayCan className="h-4 w-4" strokeWidth={2} />,
-    cpu: <Cpu className="h-4 w-4" strokeWidth={2} />,
-    cog: <Cog className="h-4 w-4" strokeWidth={2} />,
-    droplets: <Droplets className="h-4 w-4" strokeWidth={2} />,
-    wrench: <Wrench className="h-4 w-4" strokeWidth={2} />,
-    car: <Car className="h-4 w-4" strokeWidth={2} />,
-    'shield-check': <ShieldCheck className="h-4 w-4" strokeWidth={2} />,
-    sparkles: <Sparkles className="h-4 w-4" strokeWidth={2} />,
-    gauge: <Gauge className="h-4 w-4" strokeWidth={2} />,
-};
 
 export default function ServiceShow({ slug, service: propService, services: propServices }: ServiceShowProps) {
     const servicesList = propServices && propServices.length > 0 ? propServices : WORKSHOP_SERVICES;
@@ -115,13 +85,14 @@ export default function ServiceShow({ slug, service: propService, services: prop
                                         <Link
                                             key={item.slug}
                                             href={`/services/${item.slug}`}
-                                            className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none ${
+                                            aria-current={active ? 'page' : undefined}
+                                            className={`focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transition-none ${
                                                 active
                                                     ? 'bg-primary text-primary-foreground shadow-xs'
                                                     : 'bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40 border'
                                             }`}
                                         >
-                                            {iconMap[item.iconName] ?? <Wrench className="h-4 w-4" strokeWidth={2} />}
+                                            <ServiceIcon service={item} inverse={active} className="size-7" />
                                             <span>{item.title}</span>
                                         </Link>
                                     );

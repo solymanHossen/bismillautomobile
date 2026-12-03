@@ -1,26 +1,12 @@
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { openQuickBooking } from '@/components/landing/quick-booking-modal';
+import { ServiceIcon } from '@/components/service-icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 import { Head, Link } from '@inertiajs/react';
-import {
-    ArrowUpRight,
-    Car,
-    Clock,
-    Cog,
-    Cpu,
-    Droplets,
-    Gauge,
-    Hammer,
-    RotateCcw,
-    Search,
-    ShieldCheck,
-    Sparkles,
-    SprayCan,
-    Wrench,
-} from 'lucide-react';
+import { ArrowUpRight, Clock, RotateCcw, Search, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface ServicesIndexProps {
@@ -47,54 +33,7 @@ function ServiceImage({ src }: { src: string }) {
     );
 }
 
-function ServiceBadge({ service }: { service: ServiceDetail }) {
-    const [failed, setFailed] = useState(false);
-    return (
-        <span className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
-            {service.iconImage && !failed ? (
-                <img
-                    src={service.iconImage}
-                    alt=""
-                    width={28}
-                    height={28}
-                    loading="lazy"
-                    className="size-7 object-contain"
-                    onError={() => setFailed(true)}
-                />
-            ) : (
-                renderServiceIcon(service.iconName)
-            )}
-        </span>
-    );
-}
-
 type CategoryFilter = 'all' | 'body-paint' | 'mechanical' | 'detailing';
-
-function renderServiceIcon(iconName: string) {
-    const props = { className: 'h-5 w-5 text-primary', strokeWidth: 2 };
-    switch (iconName) {
-        case 'hammer':
-            return <Hammer {...props} />;
-        case 'spray-can':
-            return <SprayCan {...props} />;
-        case 'cpu':
-            return <Cpu {...props} />;
-        case 'cog':
-            return <Cog {...props} />;
-        case 'droplets':
-            return <Droplets {...props} />;
-        case 'car':
-            return <Car {...props} />;
-        case 'shield-check':
-            return <ShieldCheck {...props} />;
-        case 'sparkles':
-            return <Sparkles {...props} />;
-        case 'gauge':
-            return <Gauge {...props} />;
-        default:
-            return <Wrench {...props} />;
-    }
-}
 
 function getServiceCategory(service: ServiceDetail): Exclude<CategoryFilter, 'all'> {
     const haystack = `${service.slug} ${service.title} ${service.subtitle} ${service.iconName}`.toLowerCase();
@@ -281,7 +220,9 @@ export default function ServicesIndex({ services = WORKSHOP_SERVICES }: Services
                                             </Link>
                                             <div className="flex flex-1 flex-col p-5 sm:p-6">
                                                 <div className="mb-4 flex items-start gap-3">
-                                                    <ServiceBadge key={service.iconImage} service={service} />
+                                                    <span className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
+                                                        <ServiceIcon service={service} />
+                                                    </span>
                                                     <div className="min-w-0">
                                                         <h3
                                                             id={`service-${service.slug}`}
