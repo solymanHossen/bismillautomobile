@@ -10,6 +10,7 @@ interface DatePickerProps {
     onChange: (value: string) => void;
     placeholder?: string;
     className?: string;
+    density?: 'default' | 'comfortable';
 }
 
 function parseYmd(value: string): Date | undefined {
@@ -34,7 +35,7 @@ function formatReadable(date: Date): string {
     });
 }
 
-export function DatePicker({ value, onChange, placeholder = 'Pick a date', className }: DatePickerProps) {
+export function DatePicker({ value, onChange, placeholder = 'Pick a date', className, density = 'default' }: DatePickerProps) {
     const [open, setOpen] = useState(false);
     const selectedDate = parseYmd(value);
 
@@ -45,32 +46,42 @@ export function DatePicker({ value, onChange, placeholder = 'Pick a date', class
                     <Button
                         type="button"
                         variant="outline"
+                        data-slot="date-picker-trigger"
                         className={cn(
                             'h-10 w-full justify-start text-left font-normal',
+                            density === 'comfortable' && 'bg-card h-12 rounded-xl text-base shadow-none',
                             !selectedDate && 'text-muted-foreground',
-                            selectedDate && 'pr-8',
+                            selectedDate && (density === 'comfortable' ? 'pr-12' : 'pr-8'),
                             className,
                         )}
                     >
-                        <CalendarIcon className="mr-2 h-4 w-4 shrink-0 text-primary" />
+                        <CalendarIcon className="text-primary mr-2 h-4 w-4 shrink-0" />
                         <span className="truncate">{selectedDate ? formatReadable(selectedDate) : placeholder}</span>
                     </Button>
                 </PopoverTrigger>
                 {selectedDate && (
-                    <button
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="icon"
                         onClick={(e) => {
                             e.stopPropagation();
                             onChange('');
                         }}
-                        className="text-muted-foreground hover:text-foreground absolute right-2.5 flex h-5 w-5 items-center justify-center rounded-full hover:bg-muted"
+                        className={cn(
+                            'text-muted-foreground hover:text-foreground hover:bg-muted absolute right-2.5 size-5 rounded-full p-0',
+                            density === 'comfortable' && 'right-1 size-10 rounded-xl',
+                        )}
                         title="Clear date"
                     >
                         <X className="h-3 w-3" />
-                    </button>
+                    </Button>
                 )}
             </div>
-            <PopoverContent className="z-[80] w-auto p-3" align="start">
+            <PopoverContent
+                className={cn('z-[80] w-auto p-3', density === 'comfortable' && 'border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg')}
+                align="start"
+            >
                 <Calendar
                     mode="single"
                     selected={selectedDate}

@@ -4,7 +4,26 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Boxes, CalendarCheck, Car, ClipboardList, FileClock, Globe, HelpCircle, LayoutGrid, MessageSquareQuote, Receipt, Route, ShieldCheck, ShoppingBag, TrendingUp, Truck, Users, Wallet, Wrench } from 'lucide-react';
+import {
+    Boxes,
+    CalendarCheck,
+    Car,
+    ClipboardList,
+    FileClock,
+    Globe,
+    HelpCircle,
+    LayoutGrid,
+    MessageSquareQuote,
+    Receipt,
+    Route,
+    ShieldCheck,
+    ShoppingBag,
+    TrendingUp,
+    Truck,
+    Users,
+    Wallet,
+    Wrench,
+} from 'lucide-react';
 import AppLogo from './app-logo';
 
 const footerNavItems: NavItem[] = [
@@ -27,14 +46,14 @@ export function AppSidebar() {
             url: '/dashboard',
             icon: LayoutGrid,
         },
-        ...((isSuperAdmin || permissions.manage_services || permissions.manage_bookings)
+        ...(isSuperAdmin || permissions.manage_services || permissions.manage_bookings
             ? [
                   {
                       title: 'Workshop',
                       url: '/admin/job-cards',
                       icon: Wrench,
                       items: [
-                          ...((isSuperAdmin || permissions.manage_bookings)
+                          ...(isSuperAdmin || permissions.manage_bookings
                               ? [
                                     {
                                         title: 'Job Cards',
@@ -43,7 +62,7 @@ export function AppSidebar() {
                                     },
                                 ]
                               : []),
-                          ...((isSuperAdmin || permissions.manage_services)
+                          ...(isSuperAdmin || permissions.manage_services
                               ? [
                                     {
                                         title: 'Workshop Services',
@@ -56,7 +75,7 @@ export function AppSidebar() {
                   },
               ]
             : []),
-        ...((isSuperAdmin || permissions.manage_rent_cars)
+        ...(isSuperAdmin || permissions.manage_rent_cars
             ? [
                   {
                       title: 'Rent Car',
@@ -83,7 +102,7 @@ export function AppSidebar() {
                   },
               ]
             : []),
-        ...((isSuperAdmin || permissions.manage_products)
+        ...(isSuperAdmin || permissions.manage_products
             ? [
                   {
                       title: 'Products & Store',
@@ -116,7 +135,7 @@ export function AppSidebar() {
                   },
               ]
             : []),
-        ...((isSuperAdmin || permissions.manage_pos_accounts)
+        ...(isSuperAdmin || permissions.manage_pos_accounts
             ? [
                   {
                       title: 'POS & Accounts',
@@ -186,12 +205,12 @@ export function AppSidebar() {
     ];
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader className="border-sidebar-border/60 border-b pb-3">
+        <Sidebar collapsible="icon" variant="sidebar">
+            <SidebarHeader className="border-sidebar-border/60 border-b px-4 py-5 group-data-[collapsible=icon]:px-3.5">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href="/dashboard" prefetch>
+                        <SidebarMenuButton size="lg" asChild className="h-14 px-2 hover:bg-transparent">
+                            <Link href="/dashboard" prefetch aria-label="Bismillah Automobile dashboard">
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
@@ -203,7 +222,7 @@ export function AppSidebar() {
                 <NavMain items={navItems} />
             </SidebarContent>
 
-            <SidebarFooter className="gap-2">
+            <SidebarFooter className="gap-3 p-3.5">
                 <NavFooter items={footerNavItems} className="mt-auto" />
                 <div className="border-sidebar-border/60 border-t pt-2">
                     <NavUser />

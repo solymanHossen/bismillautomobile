@@ -1,4 +1,5 @@
 import { PosReceiptModal } from '@/components/admin/pos-receipt-modal';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -180,20 +181,13 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
     };
 
     const updateCartPrice = (key: string, newPrice: number) => {
-        setCart((prev) =>
-            prev.map((item) => (item.key === key ? { ...item, unitPrice: Math.max(0, newPrice) } : item)),
-        );
+        setCart((prev) => prev.map((item) => (item.key === key ? { ...item, unitPrice: Math.max(0, newPrice) } : item)));
     };
 
     const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     const discountNum = Math.min(subtotal, Math.max(0, Number(discount) || 0));
     const totalAmount = Math.max(0, subtotal - discountNum);
-    const effectivePaid =
-        paymentMethod === 'due'
-            ? 0
-            : paidAmount === ''
-              ? totalAmount
-              : Math.min(totalAmount, Math.max(0, Number(paidAmount) || 0));
+    const effectivePaid = paymentMethod === 'due' ? 0 : paidAmount === '' ? totalAmount : Math.min(totalAmount, Math.max(0, Number(paidAmount) || 0));
 
     const completeSale = (e: React.FormEvent) => {
         e.preventDefault();
@@ -240,67 +234,83 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="POS (Counter Sale)" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 sm:flex-1">
+                        <DashboardPageTitle>Counter sale</DashboardPageTitle>
+                        <DashboardPageDescription>Build a bill, collect payment and keep every sale in one place.</DashboardPageDescription>
+                    </div>
+                </DashboardPageHeader>
+
                 {/* Today's POS Strip */}
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <div className="rounded-2xl border border-border bg-card p-4">
-                        <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Today&apos;s Bills</p>
-                        <p className="mt-1 font-mono text-2xl font-extrabold">{todayStats.count}</p>
-                    </div>
-                    <div className="rounded-2xl border border-border bg-card p-4">
-                        <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Today&apos;s Sales</p>
-                        <p className="mt-1 font-mono text-2xl font-extrabold text-primary">৳{todayStats.salesTotal.toLocaleString()}</p>
-                    </div>
-                    <div className="rounded-2xl border border-border bg-card p-4">
-                        <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Collected</p>
-                        <p className="mt-1 font-mono text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                    <Card variant="panel" className="p-5">
+                        <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Today&apos;s Bills</p>
+                        <p className="mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                            {todayStats.count}
+                        </p>
+                    </Card>
+                    <Card variant="panel" className="p-5">
+                        <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Today&apos;s Sales</p>
+                        <p className="text-primary mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                            ৳{todayStats.salesTotal.toLocaleString()}
+                        </p>
+                    </Card>
+                    <Card variant="panel" className="p-5">
+                        <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Collected</p>
+                        <p className="mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight text-emerald-600 tabular-nums sm:text-3xl dark:text-emerald-400">
                             ৳{todayStats.collectedTotal.toLocaleString()}
                         </p>
-                    </div>
-                    <div className="rounded-2xl border border-border bg-card p-4">
-                        <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Today&apos;s Due</p>
-                        <p className="mt-1 font-mono text-2xl font-extrabold text-destructive">৳{todayStats.dueTotal.toLocaleString()}</p>
-                    </div>
+                    </Card>
+                    <Card variant="panel" className="p-5">
+                        <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Today&apos;s Due</p>
+                        <p className="text-destructive mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                            ৳{todayStats.dueTotal.toLocaleString()}
+                        </p>
+                    </Card>
                 </div>
 
                 {/* POS Workspace */}
                 <div className="grid gap-5 lg:grid-cols-12">
                     {/* Left: Product Picker */}
-                    <Card className="border-border bg-card shadow-xs lg:col-span-7">
-                        <CardHeader className="space-y-3 p-5">
+                    <Card variant="panel" className="bg-card lg:col-span-7">
+                        <CardHeader className="gap-2 space-y-0 p-6">
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                    <CardTitle className="text-lg font-extrabold">Select Parts / Items</CardTitle>
-                                    <CardDescription className="text-xs">Click any item to add to counter bill.</CardDescription>
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Select Parts / Items</CardTitle>
+                                    <CardDescription className="text-sm leading-7">Click any item to add to counter bill.</CardDescription>
                                 </div>
                                 <div className="relative w-full sm:w-64">
                                     <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                                     <Input
+                                        density="comfortable"
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
                                         placeholder="Search name, SKU, brand..."
-                                        className="h-9 pl-9 text-sm"
+                                        className="pl-9"
                                     />
                                 </div>
                             </div>
 
                             {/* Quick Custom / Labor Item */}
-                            <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/30 p-3 sm:flex-row">
+                            <div className="border-border bg-muted/30 flex flex-col gap-2 rounded-xl border p-3 sm:flex-row">
                                 <Input
+                                    density="comfortable"
                                     value={customName}
                                     onChange={(e) => setCustomName(e.target.value)}
                                     placeholder="Custom service / labor (e.g. Oil Change Labor)"
-                                    className="h-8 flex-1 bg-background text-xs"
+                                    className="flex-1"
                                 />
                                 <Input
+                                    density="comfortable"
                                     type="number"
                                     min={0}
                                     value={customPrice}
                                     onChange={(e) => setCustomPrice(e.target.value)}
                                     placeholder="৳ Price"
-                                    className="h-8 w-full bg-background font-mono text-xs sm:w-28"
+                                    className="w-full font-mono sm:w-28"
                                 />
-                                <Button type="button" size="sm" variant="secondary" onClick={addCustomItemToCart} className="h-8 gap-1 px-3 text-xs">
+                                <Button type="button" size="comfortable" variant="secondary" onClick={addCustomItemToCart} className="gap-1">
                                     <Plus className="h-3.5 w-3.5" />
                                     Add
                                 </Button>
@@ -312,25 +322,25 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                                 {filteredProducts.map((product) => {
                                     const stock = product.stockQty ?? 0;
                                     return (
-                                        <button
+                                        <Button
+                                            data-product-option="true"
+                                            variant="outline"
                                             key={product.slug}
                                             type="button"
                                             disabled={stock <= 0}
                                             onClick={() => addProductToCart(product)}
-                                            className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-background p-3 text-left transition-all hover:border-primary/40 hover:bg-muted/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="border-border bg-background hover:border-primary/40 hover:bg-muted/20 h-auto min-h-16 w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl p-3 text-left whitespace-normal shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             <div className="min-w-0 space-y-0.5">
-                                                <p className="truncate text-sm font-bold text-foreground">{product.name}</p>
-                                                <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                                                <p className="text-foreground truncate text-sm font-bold">{product.name}</p>
+                                                <div className="text-muted-foreground flex items-center gap-2 text-sm">
                                                     <span className="font-mono">{product.sku}</span>
                                                     <span>•</span>
-                                                    <span className={stock <= 5 ? 'font-bold text-amber-600' : ''}>
-                                                        Stock: {stock}
-                                                    </span>
+                                                    <span className={stock <= 5 ? 'font-bold text-amber-600' : ''}>Stock: {stock}</span>
                                                 </div>
                                             </div>
-                                            <span className="shrink-0 font-mono text-sm font-extrabold text-primary">{product.price}</span>
-                                        </button>
+                                            <span className="text-primary shrink-0 font-mono text-sm font-extrabold">{product.price}</span>
+                                        </Button>
                                     );
                                 })}
                             </div>
@@ -338,15 +348,15 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                     </Card>
 
                     {/* Right: Active Cart & Checkout */}
-                    <Card className="border-border bg-card shadow-xs lg:col-span-5">
-                        <CardHeader className="p-5 pb-3">
+                    <Card variant="panel" className="bg-card lg:col-span-5">
+                        <CardHeader className="gap-2 space-y-0 p-6">
                             <div className="flex items-center justify-between">
-                                <CardTitle className="flex items-center gap-2 text-lg font-extrabold">
-                                    <ShoppingCart className="h-4 w-4 text-primary" />
+                                <CardTitle className="flex items-center gap-2 text-lg leading-normal font-bold tracking-tight">
+                                    <ShoppingCart className="text-primary h-4 w-4" />
                                     Counter Bill ({cart.length})
                                 </CardTitle>
                                 {cart.length > 0 && (
-                                    <Button type="button" variant="ghost" size="sm" onClick={() => setCart([])} className="h-7 px-2 text-xs text-destructive">
+                                    <Button type="button" variant="ghost" size="comfortable" onClick={() => setCart([])} className="text-destructive">
                                         Clear
                                     </Button>
                                 )}
@@ -356,36 +366,52 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                         <CardContent className="p-5">
                             <form onSubmit={completeSale} className="space-y-4">
                                 {cart.length === 0 ? (
-                                    <div className="rounded-xl border border-dashed border-border py-10 text-center text-xs text-muted-foreground">
+                                    <div className="border-border text-muted-foreground rounded-xl border border-dashed py-10 text-center text-sm">
                                         Cart is empty. Click products on the left to start billing.
                                     </div>
                                 ) : (
                                     <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
                                         {cart.map((item) => (
-                                            <div key={item.key} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/20 p-2.5">
+                                            <div
+                                                key={item.key}
+                                                className="border-border bg-muted/20 flex items-center justify-between gap-2 rounded-xl border p-2.5"
+                                            >
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-xs font-bold text-foreground">{item.itemName}</p>
+                                                    <p className="text-foreground truncate text-sm font-bold">{item.itemName}</p>
                                                     <div className="mt-1 flex items-center gap-1.5">
-                                                        <span className="text-[11px] text-muted-foreground">৳</span>
+                                                        <span className="text-muted-foreground text-sm">৳</span>
                                                         <Input
+                                                            density="comfortable"
                                                             type="number"
                                                             min={0}
                                                             value={item.unitPrice}
                                                             onChange={(e) => updateCartPrice(item.key, Number(e.target.value) || 0)}
-                                                            className="h-6 w-20 bg-background px-1.5 font-mono text-xs"
+                                                            className="w-20 font-mono"
                                                         />
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center gap-1">
-                                                    <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => updateCartQty(item.key, -1)}>
+                                                    <Button
+                                                        aria-label="Decrease quantity"
+                                                        type="button"
+                                                        size="icon-lg"
+                                                        variant="outline"
+                                                        onClick={() => updateCartQty(item.key, -1)}
+                                                    >
                                                         <Minus className="h-3 w-3" />
                                                     </Button>
-                                                    <span className="w-6 text-center font-mono text-xs font-bold">{item.quantity}</span>
-                                                    <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => updateCartQty(item.key, 1)}>
+                                                    <span className="w-6 text-center font-mono text-sm font-bold">{item.quantity}</span>
+                                                    <Button
+                                                        aria-label="Increase quantity"
+                                                        type="button"
+                                                        size="icon-lg"
+                                                        variant="outline"
+                                                        onClick={() => updateCartQty(item.key, 1)}
+                                                    >
                                                         <Plus className="h-3 w-3" />
                                                     </Button>
                                                 </div>
-                                                <span className="w-16 text-right font-mono text-xs font-extrabold text-primary">
+                                                <span className="text-primary w-16 text-right font-mono text-sm font-extrabold">
                                                     ৳{(item.unitPrice * item.quantity).toLocaleString()}
                                                 </span>
                                             </div>
@@ -395,43 +421,44 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
 
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Customer Name</Label>
+                                        <Label className="text-sm leading-6 font-semibold">Customer Name</Label>
                                         <Input
+                                            density="comfortable"
                                             value={customerName}
                                             onChange={(e) => setCustomerName(e.target.value)}
                                             placeholder="Walk-in Customer"
-                                            className="h-9 text-xs"
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Phone (Optional)</Label>
+                                        <Label className="text-sm leading-6 font-semibold">Phone (Optional)</Label>
                                         <Input
+                                            density="comfortable"
                                             value={customerPhone}
                                             onChange={(e) => setCustomerPhone(e.target.value)}
                                             placeholder="01XXXXXXXXX"
-                                            className="h-9 text-xs"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="grid gap-3 sm:grid-cols-3">
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Discount (৳)</Label>
+                                        <Label className="text-sm leading-6 font-semibold">Discount (৳)</Label>
                                         <Input
+                                            density="comfortable"
                                             type="number"
                                             min={0}
                                             value={discount}
                                             onChange={(e) => setDiscount(e.target.value)}
-                                            className="h-9 font-mono text-xs"
+                                            className="font-mono"
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Payment</Label>
+                                        <Label className="text-sm leading-6 font-semibold">Payment</Label>
                                         <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as typeof paymentMethod)}>
-                                            <SelectTrigger className="h-9 text-xs">
+                                            <SelectTrigger density="comfortable">
                                                 <SelectValue />
                                             </SelectTrigger>
-                                            <SelectContent>
+                                            <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                 <SelectItem value="cash">Cash</SelectItem>
                                                 <SelectItem value="bkash">bKash</SelectItem>
                                                 <SelectItem value="nagad">Nagad</SelectItem>
@@ -441,8 +468,9 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                                         </Select>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Paid (৳)</Label>
+                                        <Label className="text-sm leading-6 font-semibold">Paid (৳)</Label>
                                         <Input
+                                            density="comfortable"
                                             type="number"
                                             min={0}
                                             max={totalAmount}
@@ -450,12 +478,12 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                                             value={paymentMethod === 'due' ? '0' : paidAmount}
                                             onChange={(e) => setPaidAmount(e.target.value)}
                                             placeholder={String(totalAmount)}
-                                            className="h-9 font-mono text-xs"
+                                            className="font-mono"
                                         />
                                     </div>
                                 </div>
 
-                                <div className="space-y-1.5 rounded-xl border border-border bg-muted/30 p-3 text-xs">
+                                <div className="border-border bg-muted/30 space-y-1.5 rounded-xl border p-3 text-sm">
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">Subtotal</span>
                                         <span className="font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
@@ -469,11 +497,11 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                                     <Separator />
                                     <div className="flex justify-between text-sm font-extrabold">
                                         <span>Net Payable</span>
-                                        <span className="font-mono text-primary">৳{totalAmount.toLocaleString()}</span>
+                                        <span className="text-primary font-mono">৳{totalAmount.toLocaleString()}</span>
                                     </div>
                                 </div>
 
-                                <Button type="submit" disabled={submitting || cart.length === 0} className="h-10 w-full gap-2 rounded-full font-bold">
+                                <Button size="comfortable" type="submit" disabled={submitting || cart.length === 0} className="w-full gap-2">
                                     <Receipt className="h-4 w-4" />
                                     <span>{submitting ? 'Processing...' : `Complete Sale (৳${totalAmount.toLocaleString()})`}</span>
                                 </Button>
@@ -483,62 +511,97 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                 </div>
 
                 {/* Recent POS Invoices */}
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="p-5 pb-3">
-                        <CardTitle className="text-lg font-extrabold">Recent POS Invoices ({recentInvoices.length})</CardTitle>
+                <Card variant="panel" className="bg-card">
+                    <CardHeader className="gap-2 space-y-0 p-6">
+                        <CardTitle className="text-lg leading-normal font-bold tracking-tight">
+                            Recent POS Invoices ({recentInvoices.length})
+                        </CardTitle>
                     </CardHeader>
                     <Separator />
                     <CardContent className="p-5">
                         {recentInvoices.length === 0 ? (
-                            <p className="py-8 text-center text-sm text-muted-foreground">No POS invoices recorded yet.</p>
+                            <p className="text-muted-foreground py-8 text-center text-sm">No POS invoices recorded yet.</p>
                         ) : (
-                            <div className="divide-y divide-border rounded-2xl border border-border">
+                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
                                 {recentInvoices.map((inv) => (
-                                    <div key={inv.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div
+                                        key={inv.id}
+                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-3 p-4.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
+                                    >
                                         <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <span className="font-mono text-xs font-bold text-primary">{inv.invoiceCode}</span>
-                                                <span className="font-bold text-foreground">{inv.customerName}</span>
-                                                {inv.customerPhone && <span className="text-xs text-muted-foreground">({inv.customerPhone})</span>}
-                                                <Badge variant={inv.paymentStatus === 'paid' ? 'default' : inv.paymentStatus === 'partial' ? 'secondary' : 'destructive'} className="text-[10px] capitalize">
+                                                <span className="text-primary font-mono text-sm font-bold">{inv.invoiceCode}</span>
+                                                <span className="text-foreground font-bold">{inv.customerName}</span>
+                                                {inv.customerPhone && <span className="text-muted-foreground text-sm">({inv.customerPhone})</span>}
+                                                <Badge
+                                                    variant={
+                                                        inv.paymentStatus === 'paid'
+                                                            ? 'soft'
+                                                            : inv.paymentStatus === 'partial'
+                                                              ? 'secondary'
+                                                              : 'destructive'
+                                                    }
+                                                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                >
                                                     {inv.paymentStatus}
                                                 </Badge>
-                                                <Badge variant="outline" className="text-[10px] uppercase">
+                                                <Badge
+                                                    variant="outline"
+                                                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold uppercase"
+                                                >
                                                     {inv.paymentMethod}
                                                 </Badge>
                                             </div>
-                                            <p className="text-xs text-muted-foreground">
-                                                {inv.items.length} item(s) • Total: <strong className="text-foreground">৳{inv.totalAmount.toLocaleString()}</strong> • Paid:{' '}
+                                            <p className="text-muted-foreground text-sm">
+                                                {inv.items.length} item(s) • Total:{' '}
+                                                <strong className="text-foreground">৳{inv.totalAmount.toLocaleString()}</strong> • Paid:{' '}
                                                 <strong className="text-emerald-600">৳{inv.paidAmount.toLocaleString()}</strong>
                                                 {inv.dueAmount > 0 && (
                                                     <>
-                                                        {' '}• Due: <strong className="text-destructive">৳{inv.dueAmount.toLocaleString()}</strong>
+                                                        {' '}
+                                                        • Due: <strong className="text-destructive">৳{inv.dueAmount.toLocaleString()}</strong>
                                                     </>
-                                                )}
-                                                {' '}• {inv.createdAt}
+                                                )}{' '}
+                                                • {inv.createdAt}
                                             </p>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                                             {inv.dueAmount > 0 && (
                                                 <Button
                                                     type="button"
-                                                    size="sm"
+                                                    size="comfortable"
                                                     variant="outline"
                                                     onClick={() =>
-                                                        router.patch(`/admin/pos/${inv.id}/payment`, { paid_amount: inv.totalAmount }, { preserveScroll: true })
+                                                        router.patch(
+                                                            `/admin/pos/${inv.id}/payment`,
+                                                            { paid_amount: inv.totalAmount },
+                                                            { preserveScroll: true },
+                                                        )
                                                     }
-                                                    className="h-8 gap-1 text-xs"
+                                                    className="gap-1"
                                                 >
                                                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                                                     Mark Paid
                                                 </Button>
                                             )}
-                                            <Button type="button" size="sm" variant="secondary" onClick={() => setReceiptInvoice(inv)} className="h-8 gap-1 text-xs">
+                                            <Button
+                                                type="button"
+                                                size="comfortable"
+                                                variant="secondary"
+                                                onClick={() => setReceiptInvoice(inv)}
+                                                className="gap-1"
+                                            >
                                                 <Printer className="h-3.5 w-3.5" />
                                                 Receipt
                                             </Button>
-                                            <Button type="button" size="icon" variant="destructive" className="h-8 w-8" onClick={() => setDeleteTarget(inv)}>
+                                            <Button
+                                                aria-label="Delete item"
+                                                type="button"
+                                                size="icon-lg"
+                                                variant="destructive"
+                                                onClick={() => setDeleteTarget(inv)}
+                                            >
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </Button>
                                         </div>
@@ -548,25 +611,26 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             {/* Printable Receipt Modal */}
             <PosReceiptModal invoice={receiptInvoice} onClose={() => setReceiptInvoice(null)} />
 
             {/* Delete Confirmation */}
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Delete POS Invoice</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Delete POS Invoice</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Delete <strong>{deleteTarget?.invoiceCode}</strong>? Stock quantities will be restored automatically.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                    <DialogFooter className="gap-3 pt-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setDeleteTarget(null)}>
                             Cancel
                         </Button>
                         <Button
+                            size="comfortable"
                             variant="destructive"
                             onClick={() => {
                                 if (!deleteTarget) return;

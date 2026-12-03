@@ -1,12 +1,12 @@
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
@@ -217,8 +217,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
         });
     };
 
-    const allFilteredSelected =
-        filteredBookings.length > 0 && filteredBookings.every((b) => selectedIds.includes(b.id));
+    const allFilteredSelected = filteredBookings.length > 0 && filteredBookings.every((b) => selectedIds.includes(b.id));
 
     const toggleSelectAll = (checked: boolean) => {
         if (checked) {
@@ -232,9 +231,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
         setSelectedIds((prev) => (checked ? [...new Set([...prev, id])] : prev.filter((item) => item !== id)));
     };
 
-    const runBulkAction = (
-        action: 'confirm' | 'on_trip' | 'complete' | 'cancel' | 'mark_paid' | 'mark_unpaid' | 'delete',
-    ) => {
+    const runBulkAction = (action: 'confirm' | 'on_trip' | 'complete' | 'cancel' | 'mark_paid' | 'mark_unpaid' | 'delete') => {
         if (selectedIds.length === 0) return;
         router.post(
             '/admin/rent-bookings/bulk',
@@ -282,160 +279,119 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Rent Bookings" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
+            <DashboardPage>
                 {/* Main Clean Card */}
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                    Rent Bookings ({bookings.length})
-                                </CardTitle>
-                                <Badge variant="secondary" className="font-mono text-xs">
-                                    Paid ৳{stats.paidRevenue.toLocaleString()} • Due ৳{stats.pendingCollection.toLocaleString()}
-                                </Badge>
-                            </div>
-                            <CardDescription className="text-sm">
-                                Track booked cars, From → To routes, fares (৳), and payment status.
-                            </CardDescription>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1.5 sm:flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <DashboardPageTitle>Rent Bookings ({bookings.length})</DashboardPageTitle>
+                            <Badge
+                                variant="secondary"
+                                className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold"
+                            >
+                                Paid ৳{stats.paidRevenue.toLocaleString()} • Due ৳{stats.pendingCollection.toLocaleString()}
+                            </Badge>
                         </div>
+                        <DashboardPageDescription>Track booked cars, From → To routes, fares (৳), and payment status.</DashboardPageDescription>
+                    </div>
 
-                        <Button onClick={openNewTrip} className="h-9 gap-1.5 self-start rounded-full px-4 text-xs font-semibold sm:self-center sm:text-sm">
-                            <Plus className="h-4 w-4" />
-                            <span>New Booking</span>
-                        </Button>
-                    </CardHeader>
-
-                    <Separator />
-
+                    <Button size="comfortable" onClick={openNewTrip} className="gap-1.5 self-start sm:self-center">
+                        <Plus className="h-4 w-4" />
+                        <span>New Booking</span>
+                    </Button>
+                </DashboardPageHeader>
+                <Card variant="panel" className="bg-card">
                     <CardContent className="p-6">
                         <div className="space-y-4">
-                                {/* Search & Status Filter */}
-                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="relative w-full sm:max-w-xs">
-                                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                        <Input
-                                            value={searchQuery}
-                                            onChange={(e) => setSearchQuery(e.target.value)}
-                                            placeholder="Search car, route, name, phone..."
-                                            className="h-9 pl-9 text-sm"
-                                        />
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        {(['all', 'pending', 'confirmed', 'on_trip', 'completed', 'cancelled'] as const).map((st) => (
-                                            <Button
-                                                key={st}
-                                                size="sm"
-                                                variant={statusFilter === st ? 'default' : 'outline'}
-                                                onClick={() => setStatusFilter(st)}
-                                                className="h-8 rounded-full px-3 text-xs capitalize"
-                                            >
-                                                {st.replace('_', ' ')}
-                                            </Button>
-                                        ))}
-                                    </div>
+                            {/* Search & Status Filter */}
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        placeholder="Search car, route, name, phone..."
+                                        className="pl-9"
+                                    />
                                 </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {(['all', 'pending', 'confirmed', 'on_trip', 'completed', 'cancelled'] as const).map((st) => (
+                                        <Button
+                                            key={st}
+                                            size="comfortable"
+                                            variant={statusFilter === st ? 'default' : 'outline'}
+                                            onClick={() => setStatusFilter(st)}
+                                            className="capitalize"
+                                        >
+                                            {st.replace('_', ' ')}
+                                        </Button>
+                                    ))}
+                                </div>
+                            </div>
 
-                                {filteredBookings.length === 0 ? (
-                                    <div className="py-14 text-center text-sm text-muted-foreground">
-                                        No bookings yet. Click <strong>New Booking</strong> to add one, or customer requests from Rent Car will appear here.
-                                    </div>
-                                ) : (
-                                    <div className="space-y-3">
-                                        {/* Select All & Bulk Actions Bar */}
-                                        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/30 p-3.5 lg:flex-row lg:items-center lg:justify-between">
-                                            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
-                                                <Checkbox
-                                                    checked={allFilteredSelected}
-                                                    onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
-                                                />
-                                                <span>
-                                                    Select All ({filteredBookings.length})
-                                                </span>
-                                                {selectedIds.length > 0 && (
-                                                    <Badge className="ml-1">{selectedIds.length} selected</Badge>
-                                                )}
-                                            </label>
-
+                            {filteredBookings.length === 0 ? (
+                                <div className="text-muted-foreground py-14 text-center text-sm">
+                                    No bookings yet. Click <strong>New Booking</strong> to add one, or customer requests from Rent Car will appear
+                                    here.
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    {/* Select All & Bulk Actions Bar */}
+                                    <div className="border-border bg-muted/30 flex flex-col gap-3 rounded-2xl border p-3.5 lg:flex-row lg:items-center lg:justify-between">
+                                        <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
+                                            <Checkbox
+                                                checked={allFilteredSelected}
+                                                onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
+                                            />
+                                            <span>Select All ({filteredBookings.length})</span>
                                             {selectedIds.length > 0 && (
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    <Button
-                                                        size="sm"
-                                                        variant="default"
-                                                        onClick={() => runBulkAction('confirm')}
-                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
-                                                    >
-                                                        Confirm
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="secondary"
-                                                        onClick={() => runBulkAction('on_trip')}
-                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
-                                                    >
-                                                        On Trip
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="secondary"
-                                                        onClick={() => runBulkAction('complete')}
-                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
-                                                    >
-                                                        Complete
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => runBulkAction('mark_paid')}
-                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
-                                                    >
-                                                        Mark Paid
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => runBulkAction('mark_unpaid')}
-                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
-                                                    >
-                                                        Mark Unpaid
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => runBulkAction('cancel')}
-                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
-                                                    >
-                                                        Cancel
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="destructive"
-                                                        onClick={() => setBulkDeleteOpen(true)}
-                                                        className="h-8 rounded-full px-3 text-xs font-semibold"
-                                                    >
-                                                        Delete
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="ghost"
-                                                        onClick={() => setSelectedIds([])}
-                                                        className="h-8 px-2.5 text-xs"
-                                                    >
-                                                        Clear
-                                                    </Button>
-                                                </div>
+                                                <Badge
+                                                    variant="soft"
+                                                    className="ml-1 max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                >
+                                                    {selectedIds.length} selected
+                                                </Badge>
                                             )}
-                                        </div>
+                                        </label>
 
-                                        {filteredBookings.map((trip) => {
-                                            const isSelected = selectedIds.includes(trip.id);
-                                            return (
+                                        {selectedIds.length > 0 && (
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <Button size="comfortable" variant="default" onClick={() => runBulkAction('confirm')}>
+                                                    Confirm
+                                                </Button>
+                                                <Button size="comfortable" variant="secondary" onClick={() => runBulkAction('on_trip')}>
+                                                    On Trip
+                                                </Button>
+                                                <Button size="comfortable" variant="secondary" onClick={() => runBulkAction('complete')}>
+                                                    Complete
+                                                </Button>
+                                                <Button size="comfortable" variant="outline" onClick={() => runBulkAction('mark_paid')}>
+                                                    Mark Paid
+                                                </Button>
+                                                <Button size="comfortable" variant="outline" onClick={() => runBulkAction('mark_unpaid')}>
+                                                    Mark Unpaid
+                                                </Button>
+                                                <Button size="comfortable" variant="outline" onClick={() => runBulkAction('cancel')}>
+                                                    Cancel
+                                                </Button>
+                                                <Button size="comfortable" variant="destructive" onClick={() => setBulkDeleteOpen(true)}>
+                                                    Delete
+                                                </Button>
+                                                <Button size="comfortable" variant="ghost" onClick={() => setSelectedIds([])}>
+                                                    Clear
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {filteredBookings.map((trip) => {
+                                        const isSelected = selectedIds.includes(trip.id);
+                                        return (
                                             <div
                                                 key={trip.id}
                                                 className={`flex flex-col gap-4 rounded-2xl border p-4 transition-colors xl:flex-row xl:items-center xl:justify-between ${
-                                                    isSelected
-                                                        ? 'border-primary/50 bg-primary/5'
-                                                        : 'border-border bg-card hover:bg-muted/20'
+                                                    isSelected ? 'border-primary/50 bg-primary/5' : 'border-border bg-card hover:bg-muted/20'
                                                 }`}
                                             >
                                                 <div className="flex min-w-0 items-start gap-3">
@@ -446,46 +402,53 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                         aria-label={`Select trip ${trip.referenceCode}`}
                                                     />
                                                     <div className="min-w-0 space-y-1.5">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="font-mono text-xs font-bold text-primary">{trip.referenceCode}</span>
-                                                        <span className="text-base font-bold text-foreground">{trip.carName}</span>
-                                                        <Badge variant="outline" className="text-xs capitalize">
-                                                            {trip.tripType.replace('_', ' ')}
-                                                        </Badge>
-                                                        <Badge variant={paymentBadgeVariant(trip.paymentStatus)} className="text-xs capitalize">
-                                                            {trip.paymentStatus}
-                                                        </Badge>
-                                                    </div>
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span className="text-primary font-mono text-sm font-bold">{trip.referenceCode}</span>
+                                                            <span className="text-foreground text-base font-bold">{trip.carName}</span>
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                            >
+                                                                {trip.tripType.replace('_', ' ')}
+                                                            </Badge>
+                                                            <Badge
+                                                                variant={paymentBadgeVariant(trip.paymentStatus)}
+                                                                className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                            >
+                                                                {trip.paymentStatus}
+                                                            </Badge>
+                                                        </div>
 
-                                                    <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
-                                                        <MapPin className="h-3.5 w-3.5 text-primary" />
-                                                        <span>{trip.fromLocation}</span>
-                                                        <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-                                                        <span>{trip.toLocation}</span>
-                                                    </div>
+                                                        <div className="text-foreground flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                                                            <MapPin className="text-primary h-3.5 w-3.5" />
+                                                            <span>{trip.fromLocation}</span>
+                                                            <ArrowRight className="text-muted-foreground h-3.5 w-3.5" />
+                                                            <span>{trip.toLocation}</span>
+                                                        </div>
 
-                                                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                                        <span className="font-semibold text-foreground">{trip.customerName}</span>
-                                                        <span>•</span>
-                                                        <span>{trip.customerPhone}</span>
-                                                        {trip.pickupDate && (
-                                                            <>
-                                                                <span>•</span>
-                                                                <span>Date: {trip.pickupDate}</span>
-                                                            </>
-                                                        )}
-                                                    </div>
+                                                        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                                                            <span className="text-foreground font-semibold">{trip.customerName}</span>
+                                                            <span>•</span>
+                                                            <span>{trip.customerPhone}</span>
+                                                            {trip.pickupDate && (
+                                                                <>
+                                                                    <span>•</span>
+                                                                    <span>Date: {trip.pickupDate}</span>
+                                                                </>
+                                                            )}
+                                                        </div>
                                                     </div>
                                                 </div>
 
-                                                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                                                    <div className="flex flex-col items-end gap-0.5 rounded-xl bg-muted/50 px-3.5 py-1.5 font-mono">
-                                                        <span className="text-sm font-extrabold text-primary">
+                                                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                                                    <div className="bg-muted/50 flex flex-col items-end gap-0.5 rounded-xl px-3.5 py-1.5 font-mono">
+                                                        <span className="text-primary text-sm font-extrabold">
                                                             ৳ {trip.fareAmount.toLocaleString()}
                                                         </span>
                                                         {(trip.tripExpense ?? 0) > 0 && (
-                                                            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                                                Net: ৳ {(trip.netTripProfit ?? trip.fareAmount - (trip.tripExpense ?? 0)).toLocaleString()}
+                                                            <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                                                                Net: ৳{' '}
+                                                                {(trip.netTripProfit ?? trip.fareAmount - (trip.tripExpense ?? 0)).toLocaleString()}
                                                             </span>
                                                         )}
                                                     </div>
@@ -496,10 +459,10 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                             quickUpdateTrip(trip, { trip_status: val as RentBookingItem['tripStatus'] })
                                                         }
                                                     >
-                                                        <SelectTrigger className="h-9 w-[130px] text-xs capitalize">
+                                                        <SelectTrigger density="comfortable" className="w-[130px] capitalize">
                                                             <SelectValue />
                                                         </SelectTrigger>
-                                                        <SelectContent>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                             <SelectItem value="pending">Pending</SelectItem>
                                                             <SelectItem value="confirmed">Confirmed</SelectItem>
                                                             <SelectItem value="on_trip">On Trip</SelectItem>
@@ -514,10 +477,10 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                             quickUpdateTrip(trip, { payment_status: val as RentBookingItem['paymentStatus'] })
                                                         }
                                                     >
-                                                        <SelectTrigger className="h-9 w-[110px] text-xs capitalize">
+                                                        <SelectTrigger density="comfortable" className="w-[110px] capitalize">
                                                             <SelectValue />
                                                         </SelectTrigger>
-                                                        <SelectContent>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                             <SelectItem value="unpaid">Unpaid</SelectItem>
                                                             <SelectItem value="partial">Partial</SelectItem>
                                                             <SelectItem value="paid">Paid</SelectItem>
@@ -526,9 +489,9 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
 
                                                     <Button
                                                         variant="outline"
-                                                        size="icon"
+                                                        size="icon-lg"
                                                         asChild
-                                                        className="h-9 w-9 text-emerald-700 dark:text-emerald-400"
+                                                        className="text-emerald-700 dark:text-emerald-400"
                                                         title="Send WhatsApp update"
                                                     >
                                                         <a
@@ -542,15 +505,20 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                         </a>
                                                     </Button>
 
-                                                    <Button variant="secondary" size="sm" onClick={() => openEditTrip(trip)} className="h-9 gap-1.5">
+                                                    <Button
+                                                        variant="secondary"
+                                                        size="comfortable"
+                                                        onClick={() => openEditTrip(trip)}
+                                                        className="gap-1.5"
+                                                    >
                                                         <Pencil className="h-3.5 w-3.5" />
                                                         <span>Edit</span>
                                                     </Button>
 
                                                     <Button
+                                                        aria-label="Delete item"
                                                         variant="destructive"
-                                                        size="icon"
-                                                        className="h-9 w-9"
+                                                        size="icon-lg"
                                                         onClick={() => deleteTrip(trip)}
                                                         title="Delete trip"
                                                     >
@@ -559,20 +527,24 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                 </div>
                                             </div>
                                         );
-                                        })}
-                                    </div>
-                                )}
+                                    })}
+                                </div>
+                            )}
                         </div>
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             {/* New / Edit Trip Modal */}
             <Dialog open={tripDialogOpen} onOpenChange={setTripDialogOpen}>
-                <DialogContent className="sm:max-w-lg">
-                    <DialogHeader>
-                        <DialogTitle>{editingTrip ? `Edit Trip ${editingTrip.referenceCode}` : 'Record New Rental Trip'}</DialogTitle>
-                        <DialogDescription>Select the car, From → To route, fare (৳), and customer details.</DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-2xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">
+                            {editingTrip ? `Edit Trip ${editingTrip.referenceCode}` : 'Record New Rental Trip'}
+                        </DialogTitle>
+                        <DialogDescription className="text-base leading-7">
+                            Select the car, From → To route, fare (৳), and customer details.
+                        </DialogDescription>
                     </DialogHeader>
 
                     <form onSubmit={submitTrip} className="space-y-4">
@@ -580,10 +552,10 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Quick Route Preset (Optional)</label>
                                 <Select value={selectedRouteId} onValueChange={handlePresetRoute}>
-                                    <SelectTrigger>
+                                    <SelectTrigger density="comfortable">
                                         <SelectValue placeholder="Choose route preset or custom" />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         {routes.map((r) => (
                                             <SelectItem key={r.id} value={String(r.id)}>
                                                 {r.carName}: {r.fromLocation} → {r.toLocation} (৳{r.oneWayFare.toLocaleString()})
@@ -599,10 +571,10 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Select Car</label>
                                 <Select value={selectedCarId} onValueChange={setSelectedCarId} disabled={Boolean(editingTrip)}>
-                                    <SelectTrigger>
+                                    <SelectTrigger density="comfortable">
                                         <SelectValue placeholder="Choose vehicle" />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         {cars.map((c) => (
                                             <SelectItem key={c.id} value={String(c.id)}>
                                                 {c.models}
@@ -615,10 +587,10 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Trip Type</label>
                                 <Select value={tripType} onValueChange={(v) => setTripType(v as 'one_way' | 'round_trip')}>
-                                    <SelectTrigger>
+                                    <SelectTrigger density="comfortable">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         <SelectItem value="one_way">One Way</SelectItem>
                                         <SelectItem value="round_trip">Round Trip</SelectItem>
                                     </SelectContent>
@@ -629,41 +601,66 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">From</label>
-                                <Input required value={fromLocation} onChange={(e) => setFromLocation(e.target.value)} />
+                                <Input density="comfortable" required value={fromLocation} onChange={(e) => setFromLocation(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">To</label>
-                                <Input required value={toLocation} onChange={(e) => setToLocation(e.target.value)} placeholder="Destination" />
+                                <Input
+                                    density="comfortable"
+                                    required
+                                    value={toLocation}
+                                    onChange={(e) => setToLocation(e.target.value)}
+                                    placeholder="Destination"
+                                />
                             </div>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Customer Name</label>
-                                <Input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} disabled={Boolean(editingTrip)} />
+                                <Input
+                                    density="comfortable"
+                                    required
+                                    value={customerName}
+                                    onChange={(e) => setCustomerName(e.target.value)}
+                                    disabled={Boolean(editingTrip)}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Phone</label>
-                                <Input required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} disabled={Boolean(editingTrip)} />
+                                <Input
+                                    density="comfortable"
+                                    required
+                                    value={customerPhone}
+                                    onChange={(e) => setCustomerPhone(e.target.value)}
+                                    disabled={Boolean(editingTrip)}
+                                />
                             </div>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-3">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Fare (৳)</label>
-                                <Input type="number" min={0} required value={fareAmount} onChange={(e) => setFareAmount(e.target.value)} />
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={0}
+                                    required
+                                    value={fareAmount}
+                                    onChange={(e) => setFareAmount(e.target.value)}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Pickup Date</label>
-                                <DatePicker value={pickupDate} onChange={setPickupDate} placeholder="Select date" />
+                                <DatePicker density="comfortable" value={pickupDate} onChange={setPickupDate} placeholder="Select date" />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Payment</label>
                                 <Select value={paymentStatus} onValueChange={(v) => setPaymentStatus(v as RentBookingItem['paymentStatus'])}>
-                                    <SelectTrigger>
+                                    <SelectTrigger density="comfortable">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         <SelectItem value="unpaid">Unpaid</SelectItem>
                                         <SelectItem value="partial">Partial</SelectItem>
                                         <SelectItem value="paid">Paid</SelectItem>
@@ -675,23 +672,29 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                         <div className="grid gap-3 sm:grid-cols-3">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Fuel Cost (৳)</label>
-                                <Input type="number" min={0} value={fuelCost} onChange={(e) => setFuelCost(e.target.value)} />
+                                <Input density="comfortable" type="number" min={0} value={fuelCost} onChange={(e) => setFuelCost(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Toll Cost (৳)</label>
-                                <Input type="number" min={0} value={tollCost} onChange={(e) => setTollCost(e.target.value)} />
+                                <Input density="comfortable" type="number" min={0} value={tollCost} onChange={(e) => setTollCost(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Driver Allowance (৳)</label>
-                                <Input type="number" min={0} value={driverAllowance} onChange={(e) => setDriverAllowance(e.target.value)} />
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={0}
+                                    value={driverAllowance}
+                                    onChange={(e) => setDriverAllowance(e.target.value)}
+                                />
                             </div>
                         </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setTripDialogOpen(false)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setTripDialogOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={submitting}>
+                            <Button size="comfortable" type="submit" disabled={submitting}>
                                 {submitting ? 'Saving...' : editingTrip ? 'Update Trip' : 'Create Trip'}
                             </Button>
                         </DialogFooter>
@@ -701,19 +704,21 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
 
             {/* Add Route Fare Modal */}
             <Dialog open={routeDialogOpen} onOpenChange={setRouteDialogOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Add From → To Route Fare</DialogTitle>
-                        <DialogDescription>Set standard one-way and round-trip fares (৳) for any vehicle.</DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Add From → To Route Fare</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
+                            Set standard one-way and round-trip fares (৳) for any vehicle.
+                        </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitRoute} className="space-y-4">
                         <div className="space-y-1.5">
                             <label className="text-sm font-semibold">Vehicle</label>
                             <Select value={routeCarId} onValueChange={setRouteCarId}>
-                                <SelectTrigger>
+                                <SelectTrigger density="comfortable">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                     <SelectItem value="all">All Vehicles</SelectItem>
                                     {cars.map((c) => (
                                         <SelectItem key={c.id} value={String(c.id)}>
@@ -726,32 +731,60 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">From</label>
-                                <Input required value={routeFrom} onChange={(e) => setRouteFrom(e.target.value)} />
+                                <Input density="comfortable" required value={routeFrom} onChange={(e) => setRouteFrom(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">To</label>
-                                <Input required value={routeTo} onChange={(e) => setRouteTo(e.target.value)} placeholder="Dhaka Airport" />
+                                <Input
+                                    density="comfortable"
+                                    required
+                                    value={routeTo}
+                                    onChange={(e) => setRouteTo(e.target.value)}
+                                    placeholder="Dhaka Airport"
+                                />
                             </div>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">One Way Fare (৳)</label>
-                                <Input type="number" min={0} required value={oneWayFare} onChange={(e) => setOneWayFare(e.target.value)} placeholder="2500" />
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={0}
+                                    required
+                                    value={oneWayFare}
+                                    onChange={(e) => setOneWayFare(e.target.value)}
+                                    placeholder="2500"
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Round Trip (৳)</label>
-                                <Input type="number" min={0} value={roundTripFare} onChange={(e) => setRoundTripFare(e.target.value)} placeholder="4200" />
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={0}
+                                    value={roundTripFare}
+                                    onChange={(e) => setRoundTripFare(e.target.value)}
+                                    placeholder="4200"
+                                />
                             </div>
                         </div>
                         <div className="space-y-1.5">
                             <label className="text-sm font-semibold">Estimated Duration (Optional)</label>
-                            <Input value={estimatedDuration} onChange={(e) => setEstimatedDuration(e.target.value)} placeholder="1.5 Hours" />
+                            <Input
+                                density="comfortable"
+                                value={estimatedDuration}
+                                onChange={(e) => setEstimatedDuration(e.target.value)}
+                                placeholder="1.5 Hours"
+                            />
                         </div>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setRouteDialogOpen(false)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setRouteDialogOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit">Save Route Fare</Button>
+                            <Button size="comfortable" type="submit">
+                                Save Route Fare
+                            </Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
@@ -759,18 +792,18 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
 
             {/* Bulk Delete Confirmation */}
             <Dialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Delete Selected Trips</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Delete Selected Trips</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Are you sure you want to delete <strong>{selectedIds.length}</strong> selected rental booking(s)?
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setBulkDeleteOpen(false)}>
+                    <DialogFooter className="gap-3 pt-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setBulkDeleteOpen(false)}>
                             Cancel
                         </Button>
-                        <Button variant="destructive" onClick={() => runBulkAction('delete')}>
+                        <Button size="comfortable" variant="destructive" onClick={() => runBulkAction('delete')}>
                             Delete {selectedIds.length} Trip(s)
                         </Button>
                     </DialogFooter>

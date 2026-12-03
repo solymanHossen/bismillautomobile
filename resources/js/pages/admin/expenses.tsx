@@ -1,12 +1,12 @@
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
@@ -93,41 +93,44 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Expenses" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                                <Wallet className="h-5 w-5 text-primary" />
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">Expenses</CardTitle>
-                            </div>
-                            <CardDescription className="text-sm">
-                                Record daily workshop, utility, salary, and shop expenses for accurate Profit &amp; Loss.
-                            </CardDescription>
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <div className="flex items-center gap-2">
+                            <Wallet className="text-primary h-5 w-5" />
+                            <DashboardPageTitle>Expenses</DashboardPageTitle>
                         </div>
+                        <DashboardPageDescription>
+                            Record daily workshop, utility, salary, and shop expenses for accurate Profit &amp; Loss.
+                        </DashboardPageDescription>
+                    </div>
 
-                        <Button onClick={() => setDialogOpen(true)} className="h-9 gap-1.5 self-start rounded-full px-4 text-xs font-semibold sm:self-center sm:text-sm">
-                            <Plus className="h-4 w-4" />
-                            <span>Add Expense</span>
-                        </Button>
-                    </CardHeader>
-
-                    <Separator />
-
+                    <Button size="comfortable" onClick={() => setDialogOpen(true)} className="gap-1.5 self-start sm:self-center">
+                        <Plus className="h-4 w-4" />
+                        <span>Add Expense</span>
+                    </Button>
+                </DashboardPageHeader>
+                <Card variant="panel" className="bg-card">
                     <CardContent className="space-y-5 p-6">
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            <div className="rounded-xl border border-border bg-muted/30 p-3.5">
-                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Today&apos;s Expense</p>
-                                <p className="mt-1 font-mono text-2xl font-extrabold text-destructive">৳{summary.todayTotal.toLocaleString()}</p>
-                            </div>
-                            <div className="rounded-xl border border-border bg-muted/30 p-3.5">
-                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">This Month</p>
-                                <p className="mt-1 font-mono text-2xl font-extrabold text-foreground">৳{summary.thisMonthTotal.toLocaleString()}</p>
-                            </div>
-                            <div className="rounded-xl border border-border bg-muted/30 p-3.5">
-                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Filtered Total</p>
-                                <p className="mt-1 font-mono text-2xl font-extrabold text-primary">৳{summary.filteredTotal.toLocaleString()}</p>
-                            </div>
+                            <Card variant="panel" className="p-5">
+                                <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Today&apos;s Expense</p>
+                                <p className="text-destructive mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                                    ৳{summary.todayTotal.toLocaleString()}
+                                </p>
+                            </Card>
+                            <Card variant="panel" className="p-5">
+                                <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">This Month</p>
+                                <p className="text-foreground mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                                    ৳{summary.thisMonthTotal.toLocaleString()}
+                                </p>
+                            </Card>
+                            <Card variant="panel" className="p-5">
+                                <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Filtered Total</p>
+                                <p className="text-primary mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                                    ৳{summary.filteredTotal.toLocaleString()}
+                                </p>
+                            </Card>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -135,12 +138,9 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
                                 <Button
                                     key={key}
                                     type="button"
-                                    size="sm"
+                                    size="comfortable"
                                     variant={activeCategory === key ? 'default' : 'outline'}
-                                    onClick={() =>
-                                        router.get('/admin/expenses', key === 'all' ? {} : { category: key }, { preserveScroll: true })
-                                    }
-                                    className="h-8 rounded-full px-3 text-xs font-semibold"
+                                    onClick={() => router.get('/admin/expenses', key === 'all' ? {} : { category: key }, { preserveScroll: true })}
                                 >
                                     {label}
                                 </Button>
@@ -148,29 +148,40 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
                         </div>
 
                         {expenses.length === 0 ? (
-                            <div className="py-12 text-center text-sm text-muted-foreground">
+                            <div className="text-muted-foreground py-12 text-center text-sm">
                                 No expenses recorded yet. Click <strong>Add Expense</strong> to log one.
                             </div>
                         ) : (
-                            <div className="divide-y divide-border rounded-2xl border border-border">
+                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
                                 {expenses.map((exp) => (
-                                    <div key={exp.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div
+                                        key={exp.id}
+                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-3 p-4.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
+                                    >
                                         <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <span className="font-bold text-foreground">{exp.title}</span>
-                                                <Badge variant="outline" className="text-[11px]">
+                                                <span className="text-foreground font-bold">{exp.title}</span>
+                                                <Badge
+                                                    variant="outline"
+                                                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                >
                                                     {CATEGORY_LABELS[exp.category] ?? exp.category}
                                                 </Badge>
-                                                <span className="text-xs text-muted-foreground">• {exp.expenseDateFormatted}</span>
+                                                <span className="text-muted-foreground text-sm">• {exp.expenseDateFormatted}</span>
                                             </div>
-                                            {exp.notes && <p className="text-xs text-muted-foreground">{exp.notes}</p>}
+                                            {exp.notes && <p className="text-muted-foreground text-sm">{exp.notes}</p>}
                                         </div>
 
-                                        <div className="flex items-center gap-3 shrink-0">
-                                            <span className="font-mono text-base font-extrabold text-destructive">
+                                        <div className="flex shrink-0 items-center gap-3">
+                                            <span className="text-destructive font-mono text-base font-extrabold">
                                                 -৳{exp.amount.toLocaleString()}
                                             </span>
-                                            <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => setDeleteTarget(exp)}>
+                                            <Button
+                                                aria-label="Delete item"
+                                                variant="destructive"
+                                                size="icon-lg"
+                                                onClick={() => setDeleteTarget(exp)}
+                                            >
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </Button>
                                         </div>
@@ -180,27 +191,35 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Add Expense</DialogTitle>
-                        <DialogDescription>Record a shop, utility, salary, or parts purchase expense.</DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Add Expense</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
+                            Record a shop, utility, salary, or parts purchase expense.
+                        </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitExpense} className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label>Expense Title</Label>
-                            <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Electricity Bill / Mechanic Tea" />
+                            <Label className="text-sm leading-6 font-semibold">Expense Title</Label>
+                            <Input
+                                density="comfortable"
+                                required
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                placeholder="e.g. Electricity Bill / Mechanic Tea"
+                            />
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label>Category</Label>
+                                <Label className="text-sm leading-6 font-semibold">Category</Label>
                                 <Select value={category} onValueChange={(v) => setCategory(v as ExpenseRecord['category'])}>
-                                    <SelectTrigger>
+                                    <SelectTrigger density="comfortable">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         <SelectItem value="shop_rent">Shop Rent</SelectItem>
                                         <SelectItem value="utility">Electricity / Utility</SelectItem>
                                         <SelectItem value="salary">Staff Salary</SelectItem>
@@ -211,23 +230,34 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
                                 </Select>
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Amount (৳)</Label>
-                                <Input type="number" min={1} required value={amount} onChange={(e) => setAmount(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Amount (৳)</Label>
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={1}
+                                    required
+                                    value={amount}
+                                    onChange={(e) => setAmount(e.target.value)}
+                                />
                             </div>
                         </div>
                         <div className="space-y-1.5">
-                            <Label>Date</Label>
-                            <DatePicker value={expenseDate} onChange={(val) => setExpenseDate(val || new Date().toISOString().slice(0, 10))} />
+                            <Label className="text-sm leading-6 font-semibold">Date</Label>
+                            <DatePicker
+                                density="comfortable"
+                                value={expenseDate}
+                                onChange={(val) => setExpenseDate(val || new Date().toISOString().slice(0, 10))}
+                            />
                         </div>
                         <div className="space-y-1.5">
-                            <Label>Notes (Optional)</Label>
-                            <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional details" />
+                            <Label className="text-sm leading-6 font-semibold">Notes (Optional)</Label>
+                            <Input density="comfortable" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional details" />
                         </div>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={submitting}>
+                            <Button size="comfortable" type="submit" disabled={submitting}>
                                 {submitting ? 'Saving...' : 'Save Expense'}
                             </Button>
                         </DialogFooter>
@@ -236,18 +266,19 @@ export default function AdminExpenses({ expenses, summary, activeCategory }: Adm
             </Dialog>
 
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Delete Expense</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Delete Expense</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Are you sure you want to delete <strong>{deleteTarget?.title}</strong>?
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                    <DialogFooter className="gap-3 pt-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setDeleteTarget(null)}>
                             Cancel
                         </Button>
                         <Button
+                            size="comfortable"
                             variant="destructive"
                             onClick={() => {
                                 if (!deleteTarget) return;

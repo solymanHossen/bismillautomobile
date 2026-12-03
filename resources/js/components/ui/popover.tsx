@@ -17,6 +17,7 @@ const PopoverContent = React.forwardRef<React.ElementRef<typeof PopoverPrimitive
     ({ className, align = 'center', sideOffset = 4, portal = true, ...props }, ref) => {
         const content = (
             <PopoverPrimitive.Content
+            data-slot="popover-content"
                 ref={ref}
                 align={align}
                 sideOffset={sideOffset}

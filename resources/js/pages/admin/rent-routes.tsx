@@ -1,10 +1,10 @@
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
@@ -39,10 +39,7 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
         const q = search.trim().toLowerCase();
         if (!q) return routes;
         return routes.filter(
-            (r) =>
-                r.fromLocation.toLowerCase().includes(q) ||
-                r.toLocation.toLowerCase().includes(q) ||
-                (r.carName ?? '').toLowerCase().includes(q),
+            (r) => r.fromLocation.toLowerCase().includes(q) || r.toLocation.toLowerCase().includes(q) || (r.carName ?? '').toLowerCase().includes(q),
         );
     }, [routes, search]);
 
@@ -81,88 +78,82 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Routes & Fares" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                    Routes &amp; Fares
-                                </CardTitle>
-                                <Badge variant="secondary" className="text-xs font-semibold">
-                                    {routes.length} Routes
-                                </Badge>
-                            </div>
-                            <CardDescription className="text-sm">
-                                Manage From → To destinations, one-way fares, and round-trip rates.
-                            </CardDescription>
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <DashboardPageTitle>Routes &amp; Fares</DashboardPageTitle>
+                            <Badge variant="secondary" className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold">
+                                {routes.length} Routes
+                            </Badge>
                         </div>
+                        <DashboardPageDescription>Manage From → To destinations, one-way fares, and round-trip rates.</DashboardPageDescription>
+                    </div>
 
-                        <Button
-                            onClick={() => setRouteDialogOpen(true)}
-                            className="h-9 gap-1.5 self-start rounded-full px-4 text-xs font-semibold sm:self-center sm:text-sm"
-                        >
-                            <Plus className="h-4 w-4" />
-                            <span>Add Route</span>
-                        </Button>
-                    </CardHeader>
-
-                    <Separator />
-
+                    <Button size="comfortable" onClick={() => setRouteDialogOpen(true)} className="gap-1.5 self-start sm:self-center">
+                        <Plus className="h-4 w-4" />
+                        <span>Add Route</span>
+                    </Button>
+                </DashboardPageHeader>
+                <Card variant="panel" className="bg-card">
                     <CardContent className="space-y-4 p-6">
                         <div className="relative w-full sm:max-w-xs">
                             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                             <Input
+                                density="comfortable"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Search destination or car..."
-                                className="h-9 pl-9 text-sm"
+                                className="pl-9"
                             />
                         </div>
 
                         {filteredRoutes.length === 0 ? (
-                            <div className="py-12 text-center text-sm text-muted-foreground">
+                            <div className="text-muted-foreground py-12 text-center text-sm">
                                 No routes configured yet. Click <strong>Add Route</strong> to create one.
                             </div>
                         ) : (
-                            <div className="divide-y divide-border rounded-2xl border border-border">
+                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
                                 {filteredRoutes.map((route) => (
                                     <div
                                         key={route.id}
-                                        className="flex flex-col gap-3 p-4 transition-colors hover:bg-muted/20 sm:flex-row sm:items-center sm:justify-between"
+                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-3 p-4.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
                                     >
                                         <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <Badge variant="outline" className="text-xs">
+                                                <Badge
+                                                    variant="outline"
+                                                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                >
                                                     {route.carName ?? 'All Vehicles'}
                                                 </Badge>
                                                 {route.estimatedDuration && (
-                                                    <span className="text-xs text-muted-foreground">{route.estimatedDuration}</span>
+                                                    <span className="text-muted-foreground text-sm">{route.estimatedDuration}</span>
                                                 )}
                                             </div>
-                                            <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-foreground">
-                                                <MapPin className="h-3.5 w-3.5 text-primary" />
+                                            <p className="text-foreground flex flex-wrap items-center gap-1.5 text-sm font-bold">
+                                                <MapPin className="text-primary h-3.5 w-3.5" />
                                                 <span>{route.fromLocation}</span>
-                                                <ArrowRight className="h-3.5 w-3.5 text-primary" />
+                                                <ArrowRight className="text-primary h-3.5 w-3.5" />
                                                 <span>{route.toLocation}</span>
                                             </p>
                                         </div>
 
-                                        <div className="flex items-center gap-4 shrink-0">
-                                            <div className="text-right text-xs">
-                                                <p className="font-mono text-sm font-bold text-primary">
+                                        <div className="flex shrink-0 items-center gap-4">
+                                            <div className="text-right text-sm">
+                                                <p className="text-primary font-mono text-sm font-bold">
                                                     One Way: ৳{route.oneWayFare.toLocaleString()}
                                                 </p>
                                                 {route.roundTripFare ? (
-                                                    <p className="font-mono text-muted-foreground">
+                                                    <p className="text-muted-foreground font-mono">
                                                         Round Trip: ৳{route.roundTripFare.toLocaleString()}
                                                     </p>
                                                 ) : null}
                                             </div>
                                             <Button
+                                                aria-label="Delete item"
                                                 variant="destructive"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 onClick={() => setDeleteTarget(route)}
                                             >
                                                 <Trash2 className="h-4 w-4" />
@@ -174,23 +165,23 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             {/* Add Route Dialog */}
             <Dialog open={routeDialogOpen} onOpenChange={setRouteDialogOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Add Route &amp; Fare</DialogTitle>
-                        <DialogDescription>Set fixed fare rates for a From → To destination.</DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Add Route &amp; Fare</DialogTitle>
+                        <DialogDescription className="text-base leading-7">Set fixed fare rates for a From → To destination.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitRoute} className="space-y-4">
                         <div className="space-y-1.5">
                             <label className="text-sm font-semibold">Vehicle (Optional)</label>
                             <Select value={routeCarId} onValueChange={setRouteCarId}>
-                                <SelectTrigger>
+                                <SelectTrigger density="comfortable">
                                     <SelectValue placeholder="All Vehicles" />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                     <SelectItem value="all">All Vehicles</SelectItem>
                                     {cars.map((c) => (
                                         <SelectItem key={c.slug ?? String(c.id)} value={String(c.id)}>
@@ -203,11 +194,12 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">From</label>
-                                <Input required value={routeFrom} onChange={(e) => setRouteFrom(e.target.value)} />
+                                <Input density="comfortable" required value={routeFrom} onChange={(e) => setRouteFrom(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">To</label>
                                 <Input
+                                    density="comfortable"
                                     required
                                     value={routeTo}
                                     onChange={(e) => setRouteTo(e.target.value)}
@@ -219,6 +211,7 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">One Way (৳)</label>
                                 <Input
+                                    density="comfortable"
                                     type="number"
                                     min={0}
                                     required
@@ -229,6 +222,7 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Round Trip (৳)</label>
                                 <Input
+                                    density="comfortable"
                                     type="number"
                                     min={0}
                                     value={roundTripFare}
@@ -238,17 +232,18 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Duration</label>
                                 <Input
+                                    density="comfortable"
                                     value={estimatedDuration}
                                     onChange={(e) => setEstimatedDuration(e.target.value)}
                                     placeholder="e.g. 2 Hours"
                                 />
                             </div>
                         </div>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setRouteDialogOpen(false)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setRouteDialogOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={submitting}>
+                            <Button size="comfortable" type="submit" disabled={submitting}>
                                 {submitting ? 'Saving...' : 'Save Route'}
                             </Button>
                         </DialogFooter>
@@ -258,10 +253,10 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
 
             {/* Delete Route Alert Dialog */}
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Delete Route &amp; Fare</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Delete Route &amp; Fare</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Are you sure you want to delete{' '}
                             <strong>
                                 {deleteTarget?.fromLocation} → {deleteTarget?.toLocation}
@@ -269,11 +264,12 @@ export default function AdminRentRoutes({ routes, cars }: AdminRentRoutesProps) 
                             ?
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                    <DialogFooter className="gap-3 pt-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setDeleteTarget(null)}>
                             Cancel
                         </Button>
                         <Button
+                            size="comfortable"
                             variant="destructive"
                             onClick={() => {
                                 if (!deleteTarget) return;

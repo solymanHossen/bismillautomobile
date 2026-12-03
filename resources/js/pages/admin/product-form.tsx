@@ -1,4 +1,5 @@
 import { WebpImageUpload } from '@/components/admin/webp-image-upload';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { convertImageToWebP, formatFileSize } from '@/lib/webp-converter';
@@ -188,35 +190,31 @@ export default function AdminProductForm({ product }: ProductFormProps) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${isEditing ? `Edit ${product?.name}` : 'Add Product'} — Products & Orders`} />
 
-            <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-1">
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
                         <div className="flex items-center gap-2.5">
-                            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                                {isEditing ? `Edit ${product?.name}` : 'Add Product or Car'}
-                            </h1>
-                            <Badge variant="default">WebP Auto-Pipeline</Badge>
+                            <DashboardPageTitle>{isEditing ? `Edit ${product?.name}` : 'Add Product or Car'}</DashboardPageTitle>
                         </div>
-                        <p className="text-sm text-muted-foreground">
-                            Images auto-convert to WebP and save under{' '}
-                            <span className="font-mono text-xs font-semibold">storage/products/{watchedSlug}/</span>.
-                        </p>
+                        <DashboardPageDescription>Manage product details, pricing, stock and the images customers see.</DashboardPageDescription>
                     </div>
-                    <Button variant="outline" asChild className="h-10 gap-2 self-start rounded-full px-5 sm:self-auto">
+                    <Button size="comfortable" variant="outline" asChild className="gap-2 self-start sm:self-auto">
                         <Link href="/admin/products">
                             <ArrowLeft className="h-4 w-4" />
                             <span>Back to Products</span>
                         </Link>
                     </Button>
-                </div>
+                </DashboardPageHeader>
 
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-3">
                         <div className="space-y-6 lg:col-span-2">
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6">
-                                    <CardTitle className="text-xl font-bold">Product / Vehicle Details</CardTitle>
-                                    <CardDescription>Sell car parts, accessories, or new &amp; used vehicles.</CardDescription>
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Product / Vehicle Details</CardTitle>
+                                    <CardDescription className="text-sm leading-7">
+                                        Sell car parts, accessories, or new &amp; used vehicles.
+                                    </CardDescription>
                                 </CardHeader>
                                 <Separator />
                                 <CardContent className="space-y-5 p-6">
@@ -226,10 +224,10 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="name"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Name</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Name</FormLabel>
                                                     <FormControl>
                                                         <Input
-                                                            className="h-10"
+                                                            density="comfortable"
                                                             placeholder="e.g. Toyota Premio F-EX 2018 or Brake Pads"
                                                             {...field}
                                                             onChange={(e) => {
@@ -249,9 +247,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="slug"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>URL Slug</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">URL Slug</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10 font-mono" {...field} />
+                                                        <Input density="comfortable" className="font-mono" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -265,14 +263,14 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="itemType"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Type</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Type</FormLabel>
                                                     <Select onValueChange={field.onChange} value={field.value}>
                                                         <FormControl>
-                                                            <SelectTrigger className="h-10">
+                                                            <SelectTrigger density="comfortable">
                                                                 <SelectValue />
                                                             </SelectTrigger>
                                                         </FormControl>
-                                                        <SelectContent>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                             <SelectItem value="part">Car Part / Accessory</SelectItem>
                                                             <SelectItem value="car">Car (For Sale)</SelectItem>
                                                         </SelectContent>
@@ -287,14 +285,14 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="condition"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Condition</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Condition</FormLabel>
                                                     <Select onValueChange={field.onChange} value={field.value}>
                                                         <FormControl>
-                                                            <SelectTrigger className="h-10">
+                                                            <SelectTrigger density="comfortable">
                                                                 <SelectValue />
                                                             </SelectTrigger>
                                                         </FormControl>
-                                                        <SelectContent>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                             <SelectItem value="new">Brand New</SelectItem>
                                                             <SelectItem value="reconditioned">Reconditioned</SelectItem>
                                                             <SelectItem value="used">Used / Pre-Owned</SelectItem>
@@ -310,9 +308,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="sku"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>SKU / Code</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">SKU / Code</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10 font-mono" placeholder="BA-PRT-001" {...field} />
+                                                        <Input density="comfortable" className="font-mono" placeholder="BA-PRT-001" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -326,9 +324,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="costPrice"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Cost Price (৳)</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Cost Price (৳)</FormLabel>
                                                     <FormControl>
-                                                        <Input type="number" min={0} className="h-10 font-mono" {...field} />
+                                                        <Input density="comfortable" type="number" min={0} className="font-mono" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -339,9 +337,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="price"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Selling Price (৳)</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Selling Price (৳)</FormLabel>
                                                     <FormControl>
-                                                        <Input type="number" min={0} className="h-10 font-mono" {...field} />
+                                                        <Input density="comfortable" type="number" min={0} className="font-mono" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -352,9 +350,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="stockQty"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Stock Qty</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Stock Qty</FormLabel>
                                                     <FormControl>
-                                                        <Input type="number" min={0} className="h-10 font-mono" {...field} />
+                                                        <Input density="comfortable" type="number" min={0} className="font-mono" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -365,14 +363,14 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="stockStatus"
                                             render={({ field }) => (
                                                 <FormItem className="sm:col-span-2">
-                                                    <FormLabel>Stock Status</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Stock Status</FormLabel>
                                                     <Select onValueChange={field.onChange} value={field.value}>
                                                         <FormControl>
-                                                            <SelectTrigger className="h-10">
+                                                            <SelectTrigger density="comfortable">
                                                                 <SelectValue />
                                                             </SelectTrigger>
                                                         </FormControl>
-                                                        <SelectContent>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                             <SelectItem value="In Stock">In Stock</SelectItem>
                                                             <SelectItem value="Limited Stock">Limited Stock</SelectItem>
                                                             <SelectItem value="Out of Stock">Out of Stock</SelectItem>
@@ -390,9 +388,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="brand"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Brand / Make</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Brand / Make</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="Toyota / Denso / KYB" {...field} />
+                                                        <Input density="comfortable" placeholder="Toyota / Denso / KYB" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -403,9 +401,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="category"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Category</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Category</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="Braking System / Sedan" {...field} />
+                                                        <Input density="comfortable" placeholder="Braking System / Sedan" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -419,9 +417,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="warranty"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Warranty / Authenticity</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Warranty / Authenticity</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" {...field} />
+                                                        <Input density="comfortable" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -432,9 +430,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="compatibility"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Compatibility / Model Fit</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Compatibility / Model Fit</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" {...field} />
+                                                        <Input density="comfortable" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -447,9 +445,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                         name="shortDesc"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Short Summary</FormLabel>
+                                                <FormLabel className="text-sm leading-6 font-semibold">Short Summary</FormLabel>
                                                 <FormControl>
-                                                    <Input className="h-10" {...field} />
+                                                    <Input density="comfortable" {...field} />
                                                 </FormControl>
                                                 <FormMessage />
                                             </FormItem>
@@ -461,11 +459,12 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                         name="description"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Full Description</FormLabel>
+                                                <FormLabel className="text-sm leading-6 font-semibold">Full Description</FormLabel>
                                                 <FormControl>
-                                                    <textarea
+                                                    <Textarea
+                                                        density="comfortable"
                                                         rows={4}
-                                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                                                        className="border-input ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full border focus-visible:ring-2 focus-visible:outline-none"
                                                         {...field}
                                                     />
                                                 </FormControl>
@@ -480,12 +479,13 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="specsText"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Specs (Label: Value per line)</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Specs (Label: Value per line)</FormLabel>
                                                     <FormControl>
-                                                        <textarea
+                                                        <Textarea
+                                                            density="comfortable"
                                                             rows={4}
                                                             placeholder="Origin: Made in Japan&#10;Grade: OEM Genuine"
-                                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2 text-xs focus-visible:ring-2 focus-visible:outline-none"
+                                                            className="border-input ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full border focus-visible:ring-2 focus-visible:outline-none"
                                                             {...field}
                                                         />
                                                     </FormControl>
@@ -498,11 +498,12 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="highlightsText"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Highlights (One per line)</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Highlights (One per line)</FormLabel>
                                                     <FormControl>
-                                                        <textarea
+                                                        <Textarea
+                                                            density="comfortable"
                                                             rows={4}
-                                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2 text-xs focus-visible:ring-2 focus-visible:outline-none"
+                                                            className="border-input ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full border focus-visible:ring-2 focus-visible:outline-none"
                                                             {...field}
                                                         />
                                                     </FormControl>
@@ -516,9 +517,9 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                         </div>
 
                         <div className="space-y-6">
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6">
-                                    <CardTitle className="text-xl font-bold">Product Media (WebP)</CardTitle>
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Product Media (WebP)</CardTitle>
                                 </CardHeader>
                                 <Separator />
                                 <CardContent className="space-y-6 p-6">
@@ -540,7 +541,10 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             <label htmlFor={galleryInputId} className="text-sm font-semibold">
                                                 Gallery Photos
                                             </label>
-                                            <Badge variant="outline" className="font-mono text-[11px]">
+                                            <Badge
+                                                variant="outline"
+                                                className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold"
+                                            >
                                                 products/{watchedSlug}/gallery
                                             </Badge>
                                         </div>
@@ -554,7 +558,7 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             onChange={(e) => void handleGalleryUpload(e.target.files)}
                                         />
 
-                                        <Button type="button" variant="outline" asChild className="h-10 w-full gap-2 rounded-xl border-dashed">
+                                        <Button size="comfortable" type="button" variant="outline" asChild className="w-full gap-2 border-dashed">
                                             <label htmlFor={galleryInputId} className="cursor-pointer">
                                                 {convertingGallery ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                                                 <span>{convertingGallery ? 'Converting...' : 'Add Gallery Photos (WebP)'}</span>
@@ -564,32 +568,37 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                         {(existingGallery.length > 0 || newGalleryFiles.length > 0) && (
                                             <div className="grid grid-cols-2 gap-2.5 pt-1">
                                                 {existingGallery.map((url, idx) => (
-                                                    <div key={`${url}-${idx}`} className="relative overflow-hidden rounded-xl border border-border">
+                                                    <div key={`${url}-${idx}`} className="border-border relative overflow-hidden rounded-xl border">
                                                         <img src={url} alt="Gallery" className="h-20 w-full object-cover" />
                                                         <Button
+                                                            aria-label="Delete item"
                                                             type="button"
-                                                            size="icon"
+                                                            size="icon-lg"
                                                             variant="destructive"
                                                             onClick={() => setExistingGallery((prev) => prev.filter((_, i) => i !== idx))}
-                                                            className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full"
+                                                            className="absolute top-1.5 right-1.5"
                                                         >
                                                             <Trash2 className="h-3 w-3" />
                                                         </Button>
                                                     </div>
                                                 ))}
                                                 {newGalleryFiles.map((item, idx) => (
-                                                    <div key={item.preview} className="relative overflow-hidden rounded-xl border border-primary/40">
+                                                    <div key={item.preview} className="border-primary/40 relative overflow-hidden rounded-xl border">
                                                         <img src={item.preview} alt="New gallery" className="h-20 w-full object-cover" />
-                                                        <Badge className="bg-primary text-primary-foreground absolute bottom-1 left-1 gap-1 px-1.5 py-0 text-[10px]">
+                                                        <Badge
+                                                            variant="soft"
+                                                            className="absolute bottom-1 left-1 max-w-full gap-1 rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                        >
                                                             <Sparkles className="h-2.5 w-2.5" />
                                                             {formatFileSize(item.file.size)}
                                                         </Badge>
                                                         <Button
+                                                            aria-label="Delete item"
                                                             type="button"
-                                                            size="icon"
+                                                            size="icon-lg"
                                                             variant="destructive"
                                                             onClick={() => setNewGalleryFiles((prev) => prev.filter((_, i) => i !== idx))}
-                                                            className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full"
+                                                            className="absolute top-1.5 right-1.5"
                                                         >
                                                             <Trash2 className="h-3 w-3" />
                                                         </Button>
@@ -601,20 +610,20 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6 pb-4">
-                                    <CardTitle className="text-lg font-bold">Publish Settings</CardTitle>
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Publish Settings</CardTitle>
                                 </CardHeader>
                                 <CardContent className="space-y-4 p-6 pt-0">
                                     <FormField
                                         control={form.control}
                                         name="isActive"
                                         render={({ field }) => (
-                                            <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-xl border border-border p-3.5">
+                                            <FormItem className="border-border flex flex-row items-center gap-3 space-y-0 rounded-xl border p-3.5">
                                                 <FormControl>
                                                     <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                                                 </FormControl>
-                                                <FormLabel className="cursor-pointer text-sm font-semibold">
+                                                <FormLabel className="cursor-pointer text-sm leading-6 font-semibold">
                                                     Active &amp; visible in store
                                                 </FormLabel>
                                             </FormItem>
@@ -622,11 +631,11 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                     />
 
                                     <div className="flex flex-col gap-2.5 pt-2">
-                                        <Button type="submit" disabled={submitting} className="h-11 w-full gap-2 rounded-full text-sm font-semibold">
+                                        <Button size="comfortable" type="submit" disabled={submitting} className="w-full gap-2">
                                             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                                             <span>{submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Product'}</span>
                                         </Button>
-                                        <Button type="button" variant="outline" asChild className="h-10 w-full rounded-full">
+                                        <Button size="comfortable" type="button" variant="outline" asChild className="w-full">
                                             <Link href="/admin/products">Cancel</Link>
                                         </Button>
                                     </div>
@@ -635,7 +644,7 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                         </div>
                     </form>
                 </Form>
-            </div>
+            </DashboardPage>
         </AppLayout>
     );
 }

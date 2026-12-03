@@ -40,7 +40,7 @@
   --chart-5: oklch(0.45 0.02 264.5);
 
   /* Sidebar / Dashboard Navigation */
-  --sidebar: oklch(0.968 0.004 264.5);
+  --sidebar: var(--card);
   --sidebar-foreground: oklch(0.185 0.022 264.5);
   --sidebar-primary: oklch(0.48 0.21 26.5);
   --sidebar-primary-foreground: oklch(0.995 0 0);
@@ -108,7 +108,7 @@
   --chart-5: oklch(0.64 0.015 264.5);
 
   /* Sidebar / Dashboard Navigation */
-  --sidebar: oklch(0.165 0.007 264.5);
+  --sidebar: var(--card);
   --sidebar-foreground: oklch(0.94 0.005 264.5);
   --sidebar-primary: oklch(0.575 0.21 26.5);
   --sidebar-primary-foreground: oklch(0.995 0 0);

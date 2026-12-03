@@ -1,12 +1,12 @@
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -131,10 +131,33 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Suppliers & Purchases" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <div className="flex items-center gap-2">
+                            <Truck className="text-primary h-5 w-5" />
+                            <DashboardPageTitle>Suppliers &amp; Stock Purchases</DashboardPageTitle>
+                        </div>
+                        <DashboardPageDescription>
+                            Record parts purchases from suppliers — automatically adds Stock &amp; updates Cost Price.
+                        </DashboardPageDescription>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setSupplierOpen(true)} className="gap-1.5">
+                            <Plus className="h-4 w-4" />
+                            Add Supplier
+                        </Button>
+                        <Button size="comfortable" onClick={() => setPurchaseOpen(true)} className="gap-1.5">
+                            <PackagePlus className="h-4 w-4" />
+                            Record Purchase
+                        </Button>
+                    </div>
+                </DashboardPageHeader>
+
                 {/* Low Stock Alert Strip */}
                 {lowStockProducts.length > 0 && (
-                    <Card className="border-amber-500/40 bg-amber-500/5 shadow-xs">
+                    <Card variant="panel" className="border-amber-500/40 bg-amber-500/5">
                         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-center gap-2.5 text-sm">
                                 <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
@@ -147,12 +170,12 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                                     <Button
                                         key={p.slug}
                                         type="button"
-                                        size="sm"
+                                        size="comfortable"
                                         variant="outline"
                                         onClick={() => openQuickRestock(p)}
-                                        className="h-8 gap-1 rounded-full bg-background text-xs"
+                                        className="bg-background gap-1"
                                     >
-                                        <PackagePlus className="h-3.5 w-3.5 text-primary" />
+                                        <PackagePlus className="text-primary h-3.5 w-3.5" />
                                         Restock {p.name.slice(0, 18)} ({p.stockQty ?? 0})
                                     </Button>
                                 ))}
@@ -161,61 +184,47 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                     </Card>
                 )}
 
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                                <Truck className="h-5 w-5 text-primary" />
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                    Suppliers &amp; Stock Purchases
-                                </CardTitle>
-                            </div>
-                            <CardDescription className="text-sm">
-                                Record parts purchases from suppliers — automatically adds Stock &amp; updates Cost Price.
-                            </CardDescription>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                            <Button variant="outline" onClick={() => setSupplierOpen(true)} className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold">
-                                <Plus className="h-4 w-4" />
-                                Add Supplier
-                            </Button>
-                            <Button onClick={() => setPurchaseOpen(true)} className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold">
-                                <PackagePlus className="h-4 w-4" />
-                                Record Purchase
-                            </Button>
-                        </div>
-                    </CardHeader>
-
-                    <Separator />
-
+                <Card variant="panel" className="bg-card">
                     <CardContent className="space-y-6 p-6">
                         {/* Recent Purchases */}
                         <div className="space-y-3">
-                            <h3 className="text-sm font-extrabold uppercase tracking-wider text-muted-foreground">
+                            <h3 className="text-muted-foreground text-sm font-extrabold tracking-wider uppercase">
                                 Recent Stock Purchases ({purchases.length})
                             </h3>
                             {purchases.length === 0 ? (
-                                <p className="py-6 text-center text-sm text-muted-foreground">No purchases recorded yet.</p>
+                                <p className="text-muted-foreground py-6 text-center text-sm">No purchases recorded yet.</p>
                             ) : (
-                                <div className="divide-y divide-border rounded-2xl border border-border">
+                                <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
                                     {purchases.map((pur) => (
-                                        <div key={pur.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                        <div
+                                            key={pur.id}
+                                            className="hover:bg-muted/40 flex min-w-0 flex-col gap-3 p-4.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
+                                        >
                                             <div className="space-y-1">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="font-mono text-xs font-bold text-primary">{pur.purchaseCode}</span>
-                                                    <span className="font-bold text-foreground">{pur.supplierName}</span>
-                                                    <Badge variant={pur.paymentStatus === 'paid' ? 'default' : pur.paymentStatus === 'partial' ? 'secondary' : 'destructive'} className="text-[10px] capitalize">
+                                                    <span className="text-primary font-mono text-sm font-bold">{pur.purchaseCode}</span>
+                                                    <span className="text-foreground font-bold">{pur.supplierName}</span>
+                                                    <Badge
+                                                        variant={
+                                                            pur.paymentStatus === 'paid'
+                                                                ? 'soft'
+                                                                : pur.paymentStatus === 'partial'
+                                                                  ? 'secondary'
+                                                                  : 'destructive'
+                                                        }
+                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                    >
                                                         {pur.paymentStatus}
                                                     </Badge>
-                                                    <span className="text-xs text-muted-foreground">• {pur.purchaseDate}</span>
+                                                    <span className="text-muted-foreground text-sm">• {pur.purchaseDate}</span>
                                                 </div>
-                                                <p className="text-xs text-muted-foreground">
+                                                <p className="text-muted-foreground text-sm">
                                                     {pur.items.map((i) => `${i.itemName} × ${i.quantity}`).join(', ')} • Total:{' '}
                                                     <strong className="text-foreground">৳{pur.totalAmount.toLocaleString()}</strong>
                                                     {pur.dueAmount > 0 && (
                                                         <>
-                                                            {' '}• Due: <strong className="text-destructive">৳{pur.dueAmount.toLocaleString()}</strong>
+                                                            {' '}
+                                                            • Due: <strong className="text-destructive">৳{pur.dueAmount.toLocaleString()}</strong>
                                                         </>
                                                     )}
                                                 </p>
@@ -223,12 +232,16 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                                             {pur.dueAmount > 0 && (
                                                 <Button
                                                     type="button"
-                                                    size="sm"
+                                                    size="comfortable"
                                                     variant="outline"
                                                     onClick={() =>
-                                                        router.patch(`/admin/suppliers/purchases/${pur.id}/payment`, { paid_amount: pur.totalAmount }, { preserveScroll: true })
+                                                        router.patch(
+                                                            `/admin/suppliers/purchases/${pur.id}/payment`,
+                                                            { paid_amount: pur.totalAmount },
+                                                            { preserveScroll: true },
+                                                        )
                                                     }
-                                                    className="h-8 gap-1 text-xs"
+                                                    className="gap-1"
                                                 >
                                                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                                                     Mark Paid
@@ -242,23 +255,22 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
 
                         {/* Suppliers Directory */}
                         <div className="space-y-3">
-                            <h3 className="text-sm font-extrabold uppercase tracking-wider text-muted-foreground">
-                                Suppliers ({suppliers.length})
-                            </h3>
+                            <h3 className="text-muted-foreground text-sm font-extrabold tracking-wider uppercase">Suppliers ({suppliers.length})</h3>
                             {suppliers.length === 0 ? (
-                                <p className="py-4 text-center text-sm text-muted-foreground">No suppliers added yet.</p>
+                                <p className="text-muted-foreground py-4 text-center text-sm">No suppliers added yet.</p>
                             ) : (
                                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                     {suppliers.map((sup) => (
-                                        <div key={sup.id} className="flex items-center justify-between rounded-2xl border border-border p-4">
+                                        <div key={sup.id} className="border-border flex items-center justify-between rounded-2xl border p-4">
                                             <div className="min-w-0 space-y-0.5">
-                                                <p className="truncate font-bold text-foreground">{sup.name}</p>
-                                                <p className="truncate text-xs text-muted-foreground">{sup.company || sup.phone || 'Supplier'}</p>
+                                                <p className="text-foreground truncate font-bold">{sup.name}</p>
+                                                <p className="text-muted-foreground truncate text-sm">{sup.company || sup.phone || 'Supplier'}</p>
                                             </div>
                                             <Button
+                                                aria-label="Delete item"
                                                 variant="destructive"
-                                                size="icon"
-                                                className="h-8 w-8 shrink-0"
+                                                size="icon-lg"
+                                                className="shrink-0"
                                                 onClick={() => router.delete(`/admin/suppliers/${sup.id}`, { preserveScroll: true })}
                                             >
                                                 <Trash2 className="h-3.5 w-3.5" />
@@ -270,39 +282,41 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                         </div>
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             {/* Add Supplier Dialog */}
             <Dialog open={supplierOpen} onOpenChange={setSupplierOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Add Supplier</DialogTitle>
-                        <DialogDescription>Save a parts or vehicle supplier contact.</DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Add Supplier</DialogTitle>
+                        <DialogDescription className="text-base leading-7">Save a parts or vehicle supplier contact.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitSupplier} className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label>Supplier Name</Label>
-                            <Input required value={supName} onChange={(e) => setSupName(e.target.value)} />
+                            <Label className="text-sm leading-6 font-semibold">Supplier Name</Label>
+                            <Input density="comfortable" required value={supName} onChange={(e) => setSupName(e.target.value)} />
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label>Phone</Label>
-                                <Input value={supPhone} onChange={(e) => setSupPhone(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Phone</Label>
+                                <Input density="comfortable" value={supPhone} onChange={(e) => setSupPhone(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Company</Label>
-                                <Input value={supCompany} onChange={(e) => setSupCompany(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Company</Label>
+                                <Input density="comfortable" value={supCompany} onChange={(e) => setSupCompany(e.target.value)} />
                             </div>
                         </div>
                         <div className="space-y-1.5">
-                            <Label>Address</Label>
-                            <Input value={supAddress} onChange={(e) => setSupAddress(e.target.value)} />
+                            <Label className="text-sm leading-6 font-semibold">Address</Label>
+                            <Input density="comfortable" value={supAddress} onChange={(e) => setSupAddress(e.target.value)} />
                         </div>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setSupplierOpen(false)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setSupplierOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit">Save Supplier</Button>
+                            <Button size="comfortable" type="submit">
+                                Save Supplier
+                            </Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
@@ -310,20 +324,22 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
 
             {/* Record Purchase Dialog */}
             <Dialog open={purchaseOpen} onOpenChange={setPurchaseOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Record Stock Purchase</DialogTitle>
-                        <DialogDescription>Automatically adds stock &amp; updates product Cost Price.</DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Record Stock Purchase</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
+                            Automatically adds stock &amp; updates product Cost Price.
+                        </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitPurchase} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label>Supplier</Label>
+                                <Label className="text-sm leading-6 font-semibold">Supplier</Label>
                                 <Select value={selectedSupplierId} onValueChange={setSelectedSupplierId}>
-                                    <SelectTrigger>
+                                    <SelectTrigger density="comfortable">
                                         <SelectValue placeholder="General Supplier" />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         {suppliers.map((s) => (
                                             <SelectItem key={s.id} value={String(s.id)}>
                                                 {s.name}
@@ -333,12 +349,16 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                                 </Select>
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Date</Label>
-                                <DatePicker value={purchaseDate} onChange={(v) => setPurchaseDate(v || new Date().toISOString().slice(0, 10))} />
+                                <Label className="text-sm leading-6 font-semibold">Date</Label>
+                                <DatePicker
+                                    density="comfortable"
+                                    value={purchaseDate}
+                                    onChange={(v) => setPurchaseDate(v || new Date().toISOString().slice(0, 10))}
+                                />
                             </div>
                         </div>
                         <div className="space-y-1.5">
-                            <Label>Product to Restock</Label>
+                            <Label className="text-sm leading-6 font-semibold">Product to Restock</Label>
                             <Select
                                 value={purchaseProductId}
                                 onValueChange={(val) => {
@@ -349,10 +369,10 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                                     }
                                 }}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger density="comfortable">
                                     <SelectValue placeholder="Select product" />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                     {products.map((p) => (
                                         <SelectItem key={p.slug} value={String(p.id)}>
                                             {p.name} (Stock: {p.stockQty ?? 0})
@@ -363,27 +383,48 @@ export default function AdminSuppliers({ suppliers, purchases, products, lowStoc
                         </div>
                         <div className="grid gap-3 sm:grid-cols-3">
                             <div className="space-y-1.5">
-                                <Label>Qty</Label>
-                                <Input type="number" min={1} required value={purchaseQty} onChange={(e) => setPurchaseQty(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Qty</Label>
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={1}
+                                    required
+                                    value={purchaseQty}
+                                    onChange={(e) => setPurchaseQty(e.target.value)}
+                                />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Unit Cost (৳)</Label>
-                                <Input type="number" min={0} required value={purchaseUnitCost} onChange={(e) => setPurchaseUnitCost(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Unit Cost (৳)</Label>
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={0}
+                                    required
+                                    value={purchaseUnitCost}
+                                    onChange={(e) => setPurchaseUnitCost(e.target.value)}
+                                />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Paid (৳)</Label>
-                                <Input type="number" min={0} required value={purchasePaid} onChange={(e) => setPurchasePaid(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Paid (৳)</Label>
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={0}
+                                    required
+                                    value={purchasePaid}
+                                    onChange={(e) => setPurchasePaid(e.target.value)}
+                                />
                             </div>
                         </div>
                         <div className="space-y-1.5">
-                            <Label>Notes (Optional)</Label>
-                            <Input value={purchaseNotes} onChange={(e) => setPurchaseNotes(e.target.value)} />
+                            <Label className="text-sm leading-6 font-semibold">Notes (Optional)</Label>
+                            <Input density="comfortable" value={purchaseNotes} onChange={(e) => setPurchaseNotes(e.target.value)} />
                         </div>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setPurchaseOpen(false)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setPurchaseOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={submitting}>
+                            <Button size="comfortable" type="submit" disabled={submitting}>
                                 {submitting ? 'Saving...' : 'Save Purchase & Add Stock'}
                             </Button>
                         </DialogFooter>

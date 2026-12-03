@@ -1,11 +1,11 @@
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -204,47 +204,42 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Workshop Job Cards" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Wrench className="h-5 w-5 text-primary" />
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                    Workshop Job Cards ({jobCards.length})
-                                </CardTitle>
-                            </div>
-                            <CardDescription className="text-sm">
-                                Assign mechanics, auto-deduct spare parts from stock, track repair stages, and search vehicle history by number plate.
-                            </CardDescription>
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Wrench className="text-primary h-5 w-5" />
+                            <DashboardPageTitle>Workshop Job Cards ({jobCards.length})</DashboardPageTitle>
                         </div>
+                        <DashboardPageDescription>
+                            Assign mechanics, auto-deduct spare parts from stock, track repair stages, and search vehicle history by number plate.
+                        </DashboardPageDescription>
+                    </div>
 
-                        <Button onClick={() => setCreateOpen(true)} className="h-9 gap-1.5 self-start rounded-full px-4 text-xs font-semibold sm:self-center sm:text-sm">
-                            <Plus className="h-4 w-4" />
-                            <span>New Job Card</span>
-                        </Button>
-                    </CardHeader>
-
-                    <Separator />
-
+                    <Button size="comfortable" onClick={() => setCreateOpen(true)} className="gap-1.5 self-start sm:self-center">
+                        <Plus className="h-4 w-4" />
+                        <span>New Job Card</span>
+                    </Button>
+                </DashboardPageHeader>
+                <Card variant="panel" className="bg-card">
                     <CardContent className="space-y-4 p-6">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div className="relative w-full sm:max-w-xs">
                                 <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                                 <Input
+                                    density="comfortable"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder="Search plate, job code, customer..."
-                                    className="h-9 pl-9 text-sm"
+                                    className="pl-9"
                                 />
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5">
                                 {currentUserId && (
                                     <Button
-                                        size="sm"
+                                        size="comfortable"
                                         variant={onlyMine ? 'default' : 'outline'}
                                         onClick={() => setOnlyMine((prev) => !prev)}
-                                        className="h-8 rounded-full px-3 text-xs font-semibold"
                                     >
                                         My Assigned ({myAssignedCount})
                                     </Button>
@@ -252,10 +247,10 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                 {(['all', 'inspection', 'working', 'painting', 'ready', 'delivered', 'cancelled'] as const).map((st) => (
                                     <Button
                                         key={st}
-                                        size="sm"
+                                        size="comfortable"
                                         variant={stageFilter === st ? 'default' : 'outline'}
                                         onClick={() => setStageFilter(st)}
-                                        className="h-8 rounded-full px-3 text-xs capitalize"
+                                        className="capitalize"
                                     >
                                         {st}
                                     </Button>
@@ -264,46 +259,62 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                         </div>
 
                         {filteredCards.length === 0 ? (
-                            <div className="py-12 text-center text-sm text-muted-foreground">
+                            <div className="text-muted-foreground py-12 text-center text-sm">
                                 No job cards found. Click <strong>New Job Card</strong> to open one.
                             </div>
                         ) : (
-                            <div className="divide-y divide-border rounded-2xl border border-border">
+                            <div className="divide-border border-border min-w-0 divide-y rounded-2xl border">
                                 {filteredCards.map((jc) => (
-                                    <div key={jc.id} className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/20 xl:flex-row xl:items-center xl:justify-between">
+                                    <div
+                                        key={jc.id}
+                                        className="hover:bg-muted/40 flex min-w-0 flex-col gap-4 p-4.5 transition-colors xl:flex-row xl:items-center xl:justify-between"
+                                    >
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <span className="font-mono text-xs font-bold text-primary">{jc.jobCode}</span>
-                                                <Badge variant="outline" className="font-mono text-xs font-bold">
+                                                <span className="text-primary font-mono text-sm font-bold">{jc.jobCode}</span>
+                                                <Badge
+                                                    variant="outline"
+                                                    className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold"
+                                                >
                                                     {jc.vehicleNumber}
                                                 </Badge>
-                                                <span className="font-bold text-foreground">{jc.vehicleModel}</span>
-                                                <Badge variant={jc.paymentStatus === 'paid' ? 'default' : jc.paymentStatus === 'partial' ? 'secondary' : 'destructive'} className="text-[10px] capitalize">
+                                                <span className="text-foreground font-bold">{jc.vehicleModel}</span>
+                                                <Badge
+                                                    variant={
+                                                        jc.paymentStatus === 'paid'
+                                                            ? 'soft'
+                                                            : jc.paymentStatus === 'partial'
+                                                              ? 'secondary'
+                                                              : 'destructive'
+                                                    }
+                                                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                >
                                                     {jc.paymentStatus}
                                                 </Badge>
                                             </div>
-                                            <p className="text-xs text-muted-foreground">
+                                            <p className="text-muted-foreground text-sm">
                                                 Owner: <strong className="text-foreground">{jc.customerName}</strong> ({jc.customerPhone}) • Mechanic:{' '}
                                                 <strong className="text-foreground">{jc.mechanicName}</strong> • Parts: {jc.items.length}
                                             </p>
-                                            <p className="text-xs text-muted-foreground">
+                                            <p className="text-muted-foreground text-sm">
                                                 Service: ৳{jc.serviceCharge.toLocaleString()} + Parts: ৳{jc.partsTotal.toLocaleString()} = Total:{' '}
-                                                <strong className="text-primary">৳{jc.totalAmount.toLocaleString()}</strong> (Paid: ৳{jc.paidAmount.toLocaleString()}
+                                                <strong className="text-primary">৳{jc.totalAmount.toLocaleString()}</strong> (Paid: ৳
+                                                {jc.paidAmount.toLocaleString()}
                                                 {jc.dueAmount > 0 ? `, Due: ৳${jc.dueAmount.toLocaleString()}` : ''})
                                             </p>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                                             <Select
                                                 value={jc.stage}
                                                 onValueChange={(val) =>
                                                     router.put(`/admin/job-cards/${jc.id}`, { stage: val }, { preserveScroll: true })
                                                 }
                                             >
-                                                <SelectTrigger className="h-9 w-[125px] text-xs capitalize">
+                                                <SelectTrigger density="comfortable" className="w-[125px] capitalize">
                                                     <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                     <SelectItem value="inspection">Inspection</SelectItem>
                                                     <SelectItem value="working">Working</SelectItem>
                                                     <SelectItem value="painting">Painting</SelectItem>
@@ -316,19 +327,29 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                             {jc.dueAmount > 0 && jc.stage !== 'cancelled' && (
                                                 <Button
                                                     type="button"
-                                                    size="sm"
+                                                    size="comfortable"
                                                     variant="outline"
                                                     onClick={() =>
-                                                        router.put(`/admin/job-cards/${jc.id}`, { paid_amount: jc.totalAmount }, { preserveScroll: true })
+                                                        router.put(
+                                                            `/admin/job-cards/${jc.id}`,
+                                                            { paid_amount: jc.totalAmount },
+                                                            { preserveScroll: true },
+                                                        )
                                                     }
-                                                    className="h-9 gap-1 px-3 text-xs"
+                                                    className="gap-1"
                                                 >
                                                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                                                     Mark Paid
                                                 </Button>
                                             )}
 
-                                            <Button type="button" size="sm" variant="outline" asChild className="h-9 gap-1 px-3 text-xs text-emerald-700 dark:text-emerald-400">
+                                            <Button
+                                                type="button"
+                                                size="comfortable"
+                                                variant="outline"
+                                                asChild
+                                                className="gap-1 text-emerald-700 dark:text-emerald-400"
+                                            >
                                                 <a
                                                     href={toWhatsappUrl(
                                                         jc.customerPhone,
@@ -342,7 +363,7 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                                 </a>
                                             </Button>
 
-                                            <Button variant="destructive" size="icon" className="h-9 w-9" onClick={() => setDeleteTarget(jc)}>
+                                            <Button aria-label="Delete item" variant="destructive" size="icon-lg" onClick={() => setDeleteTarget(jc)}>
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
@@ -352,19 +373,21 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             {/* New Job Card Dialog */}
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-                    <DialogHeader>
-                        <DialogTitle>New Workshop Job Card</DialogTitle>
-                        <DialogDescription>Open a repair card, assign a mechanic, and attach spare parts from stock.</DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">New Workshop Job Card</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
+                            Open a repair card, assign a mechanic, and attach spare parts from stock.
+                        </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitJobCard} className="space-y-4">
                         {pendingBookings.length > 0 && (
                             <div className="space-y-1.5">
-                                <Label className="text-xs">Convert from Booking (Optional)</Label>
+                                <Label className="text-sm leading-6 font-semibold">Convert from Booking (Optional)</Label>
                                 <Select
                                     value={bookingId}
                                     onValueChange={(val) => {
@@ -377,10 +400,10 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                         }
                                     }}
                                 >
-                                    <SelectTrigger className="h-9 text-xs">
+                                    <SelectTrigger density="comfortable">
                                         <SelectValue placeholder="Optional: pick a workshop booking" />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         {pendingBookings.map((b) => (
                                             <SelectItem key={b.id} value={String(b.id)}>
                                                 {b.reference_code} — {b.full_name} ({b.service_or_vehicle})
@@ -393,31 +416,43 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label>Vehicle Number Plate</Label>
-                                <Input required value={vehicleNumber} onChange={(e) => setVehicleNumber(e.target.value)} placeholder="Dhaka Metro-Ga-11-2233" />
+                                <Label className="text-sm leading-6 font-semibold">Vehicle Number Plate</Label>
+                                <Input
+                                    density="comfortable"
+                                    required
+                                    value={vehicleNumber}
+                                    onChange={(e) => setVehicleNumber(e.target.value)}
+                                    placeholder="Dhaka Metro-Ga-11-2233"
+                                />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Vehicle Model</Label>
-                                <Input required value={vehicleModel} onChange={(e) => setVehicleModel(e.target.value)} placeholder="Toyota Premio 2018" />
+                                <Label className="text-sm leading-6 font-semibold">Vehicle Model</Label>
+                                <Input
+                                    density="comfortable"
+                                    required
+                                    value={vehicleModel}
+                                    onChange={(e) => setVehicleModel(e.target.value)}
+                                    placeholder="Toyota Premio 2018"
+                                />
                             </div>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-3">
                             <div className="space-y-1.5">
-                                <Label>Customer Name</Label>
-                                <Input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Customer Name</Label>
+                                <Input density="comfortable" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Phone</Label>
-                                <Input required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Phone</Label>
+                                <Input density="comfortable" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Assign Mechanic</Label>
+                                <Label className="text-sm leading-6 font-semibold">Assign Mechanic</Label>
                                 <Select value={mechanicId} onValueChange={setMechanicId}>
-                                    <SelectTrigger>
+                                    <SelectTrigger density="comfortable">
                                         <SelectValue placeholder="Select staff" />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         {mechanics.map((m) => (
                                             <SelectItem key={m.id} value={String(m.id)}>
                                                 {m.name}
@@ -429,14 +464,14 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                         </div>
 
                         {/* Parts Used (Auto Stock Deduct) */}
-                        <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-3">
-                            <Label className="text-xs font-bold">Parts Used (Auto-deducts from Stock)</Label>
+                        <div className="border-border bg-muted/20 space-y-2 rounded-xl border p-3">
+                            <Label className="text-sm leading-6 font-semibold">Parts Used (Auto-deducts from Stock)</Label>
                             <div className="flex gap-2">
                                 <Select value={partPickerId} onValueChange={setPartPickerId}>
-                                    <SelectTrigger className="h-9 flex-1 bg-background text-xs">
+                                    <SelectTrigger density="comfortable" className="flex-1">
                                         <SelectValue placeholder="Select spare part or fluid..." />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         {products.map((p) => (
                                             <SelectItem key={p.slug} value={String(p.id)}>
                                                 {p.name} ({p.price} • Stock: {p.stockQty ?? 0})
@@ -444,30 +479,33 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                <Button type="button" size="sm" variant="secondary" onClick={addPartToJob} className="h-9 px-3 text-xs">
+                                <Button type="button" size="comfortable" variant="secondary" onClick={addPartToJob}>
                                     Add Part
                                 </Button>
                             </div>
                             {selectedParts.length > 0 && (
                                 <div className="space-y-1.5 pt-1">
                                     {selectedParts.map((part) => (
-                                        <div key={part.productId} className="flex items-center justify-between rounded-lg bg-background px-3 py-1.5 text-xs">
+                                        <div
+                                            key={part.productId}
+                                            className="bg-background flex items-center justify-between rounded-lg px-3 py-1.5 text-sm"
+                                        >
                                             <span>
                                                 {part.itemName} × {part.quantity}
                                             </span>
                                             <div className="flex items-center gap-2">
-                                                <span className="font-mono font-bold text-primary">
+                                                <span className="text-primary font-mono font-bold">
                                                     ৳{(part.unitPrice * part.quantity).toLocaleString()}
                                                 </span>
-                                                <button
+                                                <Button
+                                                    size="comfortable"
+                                                    variant="link"
                                                     type="button"
-                                                    onClick={() =>
-                                                        setSelectedParts((prev) => prev.filter((i) => i.productId !== part.productId))
-                                                    }
+                                                    onClick={() => setSelectedParts((prev) => prev.filter((i) => i.productId !== part.productId))}
                                                     className="text-destructive hover:underline"
                                                 >
                                                     Remove
-                                                </button>
+                                                </Button>
                                             </div>
                                         </div>
                                     ))}
@@ -477,35 +515,53 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
 
                         <div className="grid gap-3 sm:grid-cols-3">
                             <div className="space-y-1.5">
-                                <Label>Service / Labor (৳)</Label>
-                                <Input type="number" min={0} required value={serviceCharge} onChange={(e) => setServiceCharge(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Service / Labor (৳)</Label>
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={0}
+                                    required
+                                    value={serviceCharge}
+                                    onChange={(e) => setServiceCharge(e.target.value)}
+                                />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Discount (৳)</Label>
-                                <Input type="number" min={0} value={discount} onChange={(e) => setDiscount(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Discount (৳)</Label>
+                                <Input density="comfortable" type="number" min={0} value={discount} onChange={(e) => setDiscount(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Advance Paid (৳)</Label>
-                                <Input type="number" min={0} value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} />
+                                <Label className="text-sm leading-6 font-semibold">Advance Paid (৳)</Label>
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={0}
+                                    value={paidAmount}
+                                    onChange={(e) => setPaidAmount(e.target.value)}
+                                />
                             </div>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label>Est. Delivery</Label>
-                                <Input value={estimatedDelivery} onChange={(e) => setEstimatedDelivery(e.target.value)} placeholder="e.g. Tomorrow 5 PM" />
+                                <Label className="text-sm leading-6 font-semibold">Est. Delivery</Label>
+                                <Input
+                                    density="comfortable"
+                                    value={estimatedDelivery}
+                                    onChange={(e) => setEstimatedDelivery(e.target.value)}
+                                    placeholder="e.g. Tomorrow 5 PM"
+                                />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Notes</Label>
-                                <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Work details" />
+                                <Label className="text-sm leading-6 font-semibold">Notes</Label>
+                                <Input density="comfortable" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Work details" />
                             </div>
                         </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={submitting}>
+                            <Button size="comfortable" type="submit" disabled={submitting}>
                                 {submitting ? 'Creating...' : 'Create Job Card'}
                             </Button>
                         </DialogFooter>
@@ -515,18 +571,19 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
 
             {/* Delete Confirmation */}
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Delete Job Card</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Delete Job Card</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Delete <strong>{deleteTarget?.jobCode}</strong>? Attached parts will be restored to stock.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                    <DialogFooter className="gap-3 pt-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setDeleteTarget(null)}>
                             Cancel
                         </Button>
                         <Button
+                            size="comfortable"
                             variant="destructive"
                             onClick={() => {
                                 if (!deleteTarget) return;

@@ -20,13 +20,13 @@ export default function Appearance() {
             <Head title="Appearance settings" />
 
             <SettingsLayout>
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="p-6">
+                <Card variant="panel" className="bg-card">
+                    <CardHeader className="gap-2 space-y-0 p-6">
                         <div className="flex items-center gap-2">
-                            <Palette className="h-4 w-4 text-primary" />
-                            <CardTitle className="text-lg font-bold">Appearance Settings</CardTitle>
+                            <Palette className="text-primary h-4 w-4" />
+                            <CardTitle className="text-lg leading-normal font-bold tracking-tight">Appearance Settings</CardTitle>
                         </div>
-                        <CardDescription>Customize your light, dark, or system theme preference.</CardDescription>
+                        <CardDescription className="text-sm leading-7">Customize your light, dark, or system theme preference.</CardDescription>
                     </CardHeader>
                     <Separator />
                     <CardContent className="p-6">
