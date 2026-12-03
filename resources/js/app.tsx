@@ -1,8 +1,10 @@
+import 'nprogress/nprogress.css';
 import '../css/app.css';
 
 import { Toaster } from '@/components/ui/sonner';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import NProgress from 'nprogress';
 import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { toast } from 'sonner';
@@ -14,6 +16,14 @@ declare global {
 }
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+router.on('start', (event) => {
+    if (event.detail.visit.showProgress !== false) NProgress.start();
+});
+
+router.on('finish', (event) => {
+    if (event.detail.visit.showProgress !== false) NProgress.done();
+});
 
 router.on('success', (event) => {
     const pageProps = event.detail.page.props as {
@@ -31,7 +41,8 @@ router.on('success', (event) => {
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
-    resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx')).then((m) => m.default),
+    resolve: (name) =>
+        resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx')).then((m) => m.default),
     setup({ el, App, props }) {
         const root = createRoot(el);
 
@@ -42,9 +53,7 @@ createInertiaApp({
             </>,
         );
     },
-    progress: {
-        color: '#4B5563',
-    },
+    progress: false,
 });
 
 // This will set light / dark mode on load...
