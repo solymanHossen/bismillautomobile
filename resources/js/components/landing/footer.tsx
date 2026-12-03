@@ -131,10 +131,10 @@ export function Footer() {
     const scrollToTop = () =>
         window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     return (
-        <footer aria-label="Site footer" className="bg-muted/40 text-foreground font-sans">
+        <footer aria-label="Site footer" className="bg-secondary/80 text-foreground border-primary/60 border-t-2 font-sans">
             <div className="mx-auto max-w-7xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16 lg:px-8">
                 <div className="grid grid-cols-1 items-start gap-10 pb-10 sm:grid-cols-2 xl:grid-cols-12 xl:gap-10">
-                    <div className="xl:col-span-4">
+                    <div className="border-border/90 border-b pb-8 sm:border-b-0 sm:pb-0 xl:col-span-4 xl:self-stretch xl:border-r xl:pr-8">
                         <Link href="/" aria-label="Bismillah Automobile home" className={`inline-flex min-h-11 items-center rounded-lg ${focus}`}>
                             <BrandLogo />
                         </Link>
@@ -161,7 +161,7 @@ export function Footer() {
                             </div>
                         )}
                     </div>
-                    <div className="grid grid-cols-2 gap-5 xl:col-span-4">
+                    <div className="border-border/90 grid grid-cols-2 gap-5 border-b pb-8 sm:border-b-0 sm:border-l sm:pb-0 sm:pl-8 xl:col-span-4 xl:border-l-0 xl:pl-0">
                         <nav aria-labelledby="footer-explore-heading">
                             <h2 id="footer-explore-heading" className="mb-3 text-sm font-extrabold">
                                 Explore
@@ -197,7 +197,7 @@ export function Footer() {
                             </ul>
                         </nav>
                     </div>
-                    <div className="bg-card rounded-3xl p-5 shadow-xs sm:col-span-2 sm:p-6 xl:col-span-4">
+                    <div className="bg-card border-border/90 rounded-3xl border p-5 shadow-xs sm:col-span-2 sm:p-6 xl:col-span-4">
                         <h2 className="text-lg font-extrabold">Talk to our team</h2>
                         <p className="text-muted-foreground mt-2 mb-5 text-sm leading-6">Contact the workshop or plan your next journey.</p>
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
@@ -240,7 +240,7 @@ export function Footer() {
                         </div>
                     </div>
                 </div>
-                <div className="text-muted-foreground flex flex-col items-start justify-between gap-4 pt-6 pr-16 text-sm leading-6 sm:flex-row sm:items-center sm:pr-20">
+                <div className="text-muted-foreground border-border/90 flex flex-col items-start justify-between gap-4 border-t pt-6 pr-16 text-sm leading-6 sm:flex-row sm:items-center sm:pr-20">
                     <p>
                         © {new Date().getFullYear()} {settings.copyright}
                     </p>
