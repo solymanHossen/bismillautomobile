@@ -252,16 +252,13 @@
   }
 }
 
-/* Match the installed NProgress package to the site's brand color. */
+/* A clean, slightly thicker top bar using the installed NProgress package. */
 #nprogress .bar {
+  height: 3px;
   background: var(--primary);
 }
 
 #nprogress .peg {
-  box-shadow: 0 0 10px var(--primary), 0 0 5px var(--primary);
-}
-
-#nprogress .spinner-icon {
-  border-top-color: var(--primary);
-  border-left-color: var(--primary);
+  box-shadow: 0 0 6px color-mix(in oklch, var(--primary) 60%, transparent),
+    0 0 3px color-mix(in oklch, var(--primary) 40%, transparent);
 }

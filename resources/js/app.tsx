@@ -17,6 +17,8 @@ declare global {
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+NProgress.configure({ showSpinner: false, speed: 250, easing: 'ease-out' });
+
 router.on('start', (event) => {
     if (event.detail.visit.showProgress !== false) NProgress.start();
 });
