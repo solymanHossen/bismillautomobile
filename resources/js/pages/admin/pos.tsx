@@ -247,266 +247,280 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <Card variant="panel" className="p-5">
                         <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Today&apos;s Bills</p>
-                        <p className="mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                        <p className="mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight break-words tabular-nums sm:text-3xl">
                             {todayStats.count}
                         </p>
                     </Card>
                     <Card variant="panel" className="p-5">
                         <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Today&apos;s Sales</p>
-                        <p className="text-primary mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                        <p className="text-primary mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight break-words tabular-nums sm:text-3xl">
                             ৳{todayStats.salesTotal.toLocaleString()}
                         </p>
                     </Card>
                     <Card variant="panel" className="p-5">
                         <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Collected</p>
-                        <p className="mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight text-emerald-600 tabular-nums sm:text-3xl dark:text-emerald-400">
+                        <p className="mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight break-words text-emerald-600 tabular-nums sm:text-3xl dark:text-emerald-400">
                             ৳{todayStats.collectedTotal.toLocaleString()}
                         </p>
                     </Card>
                     <Card variant="panel" className="p-5">
                         <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Today&apos;s Due</p>
-                        <p className="text-destructive mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                        <p className="text-destructive mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight break-words tabular-nums sm:text-3xl">
                             ৳{todayStats.dueTotal.toLocaleString()}
                         </p>
                     </Card>
                 </div>
 
                 {/* POS Workspace */}
-                <div className="grid gap-5 lg:grid-cols-12">
-                    {/* Left: Product Picker */}
-                    <Card variant="panel" className="bg-card lg:col-span-7">
-                        <CardHeader className="gap-2 space-y-0 p-6">
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Select Parts / Items</CardTitle>
-                                    <CardDescription className="text-sm leading-7">Click any item to add to counter bill.</CardDescription>
+                <section aria-label="Counter sale workspace" className="@container/pos min-w-0">
+                    <div className="grid min-w-0 items-start gap-5 @5xl/pos:grid-cols-12">
+                        {/* Left: Product Picker */}
+                        <Card variant="panel" className="@container/picker overflow-hidden @5xl/pos:col-span-7">
+                            <CardHeader className="gap-2 space-y-0 p-6">
+                                <div className="flex min-w-0 flex-col gap-4 @xl/picker:flex-row @xl/picker:items-center @xl/picker:justify-between">
+                                    <div className="min-w-0">
+                                        <CardTitle className="text-lg leading-normal font-bold tracking-tight">Select Parts / Items</CardTitle>
+                                        <CardDescription className="text-sm leading-7">Click any item to add to counter bill.</CardDescription>
+                                    </div>
+                                    <div className="relative w-full @xl/picker:w-64 @xl/picker:shrink-0">
+                                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                        <Input
+                                            density="comfortable"
+                                            value={search}
+                                            onChange={(e) => setSearch(e.target.value)}
+                                            placeholder="Search name, SKU, brand..."
+                                            className="pl-9"
+                                        />
+                                    </div>
                                 </div>
-                                <div className="relative w-full sm:w-64">
-                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+
+                                {/* Quick Custom / Labor Item */}
+                                <div className="border-border bg-muted/30 flex min-w-0 flex-col gap-2 rounded-xl border p-3 @lg/picker:flex-row @lg/picker:items-center">
                                     <Input
                                         density="comfortable"
-                                        value={search}
-                                        onChange={(e) => setSearch(e.target.value)}
-                                        placeholder="Search name, SKU, brand..."
-                                        className="pl-9"
+                                        value={customName}
+                                        onChange={(e) => setCustomName(e.target.value)}
+                                        placeholder="Custom service / labor (e.g. Oil Change Labor)"
+                                        className="min-w-0 flex-1"
                                     />
+                                    <Input
+                                        density="comfortable"
+                                        type="number"
+                                        min={0}
+                                        value={customPrice}
+                                        onChange={(e) => setCustomPrice(e.target.value)}
+                                        placeholder="৳ Price"
+                                        className="w-full font-mono @lg/picker:w-28 @lg/picker:shrink-0"
+                                    />
+                                    <Button type="button" size="comfortable" variant="secondary" onClick={addCustomItemToCart} className="gap-1">
+                                        <Plus className="h-3.5 w-3.5" />
+                                        Add
+                                    </Button>
                                 </div>
-                            </div>
-
-                            {/* Quick Custom / Labor Item */}
-                            <div className="border-border bg-muted/30 flex flex-col gap-2 rounded-xl border p-3 sm:flex-row">
-                                <Input
-                                    density="comfortable"
-                                    value={customName}
-                                    onChange={(e) => setCustomName(e.target.value)}
-                                    placeholder="Custom service / labor (e.g. Oil Change Labor)"
-                                    className="flex-1"
-                                />
-                                <Input
-                                    density="comfortable"
-                                    type="number"
-                                    min={0}
-                                    value={customPrice}
-                                    onChange={(e) => setCustomPrice(e.target.value)}
-                                    placeholder="৳ Price"
-                                    className="w-full font-mono sm:w-28"
-                                />
-                                <Button type="button" size="comfortable" variant="secondary" onClick={addCustomItemToCart} className="gap-1">
-                                    <Plus className="h-3.5 w-3.5" />
-                                    Add
-                                </Button>
-                            </div>
-                        </CardHeader>
-                        <Separator />
-                        <CardContent className="p-5">
-                            <div className="grid max-h-[430px] gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
-                                {filteredProducts.map((product) => {
-                                    const stock = product.stockQty ?? 0;
-                                    return (
-                                        <Button
-                                            data-product-option="true"
-                                            variant="outline"
-                                            key={product.slug}
-                                            type="button"
-                                            disabled={stock <= 0}
-                                            onClick={() => addProductToCart(product)}
-                                            className="border-border bg-background hover:border-primary/40 hover:bg-muted/20 h-auto min-h-16 w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl p-3 text-left whitespace-normal shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                                        >
-                                            <div className="min-w-0 space-y-0.5">
-                                                <p className="text-foreground truncate text-sm font-bold">{product.name}</p>
-                                                <div className="text-muted-foreground flex items-center gap-2 text-sm">
-                                                    <span className="font-mono">{product.sku}</span>
-                                                    <span>•</span>
-                                                    <span className={stock <= 5 ? 'font-bold text-amber-600' : ''}>Stock: {stock}</span>
-                                                </div>
-                                            </div>
-                                            <span className="text-primary shrink-0 font-mono text-sm font-extrabold">{product.price}</span>
-                                        </Button>
-                                    );
-                                })}
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Right: Active Cart & Checkout */}
-                    <Card variant="panel" className="overflow-hidden">
-                        <CardHeader className="gap-2 space-y-0 p-6">
-                            <div className="flex items-center justify-between">
-                                <CardTitle className="flex items-center gap-2 text-lg leading-normal font-bold tracking-tight">
-                                    <ShoppingCart className="text-primary h-4 w-4" />
-                                    Counter Bill ({cart.length})
-                                </CardTitle>
-                                {cart.length > 0 && (
-                                    <Button type="button" variant="ghost" size="comfortable" onClick={() => setCart([])} className="text-destructive">
-                                        Clear
-                                    </Button>
-                                )}
-                            </div>
-                        </CardHeader>
-                        <Separator />
-                        <CardContent className="p-0">
-                            <form onSubmit={completeSale}>
-                                {cart.length === 0 ? (
-                                    <DataListEmpty>Cart is empty. Click products on the left to start billing.</DataListEmpty>
+                            </CardHeader>
+                            <Separator />
+                            <CardContent className="p-5">
+                                {filteredProducts.length === 0 ? (
+                                    <DataListEmpty>No items match your search.</DataListEmpty>
                                 ) : (
-                                    <DataList className="max-h-56 overflow-y-auto">
-                                        {cart.map((item) => (
-                                            <DataListRow key={item.key} className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
-                                                <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
-                                                    <p className="text-foreground truncate text-sm font-bold">{item.itemName}</p>
-                                                    <div className="mt-1 flex items-center gap-1.5">
-                                                        <span className="text-muted-foreground text-sm">৳</span>
-                                                        <Input
-                                                            density="comfortable"
-                                                            type="number"
-                                                            min={0}
-                                                            value={item.unitPrice}
-                                                            onChange={(e) => updateCartPrice(item.key, Number(e.target.value) || 0)}
-                                                            className="w-20 font-mono"
-                                                        />
+                                    <div className="grid max-h-[430px] min-w-0 gap-2.5 overflow-y-auto @xl/picker:grid-cols-2">
+                                        {filteredProducts.map((product) => {
+                                            const stock = product.stockQty ?? 0;
+                                            return (
+                                                <Button
+                                                    data-product-option="true"
+                                                    variant="outline"
+                                                    key={product.slug}
+                                                    type="button"
+                                                    disabled={stock <= 0}
+                                                    onClick={() => addProductToCart(product)}
+                                                    className="border-border bg-background hover:border-primary/40 hover:bg-muted/20 h-auto min-h-16 w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl p-3 text-left whitespace-normal shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    <div className="min-w-0 space-y-0.5">
+                                                        <p className="text-foreground truncate text-sm font-bold">{product.name}</p>
+                                                        <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                                                            <span className="font-mono break-all">{product.sku}</span>
+                                                            <span>•</span>
+                                                            <span className={stock <= 5 ? 'font-bold text-amber-600' : ''}>Stock: {stock}</span>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                                <div className="flex items-center gap-1">
-                                                    <Button
-                                                        aria-label="Decrease quantity"
-                                                        type="button"
-                                                        size="icon-lg"
-                                                        variant="outline"
-                                                        onClick={() => updateCartQty(item.key, -1)}
-                                                    >
-                                                        <Minus className="h-3 w-3" />
-                                                    </Button>
-                                                    <span className="w-6 text-center font-mono text-sm font-bold">{item.quantity}</span>
-                                                    <Button
-                                                        aria-label="Increase quantity"
-                                                        type="button"
-                                                        size="icon-lg"
-                                                        variant="outline"
-                                                        onClick={() => updateCartQty(item.key, 1)}
-                                                    >
-                                                        <Plus className="h-3 w-3" />
-                                                    </Button>
-                                                </div>
-                                                <span className="text-primary w-16 text-right font-mono text-sm font-extrabold">
-                                                    ৳{(item.unitPrice * item.quantity).toLocaleString()}
-                                                </span>
-                                            </DataListRow>
-                                        ))}
-                                    </DataList>
+                                                    <span className="text-primary shrink-0 text-right font-mono text-sm font-extrabold tabular-nums">
+                                                        {product.price}
+                                                    </span>
+                                                </Button>
+                                            );
+                                        })}
+                                    </div>
                                 )}
+                            </CardContent>
+                        </Card>
 
-                                <DataListFooter className="space-y-4">
-                                    <div className="grid gap-3 sm:grid-cols-2">
-                                        <div className="space-y-1">
-                                            <Label className="text-sm leading-6 font-semibold">Customer Name</Label>
-                                            <Input
-                                                density="comfortable"
-                                                value={customerName}
-                                                onChange={(e) => setCustomerName(e.target.value)}
-                                                placeholder="Walk-in Customer"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label className="text-sm leading-6 font-semibold">Phone (Optional)</Label>
-                                            <Input
-                                                density="comfortable"
-                                                value={customerPhone}
-                                                onChange={(e) => setCustomerPhone(e.target.value)}
-                                                placeholder="01XXXXXXXXX"
-                                            />
-                                        </div>
-                                    </div>
+                        {/* Right: Active Cart & Checkout */}
+                        <Card variant="panel" className="@container/checkout overflow-hidden @5xl/pos:col-span-5">
+                            <CardHeader className="gap-2 space-y-0 p-6">
+                                <div className="flex items-center justify-between">
+                                    <CardTitle className="flex items-center gap-2 text-lg leading-normal font-bold tracking-tight">
+                                        <ShoppingCart className="text-primary h-4 w-4" />
+                                        Counter Bill ({cart.length})
+                                    </CardTitle>
+                                    {cart.length > 0 && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="comfortable"
+                                            onClick={() => setCart([])}
+                                            className="text-destructive"
+                                        >
+                                            Clear
+                                        </Button>
+                                    )}
+                                </div>
+                            </CardHeader>
+                            <Separator />
+                            <CardContent className="p-0">
+                                <form onSubmit={completeSale}>
+                                    {cart.length === 0 ? (
+                                        <DataListEmpty>Cart is empty. Click products on the left to start billing.</DataListEmpty>
+                                    ) : (
+                                        <DataList className="max-h-56 overflow-y-auto">
+                                            {cart.map((item) => (
+                                                <DataListRow key={item.key} className="space-y-3">
+                                                    <p className="text-foreground text-sm leading-6 font-bold break-words">{item.itemName}</p>
+                                                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+                                                        <div className="flex shrink-0 items-center gap-1.5">
+                                                            <span className="text-muted-foreground text-sm">৳</span>
+                                                            <Input
+                                                                density="comfortable"
+                                                                type="number"
+                                                                min={0}
+                                                                value={item.unitPrice}
+                                                                onChange={(e) => updateCartPrice(item.key, Number(e.target.value) || 0)}
+                                                                className="w-20 font-mono"
+                                                            />
+                                                        </div>
+                                                        <div className="flex items-center gap-1">
+                                                            <Button
+                                                                aria-label="Decrease quantity"
+                                                                type="button"
+                                                                size="icon-lg"
+                                                                variant="outline"
+                                                                onClick={() => updateCartQty(item.key, -1)}
+                                                            >
+                                                                <Minus className="h-3 w-3" />
+                                                            </Button>
+                                                            <span className="w-6 text-center font-mono text-sm font-bold">{item.quantity}</span>
+                                                            <Button
+                                                                aria-label="Increase quantity"
+                                                                type="button"
+                                                                size="icon-lg"
+                                                                variant="outline"
+                                                                onClick={() => updateCartQty(item.key, 1)}
+                                                            >
+                                                                <Plus className="h-3 w-3" />
+                                                            </Button>
+                                                        </div>
+                                                        <span className="text-primary ml-auto text-right font-mono text-sm font-extrabold tabular-nums">
+                                                            ৳{(item.unitPrice * item.quantity).toLocaleString()}
+                                                        </span>
+                                                    </div>
+                                                </DataListRow>
+                                            ))}
+                                        </DataList>
+                                    )}
 
-                                    <div className="grid gap-3 sm:grid-cols-3">
-                                        <div className="space-y-1">
-                                            <Label className="text-sm leading-6 font-semibold">Discount (৳)</Label>
-                                            <Input
-                                                density="comfortable"
-                                                type="number"
-                                                min={0}
-                                                value={discount}
-                                                onChange={(e) => setDiscount(e.target.value)}
-                                                className="font-mono"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label className="text-sm leading-6 font-semibold">Payment</Label>
-                                            <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as typeof paymentMethod)}>
-                                                <SelectTrigger density="comfortable">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                                    <SelectItem value="cash">Cash</SelectItem>
-                                                    <SelectItem value="bkash">bKash</SelectItem>
-                                                    <SelectItem value="nagad">Nagad</SelectItem>
-                                                    <SelectItem value="bank">Bank</SelectItem>
-                                                    <SelectItem value="due">Full Due</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label className="text-sm leading-6 font-semibold">Paid (৳)</Label>
-                                            <Input
-                                                density="comfortable"
-                                                type="number"
-                                                min={0}
-                                                max={totalAmount}
-                                                disabled={paymentMethod === 'due'}
-                                                value={paymentMethod === 'due' ? '0' : paidAmount}
-                                                onChange={(e) => setPaidAmount(e.target.value)}
-                                                placeholder={String(totalAmount)}
-                                                className="font-mono"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="border-border bg-muted/30 space-y-1.5 rounded-xl border p-3 text-sm">
-                                        <div className="flex justify-between">
-                                            <span className="text-muted-foreground">Subtotal</span>
-                                            <span className="font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
-                                        </div>
-                                        {discountNum > 0 && (
-                                            <div className="flex justify-between text-emerald-600">
-                                                <span>Discount</span>
-                                                <span className="font-mono font-semibold">-৳{discountNum.toLocaleString()}</span>
+                                    <DataListFooter className="space-y-4">
+                                        <div className="grid min-w-0 gap-3 @sm/checkout:grid-cols-2">
+                                            <div className="space-y-1">
+                                                <Label className="text-sm leading-6 font-semibold">Customer Name</Label>
+                                                <Input
+                                                    density="comfortable"
+                                                    value={customerName}
+                                                    onChange={(e) => setCustomerName(e.target.value)}
+                                                    placeholder="Walk-in Customer"
+                                                />
                                             </div>
-                                        )}
-                                        <Separator />
-                                        <div className="flex justify-between text-sm font-extrabold">
-                                            <span>Net Payable</span>
-                                            <span className="text-primary font-mono">৳{totalAmount.toLocaleString()}</span>
+                                            <div className="space-y-1">
+                                                <Label className="text-sm leading-6 font-semibold">Phone (Optional)</Label>
+                                                <Input
+                                                    density="comfortable"
+                                                    value={customerPhone}
+                                                    onChange={(e) => setCustomerPhone(e.target.value)}
+                                                    placeholder="01XXXXXXXXX"
+                                                />
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    <Button size="comfortable" type="submit" disabled={submitting || cart.length === 0} className="w-full gap-2">
-                                        <Receipt className="h-4 w-4" />
-                                        <span>{submitting ? 'Processing...' : `Complete Sale (৳${totalAmount.toLocaleString()})`}</span>
-                                    </Button>
-                                </DataListFooter>
-                            </form>
-                        </CardContent>
-                    </Card>
-                </div>
+                                        <div className="grid min-w-0 gap-3 @sm/checkout:grid-cols-3">
+                                            <div className="space-y-1">
+                                                <Label className="text-sm leading-6 font-semibold">Discount (৳)</Label>
+                                                <Input
+                                                    density="comfortable"
+                                                    type="number"
+                                                    min={0}
+                                                    value={discount}
+                                                    onChange={(e) => setDiscount(e.target.value)}
+                                                    className="font-mono"
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label className="text-sm leading-6 font-semibold">Payment</Label>
+                                                <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as typeof paymentMethod)}>
+                                                    <SelectTrigger density="comfortable">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                        <SelectItem value="cash">Cash</SelectItem>
+                                                        <SelectItem value="bkash">bKash</SelectItem>
+                                                        <SelectItem value="nagad">Nagad</SelectItem>
+                                                        <SelectItem value="bank">Bank</SelectItem>
+                                                        <SelectItem value="due">Full Due</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label className="text-sm leading-6 font-semibold">Paid (৳)</Label>
+                                                <Input
+                                                    density="comfortable"
+                                                    type="number"
+                                                    min={0}
+                                                    max={totalAmount}
+                                                    disabled={paymentMethod === 'due'}
+                                                    value={paymentMethod === 'due' ? '0' : paidAmount}
+                                                    onChange={(e) => setPaidAmount(e.target.value)}
+                                                    placeholder={String(totalAmount)}
+                                                    className="font-mono"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="border-border bg-muted/30 space-y-1.5 rounded-xl border p-3 text-sm">
+                                            <div className="flex justify-between">
+                                                <span className="text-muted-foreground">Subtotal</span>
+                                                <span className="font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
+                                            </div>
+                                            {discountNum > 0 && (
+                                                <div className="flex justify-between text-emerald-600">
+                                                    <span>Discount</span>
+                                                    <span className="font-mono font-semibold">-৳{discountNum.toLocaleString()}</span>
+                                                </div>
+                                            )}
+                                            <Separator />
+                                            <div className="flex justify-between text-sm font-extrabold">
+                                                <span>Net Payable</span>
+                                                <span className="text-primary font-mono">৳{totalAmount.toLocaleString()}</span>
+                                            </div>
+                                        </div>
+
+                                        <Button size="comfortable" type="submit" disabled={submitting || cart.length === 0} className="w-full gap-2">
+                                            <Receipt className="h-4 w-4" />
+                                            <span>{submitting ? 'Processing...' : `Complete Sale (৳${totalAmount.toLocaleString()})`}</span>
+                                        </Button>
+                                    </DataListFooter>
+                                </form>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </section>
 
                 {/* Recent POS Invoices */}
                 <Card variant="panel" className="overflow-hidden">
