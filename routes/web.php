@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AuditReportController;
+use App\Http\Controllers\Admin\AuthenticationSettingsController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\JobCardController;
@@ -487,7 +488,9 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
         Route::get('site-settings', [SiteSettingsController::class, 'index'])->name('site-settings.index');
         Route::patch('site-settings', [SiteSettingsController::class, 'update'])->name('site-settings.update');
-        Route::patch('site-settings/email-verification', [SiteSettingsController::class, 'toggleEmailVerification'])->name('site-settings.email-verification');
+        Route::get('authentication-settings', [AuthenticationSettingsController::class, 'index'])->name('authentication-settings.index');
+        Route::patch('authentication-settings', [AuthenticationSettingsController::class, 'update'])->name('authentication-settings.update');
+        Route::patch('site-settings/email-verification', [AuthenticationSettingsController::class, 'update'])->name('site-settings.email-verification');
 
         Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
         Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');

@@ -200,6 +200,8 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                         <SelectItem value="rent_cars">Rent Cars</SelectItem>
                                         <SelectItem value="services">Services</SelectItem>
                                         <SelectItem value="audit">Audit Settings</SelectItem>
+                                        <SelectItem value="authentication_settings">Authentication Settings</SelectItem>
+                                        <SelectItem value="site_settings">Website Settings</SelectItem>
                                     </SelectContent>
                                 </Select>
 

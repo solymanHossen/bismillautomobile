@@ -1,5 +1,4 @@
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,8 +8,8 @@ import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
-import { Globe, MailCheck, MapPin, Phone, Plus, Save, Share2, ShieldCheck, Trash2, Youtube } from 'lucide-react';
+import { Head, useForm } from '@inertiajs/react';
+import { Globe, MapPin, Phone, Plus, Save, Share2, Trash2, Youtube } from 'lucide-react';
 import { toast } from 'sonner';
 
 type SocialLinkItem = {
@@ -58,15 +57,14 @@ interface LandingContentData {
 interface SiteSettingsPageProps {
     footerSettings: FooterSettingsData;
     landingContent: LandingContentData;
-    emailVerificationEnabled?: boolean;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Footer & Media Settings', href: '/admin/site-settings' },
+    { title: 'Website Settings', href: '/admin/site-settings' },
 ];
 
-export default function AdminSiteSettings({ footerSettings, landingContent, emailVerificationEnabled = true }: SiteSettingsPageProps) {
+export default function AdminSiteSettings({ footerSettings, landingContent }: SiteSettingsPageProps) {
     const form = useForm({
         description: footerSettings.description,
         location: footerSettings.location,
@@ -129,69 +127,27 @@ export default function AdminSiteSettings({ footerSettings, landingContent, emai
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Site, FAQ & Media Settings" />
+            <Head title="Website Settings" />
 
             <DashboardPage>
-                {/* Super Admin Email Verification Toggle */}
-
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* Top Save Bar */}
                     <DashboardPageHeader>
                         <div className="min-w-0 space-y-1 sm:flex-1">
                             <div className="flex items-center gap-2">
                                 <Globe className="text-primary h-5 w-5" />
-                                <DashboardPageTitle>Site, FAQ, Reviews &amp; YouTube Settings</DashboardPageTitle>
+                                <DashboardPageTitle>Website Settings</DashboardPageTitle>
                             </div>
                             <DashboardPageDescription>
-                                Super Admin control for footer details, customer reviews, YouTube channel videos, and FAQ items.
+                                Manage business details, contact information, social links and YouTube content.
                             </DashboardPageDescription>
                         </div>
 
                         <Button size="comfortable" type="submit" disabled={form.processing} className="gap-2">
                             <Save className="h-4 w-4" />
-                            <span>{form.processing ? 'Saving...' : 'Save All Changes'}</span>
+                            <span>{form.processing ? 'Saving...' : 'Save Changes'}</span>
                         </Button>
                     </DashboardPageHeader>
-                    <Card variant="panel" className="bg-card">
-                        <CardHeader className="flex flex-col gap-2 space-y-0 p-6 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-start gap-3">
-                                <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-                                    <MailCheck className="h-5 w-5" />
-                                </div>
-                                <div className="space-y-1">
-                                    <div className="flex items-center gap-2">
-                                        <CardTitle className="text-lg leading-normal font-bold tracking-tight">Customer Email Verification</CardTitle>
-                                        <Badge
-                                            variant={emailVerificationEnabled ? 'soft' : 'secondary'}
-                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
-                                        >
-                                            {emailVerificationEnabled ? 'Enabled' : 'Disabled'}
-                                        </Badge>
-                                    </div>
-                                    <CardDescription className="text-sm leading-7">
-                                        When enabled, new customers must verify their email via SMTP link before accessing their account.
-                                    </CardDescription>
-                                </div>
-                            </div>
-
-                            <Button
-                                size="comfortable"
-                                type="button"
-                                variant={emailVerificationEnabled ? 'outline' : 'default'}
-                                onClick={() =>
-                                    router.patch(
-                                        '/admin/site-settings/email-verification',
-                                        { enabled: !emailVerificationEnabled },
-                                        { preserveScroll: true },
-                                    )
-                                }
-                                className="shrink-0 gap-1.5"
-                            >
-                                <ShieldCheck className="h-3.5 w-3.5" />
-                                <span>{emailVerificationEnabled ? 'Turn Off Verification' : 'Turn On Verification'}</span>
-                            </Button>
-                        </CardHeader>
-                    </Card>
 
                     <Card variant="panel" className="bg-card">
                         <CardContent className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-2">

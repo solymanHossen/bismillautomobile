@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\SiteSettings;
+use App\Services\AuthenticationSettings;
 use Closure;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\Request;
@@ -14,7 +14,7 @@ class EnsureEmailIsVerifiedIfEnabled
 {
     public function handle(Request $request, Closure $next, ?string $redirectToRoute = null): Response
     {
-        if (! SiteSettings::isEmailVerificationEnabled()) {
+        if (! AuthenticationSettings::isEmailVerificationEnabled()) {
             return $next($request);
         }
 

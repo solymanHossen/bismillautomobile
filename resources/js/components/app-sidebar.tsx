@@ -12,6 +12,7 @@ import {
     FileClock,
     Globe,
     HelpCircle,
+    KeyRound,
     LayoutGrid,
     MessageSquareQuote,
     Receipt,
@@ -184,7 +185,12 @@ export function AppSidebar() {
                               icon: FileClock,
                           },
                           {
-                              title: 'Footer & Site',
+                              title: 'Authentication',
+                              url: '/admin/authentication-settings',
+                              icon: KeyRound,
+                          },
+                          {
+                              title: 'Website Settings',
                               url: '/admin/site-settings',
                               icon: Globe,
                           },

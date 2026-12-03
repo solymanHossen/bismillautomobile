@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\SiteSettings;
+use App\Services\AuthenticationSettings;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +48,7 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        if (SiteSettings::isEmailVerificationEnabled()) {
+        if (AuthenticationSettings::isEmailVerificationEnabled()) {
             try {
                 event(new Registered($user));
             } catch (\Throwable $e) {
@@ -58,7 +58,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        if (SiteSettings::isEmailVerificationEnabled() && ! $user->hasVerifiedEmail()) {
+        if (AuthenticationSettings::isEmailVerificationEnabled() && ! $user->hasVerifiedEmail()) {
             return redirect()->route('verification.notice');
         }
 
