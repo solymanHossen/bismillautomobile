@@ -83,14 +83,14 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
         <section
             id="videos"
             aria-labelledby="videos-heading"
-            className="bg-background text-foreground relative isolate scroll-mt-24 overflow-hidden py-14 font-sans sm:py-20"
+            className="bg-muted text-foreground border-border/60 relative isolate scroll-mt-24 overflow-hidden border-y py-14 font-sans sm:py-20"
         >
             <div
                 className="pointer-events-none absolute inset-0 -z-10"
                 aria-hidden="true"
                 style={{
                     background:
-                        'radial-gradient(ellipse at 100% 0%, color-mix(in oklch, var(--primary) 3.5%, transparent), transparent 60%), linear-gradient(180deg, transparent, color-mix(in oklch, var(--muted) 50%, transparent))',
+                        'radial-gradient(ellipse at 100% 0%, color-mix(in oklch, var(--primary) 4%, transparent), transparent 55%), linear-gradient(135deg, color-mix(in oklch, var(--card) 35%, var(--muted)), color-mix(in oklch, var(--border) 25%, var(--muted)))',
                 }}
             />
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -106,7 +106,11 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
                         <p className="text-muted-foreground mt-3 text-base leading-7">Explore videos and updates from our channel.</p>
                     </div>
                     {channelUrl && (
-                        <Button asChild variant="secondary" className="h-12 shrink-0 self-start rounded-xl px-5 text-sm font-bold lg:self-auto">
+                        <Button
+                            asChild
+                            variant="secondary"
+                            className="bg-card text-foreground border-border/70 hover:bg-card/80 focus-visible:ring-primary h-12 shrink-0 self-start rounded-xl border px-5 text-sm font-bold shadow-xs lg:self-auto"
+                        >
                             <a href={channelUrl} target="_blank" rel="noopener noreferrer">
                                 <Youtube className="text-primary size-4" aria-hidden="true" />
                                 Visit YouTube channel
@@ -121,7 +125,7 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
                     tabIndex={0}
                     aria-label="Channel videos"
                     onKeyDownCapture={handleKey}
-                    className="focus-visible:ring-ring rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
+                    className="focus-visible:ring-primary focus-visible:ring-offset-muted rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
                 >
                     <CarouselContent className="-my-3 -ml-5 items-stretch py-3">
                         {validVideos.map((video, index) => (
@@ -137,7 +141,7 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
                                         lastTrigger.current = event.currentTarget;
                                         setActiveVideo(video);
                                     }}
-                                    className="group bg-card focus-visible:ring-primary flex h-full w-full flex-col overflow-hidden rounded-3xl border-0 text-left shadow-[0_4px_20px_-10px_rgba(15,23,42,0.13)] outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                                    className="group bg-card text-foreground border-border/60 hover:border-primary/20 focus-visible:ring-primary flex h-full w-full flex-col overflow-hidden rounded-3xl border text-left shadow-[0_8px_28px_-16px_rgba(15,23,42,0.18)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none"
                                 >
                                     <span className="bg-muted relative block aspect-video w-full overflow-hidden">
                                         <VideoThumbnail key={video.videoId} id={video.videoId} />
@@ -158,11 +162,11 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
                     <div className="mt-5 flex justify-end gap-2">
                         <CarouselPrevious
                             aria-label="Previous videos"
-                            className="bg-card text-foreground hover:bg-primary hover:text-primary-foreground static size-11 translate-y-0 rounded-full border-0 shadow-xs transition-colors motion-reduce:transition-none"
+                            className="bg-card text-foreground border-border/70 hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary static size-11 translate-y-0 rounded-full border shadow-xs transition-colors disabled:opacity-40 motion-reduce:transition-none"
                         />
                         <CarouselNext
                             aria-label="Next videos"
-                            className="bg-card text-foreground hover:bg-primary hover:text-primary-foreground static size-11 translate-y-0 rounded-full border-0 shadow-xs transition-colors motion-reduce:transition-none"
+                            className="bg-card text-foreground border-border/70 hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary static size-11 translate-y-0 rounded-full border shadow-xs transition-colors disabled:opacity-40 motion-reduce:transition-none"
                         />
                     </div>
                 </Carousel>
