@@ -6,7 +6,7 @@ export function DashboardPage({ className, children, ...props }: ComponentProps<
         <div
             data-slot="dashboard-page"
             className={cn(
-                'mx-auto flex w-full max-w-[100rem] min-w-0 flex-1 flex-col gap-6 px-4 pt-6 pb-10 sm:gap-7 sm:px-6 sm:pt-8 sm:pb-12 lg:px-9',
+                'flex w-full min-w-0 flex-1 flex-col gap-6 px-4 pt-6 pb-10 sm:gap-7 sm:px-6 sm:pt-8 sm:pb-12 lg:px-8',
                 className,
             )}
             {...props}

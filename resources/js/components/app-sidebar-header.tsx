@@ -46,7 +46,7 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
     return (
         <header
             data-slot="app-sidebar-header"
-            className="border-border/75 bg-card/95 sticky top-0 z-30 flex h-18 min-w-0 shrink-0 items-center justify-between gap-3 border-b px-4 backdrop-blur-xl sm:px-6 lg:px-9"
+            className="border-border/75 bg-card/95 sticky top-0 z-30 flex h-18 min-w-0 shrink-0 items-center justify-between gap-3 border-b px-4 backdrop-blur-xl sm:px-6 lg:px-8"
         >
             <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
                 <SidebarTrigger variant="toolbar" size="icon-lg" />
