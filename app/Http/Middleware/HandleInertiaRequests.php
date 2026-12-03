@@ -66,6 +66,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
                 'orderSuccess' => fn () => $request->session()->get('orderSuccess'),
                 'bookingSuccess' => fn () => $request->session()->get('bookingSuccess'),
+                'posInvoice' => fn () => $request->session()->get('posInvoice'),
             ],
             'siteSettings' => fn () => SiteSettings::getFooterConfig(),
             'adminNotifications' => fn () => $this->buildAdminNotifications($user, $permissions),

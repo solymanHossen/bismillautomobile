@@ -1,6 +1,7 @@
 import { PosReceiptModal } from '@/components/admin/pos-receipt-modal';
 import { DataList, DataListEmpty, DataListFooter, DataListRow } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,12 +10,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
+import { calculatePosDiscount, type PosDiscountType } from '@/lib/pos-discount';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { CheckCircle2, Minus, Plus, Printer, Receipt, Search, ShoppingCart, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 interface PosInvoiceItem {
@@ -82,6 +86,9 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
     const [discount, setDiscount] = useState('0');
+    const [discountPercent, setDiscountPercent] = useState('0');
+    const [discountType, setDiscountType] = useState<PosDiscountType>('fixed');
+    const saleRequestRef = useRef(false);
     const [paymentMethod, setPaymentMethod] = useState<'cash' | 'bkash' | 'nagad' | 'bank' | 'due'>('cash');
     const [paidAmount, setPaidAmount] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -113,6 +120,7 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
     }, [products, search]);
 
     const addProductToCart = (product: AutoProduct) => {
+        if (saleRequestRef.current) return;
         if (!product.id) return;
         const maxStock = product.stockQty ?? 0;
         if (maxStock <= 0) {
@@ -145,6 +153,7 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
     };
 
     const addCustomItemToCart = () => {
+        if (saleRequestRef.current) return;
         const name = customName.trim();
         const price = Math.max(0, Number(customPrice) || 0);
         if (!name) return;
@@ -186,23 +195,32 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
     };
 
     const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const discountNum = Math.min(subtotal, Math.max(0, Number(discount) || 0));
+    const discountInput = discountType === 'percentage' ? discountPercent : discount;
+    const discountResult = calculatePosDiscount(subtotal, discountType, discountInput);
+    const discountNum = discountResult.amount;
     const totalAmount = Math.max(0, subtotal - discountNum);
     const effectivePaid = paymentMethod === 'due' ? 0 : paidAmount === '' ? totalAmount : Math.min(totalAmount, Math.max(0, Number(paidAmount) || 0));
 
     const completeSale = (e: React.FormEvent) => {
         e.preventDefault();
+        if (saleRequestRef.current) return;
+        if (discountResult.error) {
+            toast.error(discountResult.error);
+            return;
+        }
         if (cart.length === 0) {
             toast.error('Add at least one item to the cart.');
             return;
         }
+        saleRequestRef.current = true;
         setSubmitting(true);
         router.post(
             '/admin/pos',
             {
                 customer_name: customerName.trim() || 'Walk-in Customer',
                 customer_phone: customerPhone.trim() || null,
-                discount: discountNum,
+                discount_type: discountType,
+                discount_value: discountResult.value,
                 paid_amount: effectivePaid,
                 payment_method: paymentMethod,
                 items: cart.map((i) => ({
@@ -219,6 +237,8 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                     setCustomerName('');
                     setCustomerPhone('');
                     setDiscount('0');
+                    setDiscountPercent('0');
+                    setDiscountType('fixed');
                     setPaidAmount('');
                     setPaymentMethod('cash');
                 },
@@ -226,7 +246,10 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                     const first = Object.values(errors)[0];
                     if (first) toast.error(String(first));
                 },
-                onFinish: () => setSubmitting(false),
+                onFinish: () => {
+                    setSubmitting(false);
+                    saleRequestRef.current = false;
+                },
             },
         );
     };
@@ -332,7 +355,7 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                                                     variant="outline"
                                                     key={product.slug}
                                                     type="button"
-                                                    disabled={stock <= 0}
+                                                    disabled={submitting || stock <= 0}
                                                     onClick={() => addProductToCart(product)}
                                                     className="border-border bg-background hover:border-primary/40 hover:bg-muted/20 h-auto min-h-16 w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl p-3 text-left whitespace-normal shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                                                 >
@@ -368,6 +391,7 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                                             type="button"
                                             variant="ghost"
                                             size="comfortable"
+                                            disabled={submitting}
                                             onClick={() => setCart([])}
                                             className="text-destructive"
                                         >
@@ -378,144 +402,215 @@ export default function AdminPos({ products, recentInvoices, todayStats }: Admin
                             </CardHeader>
                             <Separator />
                             <CardContent className="p-0">
-                                <form onSubmit={completeSale}>
-                                    {cart.length === 0 ? (
-                                        <DataListEmpty>Cart is empty. Click products on the left to start billing.</DataListEmpty>
-                                    ) : (
-                                        <DataList className="max-h-56 overflow-y-auto">
-                                            {cart.map((item) => (
-                                                <DataListRow key={item.key} className="space-y-3">
-                                                    <p className="text-foreground text-sm leading-6 font-bold break-words">{item.itemName}</p>
-                                                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-                                                        <div className="flex shrink-0 items-center gap-1.5">
-                                                            <span className="text-muted-foreground text-sm">৳</span>
-                                                            <Input
-                                                                density="comfortable"
-                                                                type="number"
-                                                                min={0}
-                                                                value={item.unitPrice}
-                                                                onChange={(e) => updateCartPrice(item.key, Number(e.target.value) || 0)}
-                                                                className="w-20 font-mono"
-                                                            />
+                                <form onSubmit={completeSale} aria-busy={submitting}>
+                                    <fieldset disabled={submitting} className="min-w-0">
+                                        {cart.length === 0 ? (
+                                            <DataListEmpty>Cart is empty. Click products on the left to start billing.</DataListEmpty>
+                                        ) : (
+                                            <DataList className="max-h-56 overflow-y-auto">
+                                                {cart.map((item) => (
+                                                    <DataListRow key={item.key} className="space-y-3">
+                                                        <p className="text-foreground text-sm leading-6 font-bold break-words">{item.itemName}</p>
+                                                        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+                                                            <div className="flex shrink-0 items-center gap-1.5">
+                                                                <span className="text-muted-foreground text-sm">৳</span>
+                                                                <Input
+                                                                    density="comfortable"
+                                                                    type="number"
+                                                                    min={0}
+                                                                    value={item.unitPrice}
+                                                                    onChange={(e) => updateCartPrice(item.key, Number(e.target.value) || 0)}
+                                                                    className="w-20 font-mono"
+                                                                />
+                                                            </div>
+                                                            <div className="flex items-center gap-1">
+                                                                <Button
+                                                                    aria-label="Decrease quantity"
+                                                                    type="button"
+                                                                    size="icon-lg"
+                                                                    variant="outline"
+                                                                    onClick={() => updateCartQty(item.key, -1)}
+                                                                >
+                                                                    <Minus className="h-3 w-3" />
+                                                                </Button>
+                                                                <span className="w-6 text-center font-mono text-sm font-bold">{item.quantity}</span>
+                                                                <Button
+                                                                    aria-label="Increase quantity"
+                                                                    type="button"
+                                                                    size="icon-lg"
+                                                                    variant="outline"
+                                                                    onClick={() => updateCartQty(item.key, 1)}
+                                                                >
+                                                                    <Plus className="h-3 w-3" />
+                                                                </Button>
+                                                            </div>
+                                                            <span className="text-primary ml-auto text-right font-mono text-sm font-extrabold tabular-nums">
+                                                                ৳{(item.unitPrice * item.quantity).toLocaleString()}
+                                                            </span>
                                                         </div>
-                                                        <div className="flex items-center gap-1">
-                                                            <Button
-                                                                aria-label="Decrease quantity"
-                                                                type="button"
-                                                                size="icon-lg"
-                                                                variant="outline"
-                                                                onClick={() => updateCartQty(item.key, -1)}
-                                                            >
-                                                                <Minus className="h-3 w-3" />
-                                                            </Button>
-                                                            <span className="w-6 text-center font-mono text-sm font-bold">{item.quantity}</span>
-                                                            <Button
-                                                                aria-label="Increase quantity"
-                                                                type="button"
-                                                                size="icon-lg"
-                                                                variant="outline"
-                                                                onClick={() => updateCartQty(item.key, 1)}
-                                                            >
-                                                                <Plus className="h-3 w-3" />
-                                                            </Button>
-                                                        </div>
-                                                        <span className="text-primary ml-auto text-right font-mono text-sm font-extrabold tabular-nums">
-                                                            ৳{(item.unitPrice * item.quantity).toLocaleString()}
-                                                        </span>
-                                                    </div>
-                                                </DataListRow>
-                                            ))}
-                                        </DataList>
-                                    )}
+                                                    </DataListRow>
+                                                ))}
+                                            </DataList>
+                                        )}
 
-                                    <DataListFooter className="space-y-4">
-                                        <div className="grid min-w-0 gap-3 @sm/checkout:grid-cols-2">
-                                            <div className="space-y-1">
-                                                <Label className="text-sm leading-6 font-semibold">Customer Name</Label>
-                                                <Input
-                                                    density="comfortable"
-                                                    value={customerName}
-                                                    onChange={(e) => setCustomerName(e.target.value)}
-                                                    placeholder="Walk-in Customer"
-                                                />
-                                            </div>
-                                            <div className="space-y-1">
-                                                <Label className="text-sm leading-6 font-semibold">Phone (Optional)</Label>
-                                                <Input
-                                                    density="comfortable"
-                                                    value={customerPhone}
-                                                    onChange={(e) => setCustomerPhone(e.target.value)}
-                                                    placeholder="01XXXXXXXXX"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="grid min-w-0 gap-3 @sm/checkout:grid-cols-3">
-                                            <div className="space-y-1">
-                                                <Label className="text-sm leading-6 font-semibold">Discount (৳)</Label>
-                                                <Input
-                                                    density="comfortable"
-                                                    type="number"
-                                                    min={0}
-                                                    value={discount}
-                                                    onChange={(e) => setDiscount(e.target.value)}
-                                                    className="font-mono"
-                                                />
-                                            </div>
-                                            <div className="space-y-1">
-                                                <Label className="text-sm leading-6 font-semibold">Payment</Label>
-                                                <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as typeof paymentMethod)}>
-                                                    <SelectTrigger density="comfortable">
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                                        <SelectItem value="cash">Cash</SelectItem>
-                                                        <SelectItem value="bkash">bKash</SelectItem>
-                                                        <SelectItem value="nagad">Nagad</SelectItem>
-                                                        <SelectItem value="bank">Bank</SelectItem>
-                                                        <SelectItem value="due">Full Due</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="space-y-1">
-                                                <Label className="text-sm leading-6 font-semibold">Paid (৳)</Label>
-                                                <Input
-                                                    density="comfortable"
-                                                    type="number"
-                                                    min={0}
-                                                    max={totalAmount}
-                                                    disabled={paymentMethod === 'due'}
-                                                    value={paymentMethod === 'due' ? '0' : paidAmount}
-                                                    onChange={(e) => setPaidAmount(e.target.value)}
-                                                    placeholder={String(totalAmount)}
-                                                    className="font-mono"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="border-border bg-muted/30 space-y-1.5 rounded-xl border p-3 text-sm">
-                                            <div className="flex justify-between">
-                                                <span className="text-muted-foreground">Subtotal</span>
-                                                <span className="font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
-                                            </div>
-                                            {discountNum > 0 && (
-                                                <div className="flex justify-between text-emerald-600">
-                                                    <span>Discount</span>
-                                                    <span className="font-mono font-semibold">-৳{discountNum.toLocaleString()}</span>
+                                        <DataListFooter className="space-y-4">
+                                            <div className="grid min-w-0 gap-3 @sm/checkout:grid-cols-2">
+                                                <div className="space-y-1">
+                                                    <Label className="text-sm leading-6 font-semibold">Customer Name</Label>
+                                                    <Input
+                                                        density="comfortable"
+                                                        value={customerName}
+                                                        onChange={(e) => setCustomerName(e.target.value)}
+                                                        placeholder="Walk-in Customer"
+                                                    />
                                                 </div>
-                                            )}
-                                            <Separator />
-                                            <div className="flex justify-between text-sm font-extrabold">
-                                                <span>Net Payable</span>
-                                                <span className="text-primary font-mono">৳{totalAmount.toLocaleString()}</span>
+                                                <div className="space-y-1">
+                                                    <Label className="text-sm leading-6 font-semibold">Phone (Optional)</Label>
+                                                    <Input
+                                                        density="comfortable"
+                                                        value={customerPhone}
+                                                        onChange={(e) => setCustomerPhone(e.target.value)}
+                                                        placeholder="01XXXXXXXXX"
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
 
-                                        <Button size="comfortable" type="submit" disabled={submitting || cart.length === 0} className="w-full gap-2">
-                                            <Receipt className="h-4 w-4" />
-                                            <span>{submitting ? 'Processing...' : `Complete Sale (৳${totalAmount.toLocaleString()})`}</span>
-                                        </Button>
-                                    </DataListFooter>
+                                            <div className="border-border/70 bg-muted/30 space-y-3 rounded-2xl border p-3 @sm/checkout:p-4">
+                                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                                    <Label htmlFor="pos-discount" className="text-sm leading-6 font-semibold">
+                                                        Discount
+                                                    </Label>
+                                                    <ToggleGroup
+                                                        type="single"
+                                                        value={discountType}
+                                                        onValueChange={(value) => {
+                                                            if (value === 'fixed' || value === 'percentage') setDiscountType(value);
+                                                        }}
+                                                        disabled={submitting}
+                                                        aria-label="Discount type"
+                                                        className="bg-muted/80 gap-1 rounded-xl p-1"
+                                                    >
+                                                        <ToggleGroupItem
+                                                            value="fixed"
+                                                            aria-label="Discount in taka"
+                                                            className="data-[state=on]:bg-card data-[state=on]:text-primary h-11 rounded-lg px-3 text-sm font-semibold data-[state=on]:shadow-xs"
+                                                        >
+                                                            <span aria-hidden="true">৳</span>Amount
+                                                        </ToggleGroupItem>
+                                                        <ToggleGroupItem
+                                                            value="percentage"
+                                                            aria-label="Discount in percent"
+                                                            className="data-[state=on]:bg-card data-[state=on]:text-primary h-11 rounded-lg px-3 text-sm font-semibold data-[state=on]:shadow-xs"
+                                                        >
+                                                            <span aria-hidden="true">%</span>Percent
+                                                        </ToggleGroupItem>
+                                                    </ToggleGroup>
+                                                </div>
+                                                <div className="relative">
+                                                    <span
+                                                        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-base font-semibold"
+                                                        aria-hidden="true"
+                                                    >
+                                                        {discountType === 'percentage' ? '%' : '৳'}
+                                                    </span>
+                                                    <Input
+                                                        id="pos-discount"
+                                                        density="comfortable"
+                                                        type="number"
+                                                        inputMode={discountType === 'percentage' ? 'decimal' : 'numeric'}
+                                                        min={0}
+                                                        max={discountType === 'percentage' ? 100 : undefined}
+                                                        step={discountType === 'percentage' ? '0.01' : '1'}
+                                                        value={discountInput}
+                                                        onChange={(event) =>
+                                                            discountType === 'percentage'
+                                                                ? setDiscountPercent(event.target.value)
+                                                                : setDiscount(event.target.value)
+                                                        }
+                                                        aria-label={discountType === 'percentage' ? 'Discount percentage' : 'Discount amount'}
+                                                        aria-invalid={Boolean(discountResult.error)}
+                                                        aria-describedby={discountResult.error ? 'pos-discount-error' : 'pos-discount-help'}
+                                                        className="pl-9 text-base font-semibold tabular-nums"
+                                                    />
+                                                </div>
+                                                <InputError id="pos-discount-error" role="alert" message={discountResult.error} />
+                                                {!discountResult.error && (
+                                                    <p id="pos-discount-help" className="text-muted-foreground text-sm leading-6" aria-live="polite">
+                                                        {discountType === 'percentage'
+                                                            ? `${discountResult.value.toLocaleString()}% of ৳${subtotal.toLocaleString()} = ৳${discountNum.toLocaleString()} off`
+                                                            : discountResult.value > subtotal
+                                                              ? 'Discount is capped at the subtotal.'
+                                                              : `৳${discountNum.toLocaleString()} off this bill`}
+                                                        {discountResult.rounded && <span className="block">Rounded to the nearest taka.</span>}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div className="grid min-w-0 gap-3 @sm/checkout:grid-cols-2">
+                                                <div className="space-y-1">
+                                                    <Label className="text-sm leading-6 font-semibold">Payment</Label>
+                                                    <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as typeof paymentMethod)}>
+                                                        <SelectTrigger density="comfortable">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                            <SelectItem value="cash">Cash</SelectItem>
+                                                            <SelectItem value="bkash">bKash</SelectItem>
+                                                            <SelectItem value="nagad">Nagad</SelectItem>
+                                                            <SelectItem value="bank">Bank</SelectItem>
+                                                            <SelectItem value="due">Full Due</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <Label className="text-sm leading-6 font-semibold">Paid (৳)</Label>
+                                                    <Input
+                                                        density="comfortable"
+                                                        type="number"
+                                                        min={0}
+                                                        max={totalAmount}
+                                                        disabled={paymentMethod === 'due'}
+                                                        value={paymentMethod === 'due' ? '0' : paidAmount}
+                                                        onChange={(e) => setPaidAmount(e.target.value)}
+                                                        placeholder={String(totalAmount)}
+                                                        className="font-mono"
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="border-border bg-muted/30 space-y-1.5 rounded-xl border p-3 text-sm">
+                                                <div className="flex justify-between">
+                                                    <span className="text-muted-foreground">Subtotal</span>
+                                                    <span className="font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
+                                                </div>
+                                                {discountNum > 0 && (
+                                                    <div className="flex justify-between text-emerald-600">
+                                                        <span>
+                                                            {discountType === 'percentage'
+                                                                ? `Discount (${discountResult.value.toLocaleString()}%)`
+                                                                : 'Discount'}
+                                                        </span>
+                                                        <span className="font-mono font-semibold">-৳{discountNum.toLocaleString()}</span>
+                                                    </div>
+                                                )}
+                                                <Separator />
+                                                <div className="flex justify-between text-sm font-extrabold">
+                                                    <span>Net Payable</span>
+                                                    <span className="text-primary font-mono">৳{totalAmount.toLocaleString()}</span>
+                                                </div>
+                                            </div>
+
+                                            <Button
+                                                size="comfortable"
+                                                type="submit"
+                                                disabled={submitting || cart.length === 0 || Boolean(discountResult.error)}
+                                                className="w-full gap-2"
+                                            >
+                                                {submitting ? <Spinner className="motion-reduce:animate-none" /> : <Receipt className="h-4 w-4" />}
+                                                <span>{submitting ? 'Processing...' : `Complete Sale (৳${totalAmount.toLocaleString()})`}</span>
+                                            </Button>
+                                        </DataListFooter>
+                                    </fieldset>
                                 </form>
                             </CardContent>
                         </Card>
