@@ -123,7 +123,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                         aria-label="Bismillah Automobile home"
                         className="focus-visible:ring-ring flex min-h-11 min-w-0 shrink-0 items-center rounded-lg focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:outline-none"
                     >
-                        <BrandLogo className="gap-2.5 [&_img]:h-9 sm:[&_img]:h-10" />
+                        <BrandLogo className="[&_img]:h-14 sm:[&_img]:h-16" />
                     </Link>
 
                     <nav aria-label="Main navigation" className="bg-muted/65 hidden items-center gap-1 rounded-2xl p-1 text-sm font-semibold lg:flex">
@@ -321,7 +321,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                 <div className="shrink-0 space-y-6">
                                     <SheetHeader className="border-border border-b pr-12 pb-5 text-left">
                                         <SheetTitle className="sr-only">Navigation menu</SheetTitle>
-                                        <BrandLogo className="gap-2.5 [&_img]:h-9" />
+                                        <BrandLogo className="[&_img]:h-14" />
                                         <SheetDescription className="sr-only">
                                             Explore our services, car rentals and products, or manage your account.
                                         </SheetDescription>

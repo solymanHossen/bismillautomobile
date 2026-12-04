@@ -1,3 +1,4 @@
+import { BRAND_LOGO_SRC } from '@/components/app-logo-icon';
 import { BrandLogo } from '@/components/landing/brand-logo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -90,9 +91,7 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
         .wrap { max-width: ${isThermal ? '300px' : '720px'}; margin: 0 auto; }
         .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #dc2626; padding-bottom: 14px; margin-bottom: 16px; gap: 12px; }
         .brand { display: flex; align-items: center; gap: 10px; }
-        .brand img { height: ${isThermal ? '34px' : '44px'}; width: auto; }
-        .brand-title { font-size: ${isThermal ? '15px' : '19px'}; font-weight: 900; letter-spacing: 0.04em; line-height: 1.1; }
-        .brand-sub { font-size: 10px; font-weight: 800; letter-spacing: 0.35em; color: #dc2626; margin-top: 3px; }
+        .brand img { height: ${isThermal ? '64px' : '80px'}; width: auto; object-fit: contain; }
         .meta-right { text-align: right; }
         .inv-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: #6b7280; font-weight: 700; }
         .inv-code { font-family: monospace; font-size: ${isThermal ? '13px' : '16px'}; font-weight: 800; color: #111827; margin-top: 2px; }
@@ -111,11 +110,7 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
         <div class="header">
             <div>
                 <div class="brand">
-                    <img src="${origin}/images/bismillah-emblem.png" alt="Bismillah Auto" />
-                    <div>
-                        <div class="brand-title">BISMILLAH</div>
-                        <div class="brand-sub">// AUTO</div>
-                    </div>
+                    <img src="${origin}${BRAND_LOGO_SRC}" alt="Bismillah Automobile" />
                 </div>
                 <div style="margin-top:8px;font-size:11px;color:#4b5563;">
                     Porabari Bazar, Gazipur • Hotline: 01723-955460

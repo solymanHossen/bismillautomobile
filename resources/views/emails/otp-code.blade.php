@@ -20,18 +20,14 @@
                         <td align="center" style="padding:30px 32px 20px 32px;background:linear-gradient(180deg,#FFF8F8 0%,#FFFFFF 100%);border-bottom:1px solid #F3F4F6;">
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                 <tr>
-                                    <td valign="middle" style="padding-right:12px;">
+                                    <td valign="middle" align="center">
                                         @php
-                                            $logoPath = public_path('images/bismillah-emblem.png');
+                                            $logoPath = public_path('images/main-logo.jpg');
                                             $logoSrc = (isset($message) && file_exists($logoPath))
                                                 ? $message->embed($logoPath)
-                                                : asset('images/bismillah-emblem.png');
+                                                : asset('images/main-logo.jpg');
                                         @endphp
-                                        <img src="{{ $logoSrc }}" alt="Bismillah Automobile" width="44" height="44" style="display:block;height:44px;width:auto;border:0;">
-                                    </td>
-                                    <td valign="middle" align="left">
-                                        <div style="font-size:20px;font-weight:900;letter-spacing:0.04em;color:#111827;line-height:1;">BISMILLAH</div>
-                                        <div style="margin-top:4px;font-size:10px;font-weight:800;letter-spacing:0.38em;color:#B91C1C;line-height:1;">// AUTO</div>
+                                        <img src="{{ $logoSrc }}" alt="Bismillah Automobile" width="158" height="120" style="display:block;height:auto;width:158px;max-width:100%;border:0;">
                                     </td>
                                 </tr>
                             </table>
