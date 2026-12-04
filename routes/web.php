@@ -42,6 +42,7 @@ use App\Models\RentCarRoute;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Models\WorkshopService;
+use App\Services\BusinessAnalytics;
 use App\Services\PaymentSettings;
 use App\Services\SiteSettings;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -213,7 +214,21 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
             ? JobCard::query()->whereNotNull('booking_id')->pluck('booking_id')->values()->all()
             : [];
 
+        request()->validate(['range' => ['nullable', 'in:today,week,month,quarter,year']]);
+        $range = request()->query('range', 'month');
+        $start = match ($range) {
+            'today' => now()->startOfDay(),
+            'week' => now()->startOfWeek(),
+            'quarter' => now()->startOfQuarter(),
+            'year' => now()->startOfYear(),
+            default => now()->startOfMonth(),
+        };
+        $canViewAccounts = $user && ($user->isSuperAdmin() || RolePermission::hasPermission($user->role, 'manage_pos_accounts'));
+        $analytics = $canViewAccounts ? app(BusinessAnalytics::class)->build($start, now()->endOfDay()) : null;
+
         return Inertia::render('dashboard', [
+            'analytics' => $analytics,
+            'range' => $range,
             'stats' => [
                 'totalBookings' => (clone $bookingsQuery)->count(),
                 'workshopBookings' => (clone $bookingsQuery)->where('division', 'workshop')->count(),
