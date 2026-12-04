@@ -1,3 +1,4 @@
+import { BusinessAnalytics, type BusinessAnalyticsData } from '@/components/dashboard/business-analytics';
 import { DataList, DataListFooter, DataListRow } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { DashboardStatCard } from '@/components/dashboard/stat-card';
@@ -47,6 +48,8 @@ interface MechanicOption {
 }
 
 interface DashboardProps {
+    analytics?: BusinessAnalyticsData | null;
+    range?: string;
     stats?: {
         totalBookings: number;
         workshopBookings: number;
@@ -60,6 +63,8 @@ interface DashboardProps {
 }
 
 export default function Dashboard({
+    analytics = null,
+    range = 'month',
     stats = { totalBookings: 0, workshopBookings: 0, rentalBookings: 0, totalUsers: null },
     recentBookings = [],
     lowStockProducts = [],
@@ -178,7 +183,7 @@ export default function Dashboard({
             <DashboardPage>
                 <DashboardPageHeader>
                     <div className="min-w-0 sm:flex-1">
-                        <DashboardPageTitle>Overview</DashboardPageTitle>
+                        <DashboardPageTitle>Business overview</DashboardPageTitle>
                         <DashboardPageDescription>
                             Welcome back, {auth.user?.name?.split(' ')[0] || 'there'}.{' '}
                             {isAdminOrStaff ? 'Your workshop, store and rentals at a glance.' : 'Your bookings and requests, all in one place.'}
@@ -202,6 +207,37 @@ export default function Dashboard({
                     </div>
                 </DashboardPageHeader>
 
+                {analytics && (
+                    <>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-muted-foreground mr-2 text-sm font-medium">Reporting period</span>
+                            {[
+                                { value: 'today', label: 'Today' },
+                                { value: 'week', label: 'This week' },
+                                { value: 'month', label: 'This month' },
+                                { value: 'quarter', label: 'This quarter' },
+                                { value: 'year', label: 'This year' },
+                            ].map((period) => (
+                                <Button
+                                    key={period.value}
+                                    variant={range === period.value ? 'default' : 'outline'}
+                                    size="sm"
+                                    onClick={() => router.get('/dashboard', { range: period.value }, { preserveScroll: true })}
+                                >
+                                    {period.label}
+                                </Button>
+                            ))}
+                            <Button variant="ghost" size="sm" asChild>
+                                <Link href="/admin/profit-loss">Detailed report →</Link>
+                            </Button>
+                        </div>
+                        <BusinessAnalytics data={analytics} periodLabel={range === 'today' ? 'Today' : `This ${range}`} />
+                    </>
+                )}
+                <div className="flex items-center gap-3">
+                    <h2 className="text-lg font-bold tracking-tight">Operations overview</h2>
+                    <Badge variant="secondary">All time</Badge>
+                </div>
                 <div
                     className={
                         statCards.length === 4 ? 'grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4'
