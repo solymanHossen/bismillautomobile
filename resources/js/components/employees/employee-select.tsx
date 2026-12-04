@@ -81,7 +81,14 @@ export function EmployeeSelect({
                     <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-3rem)] min-w-56 p-2">
+            <PopoverContent
+                onCloseAutoFocus={(event) => {
+                    // A freshly opened calendar owns focus; do not restore it to this closing picker.
+                    if (document.querySelector('[data-picker-popover][data-state="open"]')) event.preventDefault();
+                }}
+                align="start"
+                className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-3rem)] min-w-56 p-2"
+            >
                 <div className="relative">
                     <Search className="text-muted-foreground absolute top-3 left-3 size-4" />
                     <Input

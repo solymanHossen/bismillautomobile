@@ -12,8 +12,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MonthPicker } from '@/components/ui/month-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -239,18 +241,27 @@ export default function Employees({ filters, rows, filterCounts, summary, today,
                                     <Label htmlFor="employee-period">
                                         {filters.tab === 'attendance' ? 'Attendance date' : filters.tab === 'employees' ? 'Balance month' : 'Month'}
                                     </Label>
-                                    <Input
-                                        id="employee-period"
-                                        density="comfortable"
-                                        type={filters.tab === 'attendance' ? 'date' : 'month'}
-                                        value={filters.tab === 'attendance' ? filters.date : filters.month}
-                                        onChange={(event) => {
-                                            const value = event.target.value;
-                                            if (value && (filters.tab === 'attendance' ? /^\d{4}-\d{2}-\d{2}$/ : /^\d{4}-\d{2}$/).test(value))
-                                                visit(filters.tab === 'attendance' ? { date: value } : { month: value });
-                                        }}
-                                        className="min-w-0"
-                                    />
+                                    {filters.tab === 'attendance' ? (
+                                        <DatePicker
+                                            id="employee-period"
+                                            density="comfortable"
+                                            value={filters.date}
+                                            onChange={(date) => visit({ date })}
+                                            today={today}
+                                            required
+                                            disabled={loading}
+                                        />
+                                    ) : (
+                                        <MonthPicker
+                                            id="employee-period"
+                                            density="comfortable"
+                                            value={filters.month}
+                                            onChange={(month) => visit({ month })}
+                                            today={today}
+                                            required
+                                            disabled={loading}
+                                        />
+                                    )}
                                 </div>
                                 <div className="min-w-0 space-y-2">
                                     <Label htmlFor="employee-state">Employment</Label>

@@ -41,10 +41,15 @@ const dialogContentVariants = cva('', {
 const DialogContent = React.forwardRef<
     React.ElementRef<typeof DialogPrimitive.Content>,
     React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & VariantProps<typeof dialogContentVariants> & { closeDisabled?: boolean }
->(({ className, children, variant, closeDisabled = false, ...props }, ref) => (
+>(({ className, children, variant, closeDisabled = false, onEscapeKeyDown, ...props }, ref) => (
     <DialogPortal>
         <DialogOverlay />
         <DialogPrimitive.Content
+            onEscapeKeyDown={(event) => {
+                // Keep the parent form open when a nested date/month picker handles Escape.
+                if (document.querySelector('[data-picker-popover][data-state="open"]')) event.preventDefault();
+                onEscapeKeyDown?.(event);
+            }}
             data-slot="dialog-content"
             data-variant={variant ?? 'default'}
             ref={ref}

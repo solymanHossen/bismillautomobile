@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useForm } from '@inertiajs/react';
@@ -65,24 +65,28 @@ export function LeaveEditor({ today, initial, onClose }: { today: string; initia
                             </div>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <EmployeeField id="leave-start" label="From *">
-                                    <Input
+                                    <DatePicker
                                         id="leave-start"
-                                        type="date"
                                         density="comfortable"
-                                        required
                                         value={form.data.starts_on}
-                                        onChange={(e) => form.setData('starts_on', e.target.value)}
+                                        onChange={(value) => form.setData('starts_on', value)}
+                                        today={today}
+                                        required
+                                        disabled={form.processing}
+                                        aria-invalid={Boolean(form.errors.starts_on)}
                                     />
                                 </EmployeeField>
                                 <EmployeeField id="leave-end" label="To *">
-                                    <Input
+                                    <DatePicker
                                         id="leave-end"
-                                        type="date"
                                         density="comfortable"
-                                        required
-                                        min={form.data.starts_on}
                                         value={form.data.ends_on}
-                                        onChange={(e) => form.setData('ends_on', e.target.value)}
+                                        onChange={(value) => form.setData('ends_on', value)}
+                                        today={today}
+                                        required
+                                        disabled={form.processing}
+                                        min={form.data.starts_on}
+                                        aria-invalid={Boolean(form.errors.ends_on)}
                                     />
                                 </EmployeeField>
                             </div>

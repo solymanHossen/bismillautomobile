@@ -1,96 +1,178 @@
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
+import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { CalendarIcon, X } from 'lucide-react';
-import { useState } from 'react';
+import { CalendarDays, ChevronDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
-interface DatePickerProps {
+export interface DatePickerProps {
     value: string;
     onChange: (value: string) => void;
     placeholder?: string;
     className?: string;
     density?: 'default' | 'comfortable';
+    id?: string;
+    name?: string;
+    min?: string;
+    max?: string;
+    today?: string;
+    required?: boolean;
+    disabled?: boolean;
+    clearable?: boolean;
+    'aria-label'?: string;
+    'aria-invalid'?: boolean;
 }
 
-function parseYmd(value: string): Date | undefined {
-    if (!value) return undefined;
-    const [y, m, d] = value.split('-').map(Number);
-    if (!y || !m || !d) return undefined;
-    return new Date(y, m - 1, d);
+export function parsePickerDate(value?: string): Date | undefined {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(0);
+    date.setFullYear(year, month - 1, day);
+    date.setHours(12, 0, 0, 0);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : undefined;
+}
+export function pickerDateValue(date: Date): string {
+    return `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function formatYmd(date: Date): string {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
-
-function formatReadable(date: Date): string {
-    return date.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-    });
-}
-
-export function DatePicker({ value, onChange, placeholder = 'Pick a date', className, density = 'default' }: DatePickerProps) {
+export function DatePicker({
+    value,
+    onChange,
+    placeholder = 'Select date',
+    className,
+    density = 'default',
+    id,
+    name,
+    min,
+    max,
+    today,
+    required = false,
+    disabled = false,
+    clearable = !required,
+    'aria-label': ariaLabel,
+    'aria-invalid': ariaInvalid,
+}: DatePickerProps) {
     const [open, setOpen] = useState(false);
-    const selectedDate = parseYmd(value);
-
+    const trigger = useRef<HTMLButtonElement>(null);
+    const selected = parsePickerDate(value);
+    const minimum = parsePickerDate(min);
+    const maximum = parsePickerDate(max);
+    const current = parsePickerDate(today) ?? new Date();
+    const currentValue = pickerDateValue(current);
+    const todayAllowed = (!min || currentValue >= min) && (!max || currentValue <= max);
+    const start = minimum ?? new Date(Math.min(1900, selected?.getFullYear() ?? 1900), 0, 1);
+    const end = maximum ?? new Date(Math.max(current.getFullYear() + 10, selected?.getFullYear() ?? 0), 11, 31);
+    const choose = (next: string) => {
+        onChange(next);
+        setOpen(false);
+    };
+    useEffect(() => {
+        if (disabled) setOpen(false);
+    }, [disabled]);
     return (
-        <Popover open={open} onOpenChange={setOpen} modal={true}>
-            <div className="relative flex items-center">
+        <Popover
+            open={open}
+            onOpenChange={(next) => {
+                if (!disabled) setOpen(next);
+            }}
+        >
+            <div className="relative min-w-0">
+                <Input
+                    type="date"
+                    name={name}
+                    value={value}
+                    min={min}
+                    max={max}
+                    required={required}
+                    disabled={disabled}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className="sr-only"
+                    onChange={(event) => onChange(event.target.value)}
+                    onInvalid={(event) => {
+                        event.preventDefault();
+                        trigger.current?.focus();
+                        setOpen(true);
+                    }}
+                />
                 <PopoverTrigger asChild>
                     <Button
+                        ref={trigger}
+                        id={id}
                         type="button"
                         variant="outline"
+                        disabled={disabled}
+                        aria-label={ariaLabel}
+                        aria-invalid={ariaInvalid}
                         data-slot="date-picker-trigger"
                         className={cn(
-                            'h-10 w-full justify-start text-left font-normal',
-                            density === 'comfortable' && 'bg-card h-12 rounded-xl text-base shadow-none',
-                            !selectedDate && 'text-muted-foreground',
-                            selectedDate && (density === 'comfortable' ? 'pr-12' : 'pr-8'),
+                            'bg-card aria-invalid:border-destructive h-10 w-full min-w-0 justify-start gap-2.5 rounded-xl px-3 text-left font-normal shadow-none',
+                            density === 'comfortable' && 'h-12 text-base',
+                            !selected && 'text-muted-foreground',
                             className,
                         )}
                     >
-                        <CalendarIcon className="text-primary mr-2 h-4 w-4 shrink-0" />
-                        <span className="truncate">{selectedDate ? formatReadable(selectedDate) : placeholder}</span>
+                        <CalendarDays className="text-primary size-4 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">
+                            {selected ? selected.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : placeholder}
+                        </span>
+                        <ChevronDown className="text-muted-foreground size-3.5 shrink-0" />
                     </Button>
                 </PopoverTrigger>
-                {selectedDate && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onChange('');
-                        }}
-                        className={cn(
-                            'text-muted-foreground hover:text-foreground hover:bg-muted absolute right-2.5 size-5 rounded-full p-0',
-                            density === 'comfortable' && 'right-1 size-10 rounded-xl',
-                        )}
-                        title="Clear date"
-                    >
-                        <X className="h-3 w-3" />
-                    </Button>
-                )}
             </div>
             <PopoverContent
-                className={cn('z-[80] w-auto p-3', density === 'comfortable' && 'border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg')}
+                portalContainer={trigger.current?.closest<HTMLElement>('[data-slot="dialog-content"]')}
+                collisionBoundary={trigger.current?.closest<HTMLElement>('[data-slot="dialog-content"]')}
+                onInteractOutside={(event) => {
+                    if (event.target instanceof Element && event.target.closest('[data-slot="select-content"]')) event.preventDefault();
+                }}
+                onOpenAutoFocus={(event) => event.preventDefault()}
+                data-picker-popover
+                onEscapeKeyDown={(event) => {
+                    event.preventDefault();
+                    if (!document.querySelector('[role="listbox"]')) setOpen(false);
+                }}
                 align="start"
+                collisionPadding={16}
+                sideOffset={8}
+                aria-label="Choose date"
+                className="border-border z-[80] flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl p-3 shadow-xl"
             >
-                <Calendar
-                    mode="single"
-                    selected={selectedDate}
-                    onSelect={(date) => {
-                        onChange(date ? formatYmd(date) : '');
-                        setOpen(false);
-                    }}
-                    autoFocus
-                />
+                <div className="min-h-0 overflow-y-auto overscroll-contain">
+                    <Calendar
+                        mode="single"
+                        required
+                        selected={selected}
+                        defaultMonth={selected ?? current}
+                        today={current}
+                        captionLayout="dropdown"
+                        startMonth={start}
+                        endMonth={end}
+                        disabled={[...(minimum ? [{ before: minimum }] : []), ...(maximum ? [{ after: maximum }] : [])]}
+                        onSelect={(date) => choose(pickerDateValue(date))}
+                        autoFocus
+                    />
+                </div>
+                <div className="border-border bg-popover mt-3 flex shrink-0 items-center justify-between gap-2 border-t pt-3">
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={!todayAllowed}
+                        onClick={() => choose(currentValue)}
+                        className="h-10 rounded-xl"
+                    >
+                        Today
+                    </Button>
+                    {clearable && value ? (
+                        <Button type="button" size="sm" variant="ghost" onClick={() => choose('')} className="text-muted-foreground h-10 rounded-xl">
+                            Clear date
+                        </Button>
+                    ) : (
+                        <span className="text-muted-foreground px-2 text-[11px]">Day / month / year</span>
+                    )}
+                </div>
             </PopoverContent>
         </Popover>
     );

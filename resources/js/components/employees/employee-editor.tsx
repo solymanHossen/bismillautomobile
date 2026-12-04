@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -27,17 +28,30 @@ export function EmployeeEditor({ employee, today, onClose }: { employee: Employe
     });
     const input = (key: keyof typeof form.data, label: string, type = 'text', hint?: string) => (
         <EmployeeField id={`employee-${key}`} label={label} error={form.errors[key]} hint={hint}>
-            <Input
-                id={`employee-${key}`}
-                density="comfortable"
-                type={type}
-                value={form.data[key]}
-                onChange={(e) => form.setData(key, e.target.value)}
-                required={['name', 'joined_on', 'salary_amount'].includes(key)}
-                min={type === 'number' ? 0 : undefined}
-                max={type === 'number' ? 10000000 : undefined}
-                maxLength={key === 'name' ? 160 : key === 'phone' ? 30 : 160}
-            />
+            {type === 'date' ? (
+                <DatePicker
+                    id={`employee-${key}`}
+                    density="comfortable"
+                    value={form.data[key]}
+                    onChange={(value) => form.setData(key, value)}
+                    today={today}
+                    required={key === 'joined_on'}
+                    disabled={form.processing}
+                    aria-invalid={Boolean(form.errors[key])}
+                />
+            ) : (
+                <Input
+                    id={`employee-${key}`}
+                    density="comfortable"
+                    type={type}
+                    value={form.data[key]}
+                    onChange={(e) => form.setData(key, e.target.value)}
+                    required={['name', 'joined_on', 'salary_amount'].includes(key)}
+                    min={type === 'number' ? 0 : undefined}
+                    max={type === 'number' ? 10000000 : undefined}
+                    maxLength={key === 'name' ? 160 : key === 'phone' ? 30 : 160}
+                />
+            )}
         </EmployeeField>
     );
     return (

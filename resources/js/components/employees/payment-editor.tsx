@@ -1,8 +1,10 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { MonthPicker } from '@/components/ui/month-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
@@ -177,25 +179,29 @@ export function PaymentEditor({
                                                 label={adjustment ? 'Recorded date *' : 'Payment date *'}
                                                 error={form.errors.paid_on}
                                             >
-                                                <Input
+                                                <DatePicker
                                                     id="payment-date"
-                                                    type="date"
                                                     density="comfortable"
-                                                    max={today}
-                                                    required
                                                     value={form.data.paid_on}
-                                                    onChange={(event) => form.setData('paid_on', event.target.value)}
+                                                    onChange={(value) => form.setData('paid_on', value)}
+                                                    max={today}
+                                                    today={today}
+                                                    required
+                                                    disabled={form.processing}
+                                                    aria-invalid={Boolean(form.errors.paid_on)}
                                                 />
                                             </EmployeeField>
                                             {monthly && (
                                                 <EmployeeField id="payment-month" label="Salary month *" error={form.errors.payroll_month}>
-                                                    <Input
+                                                    <MonthPicker
                                                         id="payment-month"
                                                         density="comfortable"
-                                                        type="month"
-                                                        required
                                                         value={form.data.payroll_month}
-                                                        onChange={(event) => form.setData('payroll_month', event.target.value)}
+                                                        onChange={(value) => form.setData('payroll_month', value)}
+                                                        today={today}
+                                                        required
+                                                        disabled={form.processing}
+                                                        aria-invalid={Boolean(form.errors.payroll_month)}
                                                     />
                                                 </EmployeeField>
                                             )}
