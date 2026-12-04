@@ -13,7 +13,7 @@ export function AuthPageShell({ children }: { children: ReactNode }) {
                         aria-label="Bismillah Automobile home"
                         className="focus-visible:ring-ring inline-flex min-h-11 items-center rounded-lg outline-none focus-visible:ring-2"
                     >
-                        <BrandLogo className="gap-2 [&_img]:h-8" />
+                        <BrandLogo className="[&_img]:h-12" />
                     </Link>
                     <Link
                         href="/"

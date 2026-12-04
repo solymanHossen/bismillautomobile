@@ -77,7 +77,7 @@ export function FloatingContactWidget(props: FloatingContactWidgetProps) {
                 >
                     <div className="bg-card border-border/70 border-t-primary sticky top-0 z-10 border-t-2 border-b px-4 py-3">
                         <div className="flex items-center justify-between gap-3">
-                            <BrandLogo className="gap-2 [&_img]:h-8" />
+                            <BrandLogo className="[&_img]:h-12" />
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
