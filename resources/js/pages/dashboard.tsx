@@ -1,3 +1,6 @@
+import { DataList, DataListFooter, DataListRow } from '@/components/dashboard/data-list';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
+import { DashboardStatCard } from '@/components/dashboard/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -5,11 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { AlertTriangle, ArrowUpRight, Boxes, CalendarCheck, Car, UserCheck, Users, Wrench } from 'lucide-react';
+import { AlertTriangle, Boxes, CalendarCheck, Car, Receipt, ShoppingBag, UserCheck, Users, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -111,250 +113,283 @@ export default function Dashboard({
 
     const statCards = [
         {
-            title: isAdminOrStaff ? 'Total Bookings' : 'My Bookings',
+            title: isAdminOrStaff ? 'Total bookings' : 'My bookings',
             value: stats.totalBookings,
-            description: 'Workshop & rental reservations',
+            description: 'Workshop and rental requests',
             icon: CalendarCheck,
         },
         {
-            title: 'Workshop Services',
+            title: 'Workshop services',
             value: stats.workshopBookings,
-            description: 'Dent, Paint, Engine, Gearbox & Wash',
+            description: 'Servicing and repair requests',
             icon: Wrench,
         },
         {
-            title: 'Sky Net Rentals',
+            title: 'Rental bookings',
             value: stats.rentalBookings,
-            description: 'Private Car, Noah & HiAce trips',
+            description: 'Car and microbus reservations',
             icon: Car,
         },
         ...(stats.totalUsers !== null
             ? [
                   {
-                      title: 'Registered Accounts',
+                      title: 'Accounts',
                       value: stats.totalUsers,
-                      description: 'Admins, Staff & Customers',
+                      description: 'Staff and customer accounts',
                       icon: Users,
                   },
               ]
             : []),
     ];
 
+    const isSuperAdmin = userRole === 'super-admin';
+    const canManageStock = isSuperAdmin || Boolean(permissions.manage_products);
+    const quickLinks = [
+        { label: 'Workshop', description: 'Services and job cards', href: '/admin/job-cards', Icon: Wrench, visible: canAssignBookings },
+        {
+            label: 'Services',
+            description: 'Manage workshop services',
+            href: '/admin/services',
+            Icon: Wrench,
+            visible: isSuperAdmin || Boolean(permissions.manage_services),
+        },
+        { label: 'Products & stock', description: 'Your catalog and inventory', href: '/admin/products', Icon: ShoppingBag, visible: canManageStock },
+        {
+            label: 'Rentals',
+            description: 'Vehicles and reservations',
+            href: '/admin/rent-cars',
+            Icon: Car,
+            visible: isSuperAdmin || Boolean(permissions.manage_rent_cars),
+        },
+        {
+            label: 'Counter sale',
+            description: 'Create a bill and collect payment',
+            href: '/admin/pos',
+            Icon: Receipt,
+            visible: isSuperAdmin || Boolean(permissions.manage_pos_accounts),
+        },
+        { label: 'My account', description: 'Your orders and requests', href: '/my-account', Icon: Users, visible: !isAdminOrStaff },
+        { label: 'Browse services', description: 'Find care for your vehicle', href: '/services', Icon: Wrench, visible: !isAdminOrStaff },
+    ].filter((link) => link.visible);
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard — Bismillah Automobile" />
-            <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-                {/* Account Overview Card */}
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-                        <div className="space-y-1.5">
-                            <CardTitle className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                                Welcome, {auth.user?.name}
-                            </CardTitle>
-                            <CardDescription className="text-sm sm:text-base">{auth.user?.email}</CardDescription>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            {(userRole === 'super-admin' || permissions.manage_services) && (
-                                <Button variant="secondary" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
-                                    <Link href="/admin/services" className="flex items-center gap-2">
-                                        <Wrench className="h-4 w-4" />
-                                        <span>Manage Services</span>
-                                    </Link>
-                                </Button>
-                            )}
-                            {(userRole === 'super-admin' || permissions.manage_rent_cars) && (
-                                <Button variant="secondary" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
-                                    <Link href="/admin/rent-cars" className="flex items-center gap-2">
-                                        <Car className="h-4 w-4" />
-                                        <span>Manage Rent Cars</span>
-                                    </Link>
-                                </Button>
-                            )}
-                            {userRole === 'super-admin' && (
-                                <Button variant="secondary" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
-                                    <Link href="/admin/roles" className="flex items-center gap-2">
-                                        <Users className="h-4 w-4" />
-                                        <span>Role Management</span>
-                                    </Link>
-                                </Button>
-                            )}
-                            <Button variant="outline" asChild className="h-10 rounded-full px-5 text-sm font-semibold">
-                                <Link href="/" className="flex items-center gap-2">
-                                    <span>Website</span>
-                                    <ArrowUpRight className="h-4 w-4" />
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 sm:flex-1">
+                        <DashboardPageTitle>Overview</DashboardPageTitle>
+                        <DashboardPageDescription>
+                            Welcome back, {auth.user?.name?.split(' ')[0] || 'there'}.{' '}
+                            {isAdminOrStaff ? 'Your workshop, store and rentals at a glance.' : 'Your bookings and requests, all in one place.'}
+                        </DashboardPageDescription>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                        {(isSuperAdmin || permissions.manage_pos_accounts) && (
+                            <Button size="comfortable" variant="outline" asChild>
+                                <Link href="/admin/pos">
+                                    <Receipt className="size-4" aria-hidden="true" />
+                                    Counter sale
                                 </Link>
                             </Button>
-                        </div>
-                    </CardHeader>
-                </Card>
+                        )}
+                        <Button size="comfortable" asChild>
+                            <Link href={canAssignBookings ? '/admin/job-cards' : '/services'}>
+                                <Wrench className="size-4" aria-hidden="true" />
+                                {canAssignBookings ? 'Open job cards' : 'Browse services'}
+                            </Link>
+                        </Button>
+                    </div>
+                </DashboardPageHeader>
 
-                {/* Low Stock Alert Card */}
-                {lowStockProducts.length > 0 && (
-                    <Card className="border-amber-500/40 bg-amber-500/5 shadow-xs">
-                        <CardHeader className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-start gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                                    <AlertTriangle className="h-5 w-5" />
-                                </div>
-                                <div>
-                                    <CardTitle className="text-base font-bold text-foreground">
-                                        Low Stock Alert ({lowStockProducts.length} {lowStockProducts.length === 1 ? 'Product' : 'Products'})
-                                    </CardTitle>
-                                    <CardDescription className="text-xs sm:text-sm">
-                                        These active items are at or below their minimum stock threshold.
-                                    </CardDescription>
-                                </div>
-                            </div>
-                            <Button size="sm" asChild className="h-9 self-start rounded-full px-4 text-xs font-semibold sm:self-auto">
-                                <Link href="/admin/stock" className="flex items-center gap-1.5">
-                                    <Boxes className="h-3.5 w-3.5" />
-                                    <span>Manage Stock</span>
-                                </Link>
-                            </Button>
-                        </CardHeader>
-                        <CardContent className="grid gap-2.5 px-5 pt-0 pb-5 sm:grid-cols-2 lg:grid-cols-4">
-                            {lowStockProducts.map((product) => (
-                                <div
-                                    key={product.id}
-                                    className="border-border bg-card flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="truncate text-xs font-bold text-foreground">{product.name}</p>
-                                        <p className="text-[11px] text-muted-foreground">
-                                            Threshold: 5
-                                            {product.sku ? ` • ${product.sku}` : ''}
-                                        </p>
-                                    </div>
-                                    <Badge variant="destructive" className="shrink-0 font-mono text-[11px]">
-                                        {product.stock_qty} left
-                                    </Badge>
-                                </div>
-                            ))}
-                        </CardContent>
-                    </Card>
-                )}
-
-                {/* Real Metric Cards */}
-                <div className={`grid gap-5 sm:grid-cols-2 ${statCards.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-                    {statCards.map((item) => {
-                        const Icon = item.icon;
-                        return (
-                            <Card key={item.title} className="border-border bg-card shadow-xs transition-shadow hover:shadow-md">
-                                <CardHeader className="flex flex-row items-center justify-between space-y-0 px-6 pt-6 pb-3">
-                                    <CardTitle className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
-                                        {item.title}
-                                    </CardTitle>
-                                    <div className="bg-primary/10 text-primary flex h-12 w-12 items-center justify-center rounded-2xl">
-                                        <Icon className="h-5 w-5" />
-                                    </div>
-                                </CardHeader>
-                                <CardContent className="px-6 pb-6">
-                                    <div className="font-mono text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-                                        {item.value}
-                                    </div>
-                                    <p className="text-muted-foreground mt-1.5 text-sm">{item.description}</p>
-                                </CardContent>
-                            </Card>
-                        );
-                    })}
+                <div
+                    className={
+                        statCards.length === 4 ? 'grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4'
+                    }
+                >
+                    {statCards.map((item) => (
+                        <DashboardStatCard
+                            key={item.title}
+                            title={item.title}
+                            value={item.value ?? 0}
+                            description={item.description}
+                            icon={item.icon}
+                        />
+                    ))}
                 </div>
 
-                {/* Recent Bookings Card */}
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-                        <div className="space-y-1">
-                            <CardTitle className="text-xl font-bold">
-                                {isAdminOrStaff ? 'Recent Bookings & Inquiries' : 'My Recent Requests'}
-                            </CardTitle>
-                            <CardDescription className="text-sm sm:text-base">
-                                Live records synced from Bismillah Automobile &amp; Sky Net Rent A Car.
-                            </CardDescription>
-                        </div>
-                        <Button asChild className="h-10 self-start rounded-full px-6 text-sm font-semibold sm:self-auto">
-                            <Link href="/services/dent-repair">Explore Services</Link>
-                        </Button>
-                    </CardHeader>
-                    <Separator />
-                    <CardContent className="p-6">
-                        {recentBookings.length === 0 ? (
-                            <div className="text-muted-foreground py-12 text-center text-base">
-                                No bookings recorded yet. Visit the{' '}
-                                <Link href="/" className="text-primary font-semibold hover:underline">
-                                    home page
-                                </Link>{' '}
-                                to explore workshop services or rental fleet.
+                <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+                    <Card variant="panel" className="overflow-hidden">
+                        <CardHeader className="border-border flex flex-col gap-2 space-y-0 border-b p-6 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <CardTitle className="text-lg leading-normal font-bold tracking-tight">
+                                    {isAdminOrStaff ? 'Recent bookings' : 'My recent requests'}
+                                </CardTitle>
+                                <CardDescription className="mt-1 text-sm leading-7">Latest workshop and rental requests.</CardDescription>
                             </div>
-                        ) : (
-                            <div className="divide-border divide-y">
-                                {recentBookings.map((booking) => (
-                                    <div
-                                        key={booking.id}
-                                        className="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center"
-                                    >
-                                        <div className="space-y-1">
-                                            <div className="flex flex-wrap items-center gap-2.5">
-                                                <span className="text-primary font-mono text-sm font-bold">
-                                                    {booking.reference_code}
-                                                </span>
-                                                <Badge variant="outline" className="text-xs capitalize">
-                                                    {booking.division}
-                                                </Badge>
-                                                <span className="text-foreground text-base font-semibold">
-                                                    {booking.service_or_vehicle}
-                                                </span>
-                                            </div>
-                                            <div className="text-muted-foreground text-sm">
-                                                {booking.full_name} • {booking.phone}
-                                                {booking.preferred_date ? ` • ${booking.preferred_date}` : ''}
-                                            </div>
-                                        </div>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <Badge variant="secondary" className="w-fit px-3 py-1 text-xs capitalize">
-                                                {booking.status}
-                                            </Badge>
-                                            {canAssignBookings && booking.division === 'workshop' && (
-                                                assignedBookingIds.includes(booking.id) ? (
-                                                    <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs">
-                                                        <Link href="/admin/job-cards">Assigned (Job Card)</Link>
-                                                    </Badge>
-                                                ) : (
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
+                            <Badge className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold" variant="secondary">
+                                {recentBookings.length} {recentBookings.length === 1 ? 'request' : 'requests'}
+                            </Badge>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            {recentBookings.length === 0 ? (
+                                <div className="bg-muted/35 flex flex-col items-center px-5 py-12 text-center">
+                                    <span className="bg-card text-muted-foreground border-border/70 mb-4 flex size-12 items-center justify-center rounded-2xl border">
+                                        <CalendarCheck className="size-5" aria-hidden="true" />
+                                    </span>
+                                    <p className="font-bold">No bookings yet</p>
+                                    <p className="text-muted-foreground mt-2 max-w-xs text-sm leading-6">
+                                        New workshop and rental requests will appear here.
+                                    </p>
+                                    <Button size="comfortable" variant="outline" asChild className="mt-5">
+                                        <Link href="/services">Browse services</Link>
+                                    </Button>
+                                </div>
+                            ) : (
+                                <DataList>
+                                    {recentBookings.map((booking) => (
+                                        <DataListRow key={booking.id} className="flex flex-col justify-between gap-4 2xl:flex-row 2xl:items-center">
+                                            <div className="min-w-0 space-y-2">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="text-primary font-mono text-sm font-semibold">{booking.reference_code}</span>
+                                                    <Badge
                                                         variant="outline"
-                                                        onClick={() => openAssignDialog(booking)}
-                                                        className="h-7 gap-1 rounded-full px-3 text-xs font-semibold"
+                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
                                                     >
-                                                        <UserCheck className="h-3.5 w-3.5 text-primary" />
-                                                        <span>Assign Mechanic</span>
-                                                    </Button>
-                                                )
-                                            )}
-                                        </div>
+                                                        {booking.division}
+                                                    </Badge>
+                                                </div>
+                                                <p className="text-base font-bold">{booking.service_or_vehicle}</p>
+                                                <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-6">
+                                                    <span>{booking.full_name}</span>
+                                                    <a
+                                                        href={'tel:' + booking.phone}
+                                                        className="hover:text-foreground rounded-sm underline-offset-4 hover:underline"
+                                                    >
+                                                        {booking.phone}
+                                                    </a>
+                                                    {booking.preferred_date && <span>{booking.preferred_date}</span>}
+                                                </p>
+                                            </div>
+                                            <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                                <Badge
+                                                    variant="secondary"
+                                                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                >
+                                                    {booking.status}
+                                                </Badge>
+                                                {canAssignBookings &&
+                                                    booking.division === 'workshop' &&
+                                                    (assignedBookingIds.includes(booking.id) ? (
+                                                        <Button size="comfortable" variant="outline" asChild>
+                                                            <Link href="/admin/job-cards">View job card</Link>
+                                                        </Button>
+                                                    ) : (
+                                                        <Button
+                                                            size="comfortable"
+                                                            type="button"
+                                                            variant="outline"
+                                                            onClick={() => openAssignDialog(booking)}
+                                                        >
+                                                            <UserCheck className="size-4" aria-hidden="true" />
+                                                            Assign mechanic
+                                                        </Button>
+                                                    ))}
+                                            </div>
+                                        </DataListRow>
+                                    ))}
+                                </DataList>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <aside className="min-w-0 space-y-6">
+                        {canManageStock && lowStockProducts.length > 0 && (
+                            <Card variant="panel" className="overflow-hidden">
+                                <CardHeader className="border-border gap-2 space-y-0 border-b p-6">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <CardTitle className="text-lg leading-normal font-bold tracking-tight">Stock attention</CardTitle>
+                                        <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
                                     </div>
-                                ))}
-                            </div>
+                                    <CardDescription className="text-sm leading-7">
+                                        {lowStockProducts.length} {lowStockProducts.length === 1 ? 'item needs' : 'items need'} a stock check.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="p-0">
+                                    <DataList>
+                                        {lowStockProducts.slice(0, 5).map((product) => (
+                                            <DataListRow key={product.id} className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <p className="text-sm leading-6 font-semibold">{product.name}</p>
+                                                    {product.sku && <p className="text-muted-foreground mt-1 text-sm">{product.sku}</p>}
+                                                </div>
+                                                <Badge
+                                                    variant="outline"
+                                                    className="max-w-full shrink-0 rounded-lg border-amber-500/25 bg-amber-500/8 px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold text-amber-800 dark:text-amber-300"
+                                                >
+                                                    {product.stock_qty} left
+                                                </Badge>
+                                            </DataListRow>
+                                        ))}
+                                    </DataList>
+                                    <DataListFooter>
+                                        <Button size="comfortable" variant="outline" asChild className="w-full">
+                                            <Link href="/admin/stock">
+                                                <Boxes className="size-4" aria-hidden="true" />
+                                                View inventory
+                                            </Link>
+                                        </Button>
+                                    </DataListFooter>
+                                </CardContent>
+                            </Card>
                         )}
-                    </CardContent>
-                </Card>
-            </div>
+                        {quickLinks.length > 0 && (
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Quick access</CardTitle>
+                                    <CardDescription className="text-sm leading-7">Your everyday workspace.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-1">
+                                    {quickLinks.map(({ label, description, href, Icon }) => (
+                                        <Link
+                                            key={href}
+                                            href={href}
+                                            className="hover:bg-muted/60 focus-visible:ring-ring -mx-2 flex items-start gap-3 rounded-xl px-2 py-3 outline-none focus-visible:ring-2"
+                                        >
+                                            <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-xl">
+                                                <Icon className="size-4" aria-hidden="true" />
+                                            </span>
+                                            <span className="min-w-0">
+                                                <span className="block text-sm font-semibold">{label}</span>
+                                                <span className="text-muted-foreground mt-1 block text-sm leading-5">{description}</span>
+                                            </span>
+                                        </Link>
+                                    ))}
+                                </CardContent>
+                            </Card>
+                        )}
+                    </aside>
+                </div>
+            </DashboardPage>
 
             <Dialog open={Boolean(assignTarget)} onOpenChange={(open) => !open && setAssignTarget(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Assign Mechanic — {assignTarget?.reference_code}</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">
+                            Assign Mechanic — {assignTarget?.reference_code}
+                        </DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Create a live Job Card for {assignTarget?.full_name} ({assignTarget?.service_or_vehicle}).
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitAssignment} className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label>Select Mechanic / Staff</Label>
+                            <Label className="text-sm leading-6 font-semibold">Select Mechanic / Staff</Label>
                             <Select value={mechanicId} onValueChange={setMechanicId}>
-                                <SelectTrigger>
+                                <SelectTrigger density="comfortable">
                                     <SelectValue placeholder="Choose mechanic" />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                     {mechanics.map((m) => (
                                         <SelectItem key={m.id} value={String(m.id)}>
                                             {m.name}
@@ -366,16 +401,18 @@ export default function Dashboard({
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label>Vehicle Reg. No (Optional)</Label>
+                                <Label className="text-sm leading-6 font-semibold">Vehicle Reg. No (Optional)</Label>
                                 <Input
+                                    density="comfortable"
                                     value={vehicleNumber}
                                     onChange={(e) => setVehicleNumber(e.target.value)}
                                     placeholder="e.g. DHA-GA-21-4455"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Est. Service Charge (৳)</Label>
+                                <Label className="text-sm leading-6 font-semibold">Est. Service Charge (৳)</Label>
                                 <Input
+                                    density="comfortable"
                                     type="number"
                                     min={0}
                                     value={serviceCharge}
@@ -385,19 +422,20 @@ export default function Dashboard({
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label>Estimated Delivery (Optional)</Label>
+                            <Label className="text-sm leading-6 font-semibold">Estimated Delivery (Optional)</Label>
                             <Input
+                                density="comfortable"
                                 value={estimatedDelivery}
                                 onChange={(e) => setEstimatedDelivery(e.target.value)}
                                 placeholder="e.g. Tomorrow 5 PM"
                             />
                         </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setAssignTarget(null)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setAssignTarget(null)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={assigning || !mechanicId}>
+                            <Button size="comfortable" type="submit" disabled={assigning || !mechanicId}>
                                 {assigning ? 'Assigning...' : 'Assign & Create Job Card'}
                             </Button>
                         </DialogFooter>

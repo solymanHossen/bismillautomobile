@@ -1,48 +1,12 @@
+import { ServiceIcon } from '@/components/service-icon';
 import { Button } from '@/components/ui/button';
 import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 import { Link } from '@inertiajs/react';
-import { Car, Cog, Cpu, Droplets, Gauge, Hammer, MapPin, ShieldCheck, Sparkles, SprayCan, Wrench, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Car, MapPin, Wrench } from 'lucide-react';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
     services?: ServiceDetail[];
-}
-
-const SERVICE_ICONS: Record<string, LucideIcon> = {
-    hammer: Hammer,
-    'spray-can': SprayCan,
-    cpu: Cpu,
-    cog: Cog,
-    droplets: Droplets,
-    car: Car,
-    'shield-check': ShieldCheck,
-    sparkles: Sparkles,
-    gauge: Gauge,
-};
-
-function ServiceIcon({ item }: { item: ServiceDetail }) {
-    const [imageFailed, setImageFailed] = useState(false);
-    const Icon = SERVICE_ICONS[item.iconName] ?? Wrench;
-
-    return (
-        <span className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
-            {imageFailed ? (
-                <Icon className="size-5" strokeWidth={1.75} />
-            ) : (
-                <img
-                    src={item.iconImage || `/images/services/${item.slug}.png`}
-                    alt=""
-                    width={28}
-                    height={28}
-                    loading="lazy"
-                    decoding="async"
-                    onError={() => setImageFailed(true)}
-                    className="size-7 object-contain"
-                />
-            )}
-        </span>
-    );
 }
 
 export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
@@ -56,7 +20,6 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                 <div className="grid min-w-0 items-center gap-8 sm:gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 xl:gap-14">
                     <div className="min-w-0 lg:py-5">
                         <p className="text-primary mb-4 flex items-center gap-2 text-sm font-extrabold tracking-[0.08em] uppercase sm:mb-6">
-                            <span className="bg-primary h-px w-6 shrink-0" aria-hidden="true" />
                             Automotive care, Gazipur
                         </p>
                         <h1
@@ -101,17 +64,17 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                         </a>
                     </div>
                     <figure className="relative isolate min-w-0 overflow-hidden rounded-3xl border-0 bg-[#171b23] text-white shadow-[0_18px_48px_-24px_rgba(15,23,42,0.22)] sm:rounded-[2rem]">
-                        <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[5/4]">
+                        <div className="relative aspect-[4/3]">
                             <img
-                                src="/images/hero-atelier-premium-v2-960.webp"
-                                srcSet="/images/hero-atelier-premium-v2-640.webp 640w, /images/hero-atelier-premium-v2-960.webp 960w, /images/hero-atelier-premium-v2-1536.webp 1536w"
+                                src="/images/hero-car-care-v3-960.webp"
+                                srcSet="/images/hero-car-care-v3-640.webp 640w, /images/hero-car-care-v3-960.webp 960w, /images/hero-car-care-v3-1536.webp 1536w"
                                 sizes="(min-width: 1280px) 610px, (min-width: 1024px) 50vw, (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
-                                alt="Graphite sedan in a daylight service studio with subtle crimson architectural accents"
+                                alt="Technician washing a crimson sedan at a bright modern workshop, with a service bay, parts shelves and passenger van in the background"
                                 width={1536}
                                 height={1024}
                                 fetchPriority="high"
                                 decoding="async"
-                                className="absolute inset-0 size-full object-cover object-center"
+                                className="absolute inset-0 size-full object-cover object-[60%_center]"
                             />
                             <div
                                 className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-linear-to-t from-[#11151c]/95 via-[#11151c]/40 to-transparent"
@@ -166,7 +129,9 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                                         href={`/services/${item.slug}`}
                                         className="group bg-card hover:bg-primary/[0.035] focus-visible:ring-ring flex h-full min-h-24 items-center gap-3 rounded-xl border-0 p-4 shadow-xs transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                                     >
-                                        <ServiceIcon item={item} />
+                                        <span className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
+                                            <ServiceIcon service={item} />
+                                        </span>
                                         <div className="min-w-0">
                                             <p className="text-foreground group-hover:text-primary text-base leading-6 font-extrabold break-words transition-colors">
                                                 {item.title}

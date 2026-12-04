@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -9,6 +10,9 @@ class StaffAttendance extends Model
 {
     protected $fillable = [
         'user_id',
+        'employee_id',
+        'employee_leave_id',
+        'pay_amount',
         'attendance_date',
         'status',
         'daily_wage',
@@ -20,7 +24,10 @@ class StaffAttendance extends Model
     {
         return [
             'user_id' => 'integer',
-            'attendance_date' => 'date',
+            'employee_id' => 'integer',
+            'employee_leave_id' => 'integer',
+            'pay_amount' => 'decimal:2',
+            'attendance_date' => DateOnly::class,
             'daily_wage' => 'integer',
             'commission_amount' => 'integer',
         ];

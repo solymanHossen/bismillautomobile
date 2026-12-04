@@ -1,9 +1,10 @@
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
@@ -27,12 +28,7 @@ export default function AdminRentCars({ cars }: AdminRentCarsProps) {
     const filteredCars = useMemo(() => {
         const q = carSearch.trim().toLowerCase();
         if (!q) return cars;
-        return cars.filter(
-            (c) =>
-                c.models.toLowerCase().includes(q) ||
-                c.category.toLowerCase().includes(q) ||
-                c.bengali.toLowerCase().includes(q),
-        );
+        return cars.filter((c) => c.models.toLowerCase().includes(q) || c.category.toLowerCase().includes(q) || c.bengali.toLowerCase().includes(q));
     }, [cars, carSearch]);
 
     const activeCount = cars.filter((c) => c.isActive !== false).length;
@@ -41,74 +37,71 @@ export default function AdminRentCars({ cars }: AdminRentCarsProps) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Rent Cars" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                    Rent Cars
-                                </CardTitle>
-                                <Badge variant="secondary" className="text-xs font-semibold">
-                                    {activeCount} Active / {cars.length} Total
-                                </Badge>
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <DashboardPageTitle>Rent Cars</DashboardPageTitle>
+                            <Badge variant="secondary" className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold">
+                                {activeCount} Active / {cars.length} Total
+                            </Badge>
+                        </div>
+                        <DashboardPageDescription>Add, edit, reorder, or hide rental vehicles shown on the website.</DashboardPageDescription>
+                    </div>
+
+                    <Button size="comfortable" asChild className="gap-1.5 self-start sm:self-center">
+                        <Link href="/admin/rent-cars/create">
+                            <Plus className="h-4 w-4" />
+                            <span>Add Car</span>
+                        </Link>
+                    </Button>
+                </DashboardPageHeader>
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="relative w-full sm:max-w-xs">
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                <Input
+                                    density="comfortable"
+                                    value={carSearch}
+                                    onChange={(e) => setCarSearch(e.target.value)}
+                                    placeholder="Search cars or category..."
+                                    className="pl-9"
+                                />
                             </div>
-                            <CardDescription className="text-sm">
-                                Add, edit, reorder, or hide rental vehicles shown on the website.
-                            </CardDescription>
-                        </div>
-
-                        <Button asChild className="h-9 gap-1.5 self-start rounded-full px-4 text-xs font-semibold sm:self-center sm:text-sm">
-                            <Link href="/admin/rent-cars/create">
-                                <Plus className="h-4 w-4" />
-                                <span>Add Car</span>
-                            </Link>
-                        </Button>
-                    </CardHeader>
-
-                    <Separator />
-
-                    <CardContent className="space-y-4 p-6">
-                        <div className="relative w-full sm:max-w-xs">
-                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                            <Input
-                                value={carSearch}
-                                onChange={(e) => setCarSearch(e.target.value)}
-                                placeholder="Search cars or category..."
-                                className="h-9 pl-9 text-sm"
-                            />
-                        </div>
+                        </DataListToolbar>
 
                         {filteredCars.length === 0 ? (
-                            <div className="py-12 text-center text-sm text-muted-foreground">
-                                No rental cars found.
-                            </div>
+                            <DataListEmpty>No rental cars found.</DataListEmpty>
                         ) : (
-                            <div className="divide-y divide-border rounded-2xl border border-border">
+                            <DataList>
                                 {filteredCars.map((car, index) => (
-                                    <div
-                                        key={car.slug}
-                                        className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={car.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="flex min-w-0 items-start gap-3.5">
-                                            <div className="h-14 w-18 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
+                                            <div className="border-border bg-muted h-14 w-18 shrink-0 overflow-hidden rounded-xl border">
                                                 <img src={car.image} alt={car.models} className="h-full w-full object-cover" />
                                             </div>
                                             <div className="min-w-0 space-y-1">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-base font-bold text-foreground">{car.models}</span>
-                                                    <span className="text-xs text-muted-foreground">({car.category})</span>
-                                                    <Badge variant={car.isActive ? 'default' : 'secondary'} className="text-[11px]">
+                                                    <span className="text-foreground text-base font-bold">{car.models}</span>
+                                                    <span className="text-muted-foreground text-sm">({car.category})</span>
+                                                    <Badge
+                                                        variant={car.isActive ? 'soft' : 'secondary'}
+                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                    >
                                                         {car.isActive ? 'Active' : 'Hidden'}
                                                     </Badge>
                                                     {car.expiringSoon && (
-                                                        <Badge variant="destructive" className="text-[11px]">
+                                                        <Badge
+                                                            variant="destructive"
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                        >
                                                             Doc Expiring Soon
                                                         </Badge>
                                                     )}
                                                 </div>
-                                                <p className="line-clamp-1 text-xs text-muted-foreground">{car.desc}</p>
-                                                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                                <p className="text-muted-foreground line-clamp-1 text-sm">{car.desc}</p>
+                                                <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
                                                     <span>{car.passengers}</span>
                                                     <span>•</span>
                                                     <span>{car.luggage}</span>
@@ -128,11 +121,11 @@ export default function AdminRentCars({ cars }: AdminRentCarsProps) {
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                                             <Button
+                                                aria-label="Move up"
                                                 variant="outline"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 disabled={index === 0 || Boolean(carSearch)}
                                                 onClick={() =>
                                                     router.patch(`/admin/rent-cars/${car.id}/move`, { direction: 'up' }, { preserveScroll: true })
@@ -141,9 +134,9 @@ export default function AdminRentCars({ cars }: AdminRentCarsProps) {
                                                 <ArrowUp className="h-4 w-4" />
                                             </Button>
                                             <Button
+                                                aria-label="Move down"
                                                 variant="outline"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 disabled={index === filteredCars.length - 1 || Boolean(carSearch)}
                                                 onClick={() =>
                                                     router.patch(`/admin/rent-cars/${car.id}/move`, { direction: 'down' }, { preserveScroll: true })
@@ -153,57 +146,58 @@ export default function AdminRentCars({ cars }: AdminRentCarsProps) {
                                             </Button>
                                             <Button
                                                 variant="outline"
-                                                size="sm"
+                                                size="comfortable"
                                                 onClick={() => router.patch(`/admin/rent-cars/${car.id}/toggle`, {}, { preserveScroll: true })}
-                                                className="h-9 gap-1.5 px-3"
+                                                className="gap-1.5"
                                             >
                                                 {car.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                                                 <span>{car.isActive ? 'Hide' : 'Show'}</span>
                                             </Button>
                                             {car.isActive && (
-                                                <Button variant="outline" size="sm" asChild className="h-9 gap-1.5 px-3">
+                                                <Button variant="outline" size="comfortable" asChild className="gap-1.5">
                                                     <a href={`/rent-car/${car.slug}`} target="_blank" rel="noreferrer">
                                                         <ExternalLink className="h-3.5 w-3.5" />
                                                         <span>View</span>
                                                     </a>
                                                 </Button>
                                             )}
-                                            <Button variant="secondary" size="sm" asChild className="h-9 gap-1.5 px-3.5">
+                                            <Button variant="secondary" size="comfortable" asChild className="gap-1.5">
                                                 <Link href={`/admin/rent-cars/${car.id}/edit`}>
                                                     <Pencil className="h-3.5 w-3.5" />
                                                     <span>Edit</span>
                                                 </Link>
                                             </Button>
                                             <Button
+                                                aria-label="Delete item"
                                                 variant="destructive"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 onClick={() => setDeleteTarget(car)}
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Delete Rental Car</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Delete Rental Car</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Are you sure you want to delete <strong>{deleteTarget?.models}</strong>?
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                    <DialogFooter className="gap-3 pt-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setDeleteTarget(null)}>
                             Cancel
                         </Button>
                         <Button
+                            size="comfortable"
                             variant="destructive"
                             onClick={() => {
                                 if (!deleteTarget?.id) return;

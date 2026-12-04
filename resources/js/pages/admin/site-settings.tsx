@@ -1,15 +1,16 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { Globe, MailCheck, MapPin, Phone, Plus, Save, Share2, ShieldCheck, Trash2, Youtube } from 'lucide-react';
-import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
+import { Head, useForm } from '@inertiajs/react';
+import { Globe, MapPin, Phone, Plus, Save, Share2, Trash2, Youtube } from 'lucide-react';
+import { toast } from 'sonner';
 
 type SocialLinkItem = {
     platform: 'facebook' | 'youtube' | 'instagram' | 'tiktok' | 'linkedin' | 'x' | 'whatsapp' | 'website';
@@ -56,19 +57,14 @@ interface LandingContentData {
 interface SiteSettingsPageProps {
     footerSettings: FooterSettingsData;
     landingContent: LandingContentData;
-    emailVerificationEnabled?: boolean;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Footer & Media Settings', href: '/admin/site-settings' },
+    { title: 'Website Settings', href: '/admin/site-settings' },
 ];
 
-export default function AdminSiteSettings({
-    footerSettings,
-    landingContent,
-    emailVerificationEnabled = true,
-}: SiteSettingsPageProps) {
+export default function AdminSiteSettings({ footerSettings, landingContent }: SiteSettingsPageProps) {
     const form = useForm({
         description: footerSettings.description,
         location: footerSettings.location,
@@ -84,14 +80,14 @@ export default function AdminSiteSettings({
     });
 
     const addSocialLink = () => {
-        form.setData('social_links', [
-            ...form.data.social_links,
-            { platform: 'facebook', label: 'Facebook', url: '' },
-        ]);
+        form.setData('social_links', [...form.data.social_links, { platform: 'facebook', label: 'Facebook', url: '' }]);
     };
 
     const removeSocialLink = (idx: number) => {
-        form.setData('social_links', form.data.social_links.filter((_, i) => i !== idx));
+        form.setData(
+            'social_links',
+            form.data.social_links.filter((_, i) => i !== idx),
+        );
     };
 
     const updateSocialLink = <K extends keyof SocialLinkItem>(idx: number, key: K, val: SocialLinkItem[K]) => {
@@ -117,7 +113,10 @@ export default function AdminSiteSettings({
     };
 
     const removeVideo = (idx: number) => {
-        form.setData('youtube_videos', form.data.youtube_videos.filter((_, i) => i !== idx));
+        form.setData(
+            'youtube_videos',
+            form.data.youtube_videos.filter((_, i) => i !== idx),
+        );
     };
 
     const updateVideo = (idx: number, key: keyof YoutubeVideoItem, val: string) => {
@@ -128,95 +127,59 @@ export default function AdminSiteSettings({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Site, FAQ & Media Settings" />
+            <Head title="Website Settings" />
 
-            <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-                {/* Super Admin Email Verification Toggle */}
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-start gap-3">
-                            <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-                                <MailCheck className="h-5 w-5" />
-                            </div>
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <CardTitle className="text-base font-bold">Customer Email Verification</CardTitle>
-                                    <Badge variant={emailVerificationEnabled ? 'default' : 'secondary'} className="text-[11px]">
-                                        {emailVerificationEnabled ? 'Enabled' : 'Disabled'}
-                                    </Badge>
-                                </div>
-                                <CardDescription className="text-xs sm:text-sm">
-                                    When enabled, new customers must verify their email via SMTP link before accessing their account.
-                                </CardDescription>
-                            </div>
-                        </div>
-
-                        <Button
-                            type="button"
-                            variant={emailVerificationEnabled ? 'outline' : 'default'}
-                            onClick={() =>
-                                router.patch(
-                                    '/admin/site-settings/email-verification',
-                                    { enabled: !emailVerificationEnabled },
-                                    { preserveScroll: true },
-                                )
-                            }
-                            className="h-9 shrink-0 gap-1.5 rounded-full px-5 text-xs font-semibold"
-                        >
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            <span>{emailVerificationEnabled ? 'Turn Off Verification' : 'Turn On Verification'}</span>
-                        </Button>
-                    </CardHeader>
-                </Card>
-
+            <DashboardPage>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* Top Save Bar */}
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <Globe className="text-primary h-5 w-5" />
-                                    <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                        Site, FAQ, Reviews &amp; YouTube Settings
-                                    </CardTitle>
-                                </div>
-                                <CardDescription className="text-sm">
-                                    Super Admin control for footer details, customer reviews, YouTube channel videos, and FAQ items.
-                                </CardDescription>
+                    <DashboardPageHeader>
+                        <div className="min-w-0 space-y-1 sm:flex-1">
+                            <div className="flex items-center gap-2">
+                                <Globe className="text-primary h-5 w-5" />
+                                <DashboardPageTitle>Website Settings</DashboardPageTitle>
                             </div>
+                            <DashboardPageDescription>
+                                Manage business details, contact information, social links and YouTube content.
+                            </DashboardPageDescription>
+                        </div>
 
-                            <Button type="submit" disabled={form.processing} className="h-10 gap-2 rounded-full px-5 font-semibold">
-                                <Save className="h-4 w-4" />
-                                <span>{form.processing ? 'Saving...' : 'Save All Changes'}</span>
-                            </Button>
-                        </CardHeader>
+                        <Button size="comfortable" type="submit" disabled={form.processing} className="gap-2">
+                            <Save className="h-4 w-4" />
+                            <span>{form.processing ? 'Saving...' : 'Save Changes'}</span>
+                        </Button>
+                    </DashboardPageHeader>
 
-                        <Separator />
-
+                    <Card variant="panel" className="bg-card">
                         <CardContent className="grid grid-cols-1 gap-6 p-6 lg:grid-cols-2">
                             {/* Brand & Location */}
                             <div className="border-border/70 bg-muted/20 space-y-4 rounded-2xl border p-5">
-                                <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                                <div className="text-foreground flex items-center gap-2 text-sm font-bold">
                                     <MapPin className="text-primary h-4 w-4" />
                                     <span>Footer Brand &amp; Location</span>
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="footer-description">Footer Description</Label>
-                                    <textarea
+                                    <Label className="text-sm leading-6 font-semibold" htmlFor="footer-description">
+                                        Footer Description
+                                    </Label>
+                                    <Textarea
+                                        density="comfortable"
                                         id="footer-description"
                                         rows={3}
                                         required
                                         value={form.data.description}
                                         onChange={(e) => form.setData('description', e.target.value)}
-                                        className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+                                        className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex w-full border outline-none focus-visible:ring-[3px]"
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="footer-location">Location</Label>
+                                        <Label className="text-sm leading-6 font-semibold" htmlFor="footer-location">
+                                            Location
+                                        </Label>
                                         <Input
+                                            density="comfortable"
                                             id="footer-location"
                                             required
                                             value={form.data.location}
@@ -225,8 +188,11 @@ export default function AdminSiteSettings({
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="footer-proprietors">Proprietors</Label>
+                                        <Label className="text-sm leading-6 font-semibold" htmlFor="footer-proprietors">
+                                            Proprietors
+                                        </Label>
                                         <Input
+                                            density="comfortable"
                                             id="footer-proprietors"
                                             value={form.data.proprietors}
                                             onChange={(e) => form.setData('proprietors', e.target.value)}
@@ -235,8 +201,11 @@ export default function AdminSiteSettings({
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="footer-copyright">Copyright Text</Label>
+                                    <Label className="text-sm leading-6 font-semibold" htmlFor="footer-copyright">
+                                        Copyright Text
+                                    </Label>
                                     <Input
+                                        density="comfortable"
                                         id="footer-copyright"
                                         required
                                         value={form.data.copyright}
@@ -247,15 +216,18 @@ export default function AdminSiteSettings({
 
                             {/* Contacts & Specialties */}
                             <div className="border-border/70 bg-muted/20 space-y-4 rounded-2xl border p-5">
-                                <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                                <div className="text-foreground flex items-center gap-2 text-sm font-bold">
                                     <Phone className="text-primary h-4 w-4" />
                                     <span>Direct Desk Contacts &amp; Specialties</span>
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="footer-workshop-phone">Workshop Phone</Label>
+                                        <Label className="text-sm leading-6 font-semibold" htmlFor="footer-workshop-phone">
+                                            Workshop Phone
+                                        </Label>
                                         <Input
+                                            density="comfortable"
                                             id="footer-workshop-phone"
                                             required
                                             value={form.data.workshop_phone}
@@ -265,8 +237,11 @@ export default function AdminSiteSettings({
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="footer-rental-phone">Car Rental Phone</Label>
+                                        <Label className="text-sm leading-6 font-semibold" htmlFor="footer-rental-phone">
+                                            Car Rental Phone
+                                        </Label>
                                         <Input
+                                            density="comfortable"
                                             id="footer-rental-phone"
                                             required
                                             value={form.data.rental_phone}
@@ -276,8 +251,11 @@ export default function AdminSiteSettings({
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="footer-whatsapp">WhatsApp Number</Label>
+                                        <Label className="text-sm leading-6 font-semibold" htmlFor="footer-whatsapp">
+                                            WhatsApp Number
+                                        </Label>
                                         <Input
+                                            density="comfortable"
                                             id="footer-whatsapp"
                                             required
                                             value={form.data.whatsapp_number}
@@ -288,14 +266,17 @@ export default function AdminSiteSettings({
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="footer-specialties">Workshop Specialties (one per line)</Label>
-                                    <textarea
+                                    <Label className="text-sm leading-6 font-semibold" htmlFor="footer-specialties">
+                                        Workshop Specialties (one per line)
+                                    </Label>
+                                    <Textarea
+                                        density="comfortable"
                                         id="footer-specialties"
                                         rows={5}
                                         required
                                         value={form.data.specialties_text}
                                         onChange={(e) => form.setData('specialties_text', e.target.value)}
-                                        className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+                                        className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex w-full border outline-none focus-visible:ring-[3px]"
                                     />
                                 </div>
                             </div>
@@ -303,18 +284,18 @@ export default function AdminSiteSettings({
                     </Card>
 
                     {/* Social Media Links (Dynamic Footer) */}
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+                    <Card variant="panel" className="bg-card">
+                        <CardHeader className="flex flex-col gap-2 space-y-0 p-6 sm:flex-row sm:items-center sm:justify-between">
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     <Share2 className="text-primary h-5 w-5" />
-                                    <CardTitle className="text-lg font-extrabold">Footer Social Media Links</CardTitle>
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Footer Social Media Links</CardTitle>
                                 </div>
-                                <CardDescription className="text-xs">
+                                <CardDescription className="text-sm leading-7">
                                     Add Facebook, YouTube, Instagram, TikTok, or any social profile links displayed in the website footer.
                                 </CardDescription>
                             </div>
-                            <Button type="button" variant="outline" size="sm" onClick={addSocialLink} className="gap-1.5 rounded-full">
+                            <Button type="button" variant="outline" size="comfortable" onClick={addSocialLink} className="gap-1.5">
                                 <Plus className="h-4 w-4" />
                                 Add Social Link
                             </Button>
@@ -322,7 +303,7 @@ export default function AdminSiteSettings({
                         <Separator />
                         <CardContent className="space-y-3 p-6">
                             {form.data.social_links.length === 0 ? (
-                                <p className="py-6 text-center text-xs text-muted-foreground">
+                                <p className="text-muted-foreground py-6 text-center text-sm">
                                     No social links added yet. Click <strong>Add Social Link</strong> to add Facebook or other platforms.
                                 </p>
                             ) : (
@@ -332,17 +313,15 @@ export default function AdminSiteSettings({
                                         className="border-border/70 bg-muted/20 grid grid-cols-1 gap-3 rounded-2xl border p-4 sm:grid-cols-12 sm:items-end"
                                     >
                                         <div className="space-y-1 sm:col-span-3">
-                                            <Label className="text-xs">Platform</Label>
+                                            <Label className="text-sm leading-6 font-semibold">Platform</Label>
                                             <Select
                                                 value={social.platform}
-                                                onValueChange={(val) =>
-                                                    updateSocialLink(idx, 'platform', val as SocialLinkItem['platform'])
-                                                }
+                                                onValueChange={(val) => updateSocialLink(idx, 'platform', val as SocialLinkItem['platform'])}
                                             >
-                                                <SelectTrigger className="h-9 text-xs">
+                                                <SelectTrigger density="comfortable">
                                                     <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                     {SOCIAL_PLATFORMS.map((p) => (
                                                         <SelectItem key={p.value} value={p.value}>
                                                             {p.label}
@@ -352,32 +331,32 @@ export default function AdminSiteSettings({
                                             </Select>
                                         </div>
                                         <div className="space-y-1 sm:col-span-3">
-                                            <Label className="text-xs">Label</Label>
+                                            <Label className="text-sm leading-6 font-semibold">Label</Label>
                                             <Input
+                                                density="comfortable"
                                                 required
                                                 value={social.label}
                                                 onChange={(e) => updateSocialLink(idx, 'label', e.target.value)}
                                                 placeholder="Facebook"
-                                                className="h-9 text-xs"
                                             />
                                         </div>
                                         <div className="space-y-1 sm:col-span-5">
-                                            <Label className="text-xs">Profile / Page URL</Label>
+                                            <Label className="text-sm leading-6 font-semibold">Profile / Page URL</Label>
                                             <Input
+                                                density="comfortable"
                                                 required
                                                 type="url"
                                                 value={social.url}
                                                 onChange={(e) => updateSocialLink(idx, 'url', e.target.value)}
                                                 placeholder="https://www.facebook.com/yourpage"
-                                                className="h-9 text-xs"
                                             />
                                         </div>
                                         <div className="flex justify-end sm:col-span-1">
                                             <Button
+                                                aria-label="Delete item"
                                                 type="button"
                                                 variant="destructive"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 onClick={() => removeSocialLink(idx)}
                                             >
                                                 <Trash2 className="h-4 w-4" />
@@ -390,18 +369,21 @@ export default function AdminSiteSettings({
                     </Card>
 
                     {/* YouTube Channel & Videos */}
-                    <Card className="border-border bg-card shadow-xs">
-                        <CardHeader className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+                    <Card variant="panel" className="bg-card">
+                        <CardHeader className="flex flex-col gap-2 space-y-0 p-6 sm:flex-row sm:items-center sm:justify-between">
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     <Youtube className="h-5 w-5 text-red-600" />
-                                    <CardTitle className="text-lg font-extrabold">YouTube Channel &amp; Video Showcase</CardTitle>
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">
+                                        YouTube Channel &amp; Video Showcase
+                                    </CardTitle>
                                 </div>
-                                <CardDescription className="text-xs">
-                                    Paste your YouTube channel link and any uploaded video URLs (`youtube.com/watch?v=...`, `youtu.be/...`, or Shorts).
+                                <CardDescription className="text-sm leading-7">
+                                    Paste your YouTube channel link and any uploaded video URLs (`youtube.com/watch?v=...`, `youtu.be/...`, or
+                                    Shorts).
                                 </CardDescription>
                             </div>
-                            <Button type="button" variant="outline" size="sm" onClick={addVideo} className="gap-1.5 rounded-full">
+                            <Button type="button" variant="outline" size="comfortable" onClick={addVideo} className="gap-1.5">
                                 <Plus className="h-4 w-4" />
                                 Add Video
                             </Button>
@@ -409,8 +391,11 @@ export default function AdminSiteSettings({
                         <Separator />
                         <CardContent className="space-y-4 p-6">
                             <div className="space-y-1.5">
-                                <Label htmlFor="yt-channel-url">YouTube Channel URL</Label>
+                                <Label className="text-sm leading-6 font-semibold" htmlFor="yt-channel-url">
+                                    YouTube Channel URL
+                                </Label>
                                 <Input
+                                    density="comfortable"
                                     id="yt-channel-url"
                                     type="url"
                                     value={form.data.youtube_channel_url}
@@ -426,42 +411,42 @@ export default function AdminSiteSettings({
                                         className="border-border/70 bg-muted/20 grid grid-cols-1 gap-3 rounded-2xl border p-4 sm:grid-cols-12 sm:items-end"
                                     >
                                         <div className="space-y-1 sm:col-span-5">
-                                            <Label className="text-xs">Video Title</Label>
+                                            <Label className="text-sm leading-6 font-semibold">Video Title</Label>
                                             <Input
+                                                density="comfortable"
                                                 required
                                                 value={video.title}
                                                 onChange={(e) => updateVideo(idx, 'title', e.target.value)}
                                                 placeholder="e.g. Toyota Premio Paint Restoration"
-                                                className="h-9 text-xs"
                                             />
                                         </div>
                                         <div className="space-y-1 sm:col-span-4">
-                                            <Label className="text-xs">YouTube Video URL</Label>
+                                            <Label className="text-sm leading-6 font-semibold">YouTube Video URL</Label>
                                             <Input
+                                                density="comfortable"
                                                 required
                                                 type="url"
                                                 value={video.url}
                                                 onChange={(e) => updateVideo(idx, 'url', e.target.value)}
                                                 placeholder="https://www.youtube.com/watch?v=..."
-                                                className="h-9 text-xs"
                                             />
                                         </div>
                                         <div className="space-y-1 sm:col-span-2">
-                                            <Label className="text-xs">Category</Label>
+                                            <Label className="text-sm leading-6 font-semibold">Category</Label>
                                             <Input
+                                                density="comfortable"
                                                 required
                                                 value={video.category}
                                                 onChange={(e) => updateVideo(idx, 'category', e.target.value)}
                                                 placeholder="Workshop"
-                                                className="h-9 text-xs"
                                             />
                                         </div>
                                         <div className="flex justify-end sm:col-span-1">
                                             <Button
+                                                aria-label="Delete item"
                                                 type="button"
                                                 variant="destructive"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 onClick={() => removeVideo(idx)}
                                             >
                                                 <Trash2 className="h-4 w-4" />
@@ -473,7 +458,7 @@ export default function AdminSiteSettings({
                         </CardContent>
                     </Card>
                 </form>
-            </div>
+            </DashboardPage>
         </AppLayout>
     );
 }

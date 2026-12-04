@@ -1,11 +1,14 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { History, Minus, PackageCheck, Search } from 'lucide-react';
@@ -54,23 +57,13 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
     const [adjustReason, setAdjustReason] = useState<string>('');
     const [adjusting, setAdjusting] = useState(false);
 
-    const filteredStockProducts = useMemo(() => {
+    const searchedStockProducts = useMemo(() => {
         const q = stockSearch.trim().toLowerCase();
-        return products.filter((p) => {
-            const qty = p.stockQty ?? 0;
-            const matchesStock =
-                stockFilter === 'all' ||
-                (stockFilter === 'out' && qty <= 0) ||
-                (stockFilter === 'low' && qty > 0 && qty <= 5) ||
-                (stockFilter === 'healthy' && qty > 5);
-            const matchesSearch =
-                !q ||
-                p.name.toLowerCase().includes(q) ||
-                p.brand.toLowerCase().includes(q) ||
-                p.sku.toLowerCase().includes(q);
-            return matchesStock && matchesSearch;
-        });
-    }, [products, stockSearch, stockFilter]);
+        return products.filter((p) => !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
+    }, [products, stockSearch]);
+    const stockCategory = (p: AutoProduct) => ((p.stockQty ?? 0) <= 0 ? 'out' : (p.stockQty ?? 0) <= 5 ? 'low' : 'healthy');
+    const stockCounts = countItemsBy(searchedStockProducts, stockCategory);
+    const filteredStockProducts = searchedStockProducts.filter((p) => stockFilter === 'all' || stockCategory(p) === stockFilter);
 
     const quickAdjustStock = (product: AutoProduct, mode: 'add' | 'reduce', qty: number, reason: string) => {
         if (!product.id) return;
@@ -121,153 +114,136 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Stock Management" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                Stock Management
-                            </CardTitle>
-                            <CardDescription className="text-sm">
-                                Monitor inventory levels, restock quickly, and track every stock movement.
-                            </CardDescription>
-                        </div>
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <DashboardPageTitle>Stock Management</DashboardPageTitle>
+                        <DashboardPageDescription>
+                            Monitor inventory levels, restock quickly, and track every stock movement.
+                        </DashboardPageDescription>
+                    </div>
 
-                        <Button
-                            variant={showHistory ? 'default' : 'outline'}
-                            onClick={() => setShowHistory((prev) => !prev)}
-                            className="h-9 gap-1.5 self-start rounded-full px-4 text-xs font-semibold sm:self-center sm:text-sm"
-                        >
-                            <History className="h-4 w-4" />
-                            <span>{showHistory ? 'Hide History' : 'Stock History'}</span>
-                        </Button>
-                    </CardHeader>
+                    <Button
+                        size="comfortable"
+                        variant={showHistory ? 'default' : 'outline'}
+                        onClick={() => setShowHistory((prev) => !prev)}
+                        className="gap-1.5 self-start sm:self-center"
+                    >
+                        <History className="h-4 w-4" />
+                        <span>{showHistory ? 'Hide History' : 'Stock History'}</span>
+                    </Button>
+                </DashboardPageHeader>
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar className="space-y-4">
+                            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                                <Card variant="panel" className="p-5">
+                                    <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Total Units</p>
+                                    <p className="text-foreground mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                                        {stockSummary.totalUnits}
+                                    </p>
+                                </Card>
+                                <Card variant="panel" className="p-5">
+                                    <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Low Stock (≤ 5)</p>
+                                    <p className="mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight text-amber-600 tabular-nums sm:text-3xl dark:text-amber-400">
+                                        {stockSummary.lowStockCount}
+                                    </p>
+                                </Card>
+                                <Card variant="panel" className="p-5">
+                                    <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Out of Stock</p>
+                                    <p className="text-destructive mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                                        {stockSummary.outOfStockCount}
+                                    </p>
+                                </Card>
+                                <Card variant="panel" className="p-5">
+                                    <p className="text-muted-foreground text-sm leading-6 font-semibold normal-case">Stock Value</p>
+                                    <p className="text-primary mt-2.5 font-sans text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                                        ৳{stockSummary.inventoryValue.toLocaleString()}
+                                    </p>
+                                </Card>
+                            </div>
 
-                    <Separator />
-
-                    <CardContent className="space-y-5 p-6">
-                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                            <div className="rounded-xl border border-border bg-muted/30 p-3.5">
-                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                    Total Units
-                                </p>
-                                <p className="mt-1 font-mono text-2xl font-extrabold text-foreground">
-                                    {stockSummary.totalUnits}
-                                </p>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={stockSearch}
+                                        onChange={(e) => setStockSearch(e.target.value)}
+                                        placeholder="Search product or SKU..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {(
+                                        [
+                                            { id: 'all', label: 'All' },
+                                            { id: 'low', label: 'Low Stock (≤5)' },
+                                            { id: 'out', label: 'Out of Stock' },
+                                            { id: 'healthy', label: 'Healthy (>5)' },
+                                        ] as const
+                                    ).map((f) => (
+                                        <CountFilterButton
+                                            key={f.id}
+                                            size="comfortable"
+                                            active={stockFilter === f.id}
+                                            count={stockCounts[f.id] ?? 0}
+                                            onClick={() => setStockFilter(f.id)}
+                                        >
+                                            {f.label}
+                                        </CountFilterButton>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="rounded-xl border border-border bg-muted/30 p-3.5">
-                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                    Low Stock (≤ 5)
-                                </p>
-                                <p className="mt-1 font-mono text-2xl font-extrabold text-amber-600 dark:text-amber-400">
-                                    {stockSummary.lowStockCount}
-                                </p>
-                            </div>
-                            <div className="rounded-xl border border-border bg-muted/30 p-3.5">
-                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                    Out of Stock
-                                </p>
-                                <p className="mt-1 font-mono text-2xl font-extrabold text-destructive">
-                                    {stockSummary.outOfStockCount}
-                                </p>
-                            </div>
-                            <div className="rounded-xl border border-border bg-muted/30 p-3.5">
-                                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                    Stock Value
-                                </p>
-                                <p className="mt-1 font-mono text-2xl font-extrabold text-primary">
-                                    ৳{stockSummary.inventoryValue.toLocaleString()}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    value={stockSearch}
-                                    onChange={(e) => setStockSearch(e.target.value)}
-                                    placeholder="Search product or SKU..."
-                                    className="h-9 pl-9 text-sm"
-                                />
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {(
-                                    [
-                                        { id: 'all', label: 'All' },
-                                        { id: 'low', label: 'Low Stock (≤5)' },
-                                        { id: 'out', label: 'Out of Stock' },
-                                        { id: 'healthy', label: 'Healthy (>5)' },
-                                    ] as const
-                                ).map((f) => (
-                                    <Button
-                                        key={f.id}
-                                        size="sm"
-                                        variant={stockFilter === f.id ? 'default' : 'outline'}
-                                        onClick={() => setStockFilter(f.id)}
-                                        className="h-8 rounded-full px-3 text-xs font-semibold"
-                                    >
-                                        {f.label}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
+                        </DataListToolbar>
 
                         {filteredStockProducts.length === 0 ? (
-                            <div className="py-12 text-center text-sm text-muted-foreground">
-                                No products match this stock filter.
-                            </div>
+                            <DataListEmpty>No products match this stock filter.</DataListEmpty>
                         ) : (
-                            <div className="divide-y divide-border rounded-2xl border border-border">
+                            <DataList>
                                 {filteredStockProducts.map((product) => {
                                     const qty = product.stockQty ?? 0;
                                     return (
-                                        <div
+                                        <DataListRow
                                             key={product.slug}
-                                            className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:justify-between"
+                                            className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
                                         >
                                             <div className="flex min-w-0 items-center gap-3.5">
-                                                <div className="h-12 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
+                                                <div className="border-border bg-muted h-12 w-14 shrink-0 overflow-hidden rounded-xl border">
                                                     <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
                                                 </div>
                                                 <div className="min-w-0 space-y-1">
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="font-bold text-foreground">{product.name}</span>
+                                                        <span className="text-foreground font-bold">{product.name}</span>
                                                         <Badge
-                                                            variant={
-                                                                qty <= 0
-                                                                    ? 'destructive'
-                                                                    : qty <= 5
-                                                                      ? 'secondary'
-                                                                      : 'default'
-                                                            }
-                                                            className="text-[11px]"
+                                                            variant={qty <= 0 ? 'destructive' : qty <= 5 ? 'secondary' : 'soft'}
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
                                                         >
                                                             {product.stockStatus}
                                                         </Badge>
                                                     </div>
-                                                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                                    <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
                                                         <span className="font-mono">{product.sku}</span>
                                                         <span>•</span>
                                                         <span>{product.brand}</span>
                                                         <span>•</span>
-                                                        <span className="font-mono font-semibold text-foreground">{product.price}</span>
+                                                        <span className="text-foreground font-mono font-semibold">{product.price}</span>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                                <div className="flex items-center rounded-full border border-border bg-muted/40 px-3 py-1">
-                                                    <span className="mr-1.5 text-xs text-muted-foreground">In Stock:</span>
-                                                    <span className="font-mono text-sm font-extrabold text-foreground">{qty}</span>
+                                            <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                                <div className="border-border bg-muted/40 flex items-center rounded-full border px-3 py-1">
+                                                    <span className="text-muted-foreground mr-1.5 text-sm">In Stock:</span>
+                                                    <span className="text-foreground font-mono text-sm font-extrabold">{qty}</span>
                                                 </div>
 
-                                                <div className="inline-flex items-center gap-1 rounded-full border border-border bg-background p-0.5">
+                                                <div className="border-border bg-background inline-flex items-center gap-1 rounded-full border p-0.5">
                                                     <Button
+                                                        aria-label="Decrease quantity"
                                                         type="button"
                                                         variant="ghost"
-                                                        size="icon"
-                                                        className="h-7 w-7 rounded-full"
+                                                        size="icon-lg"
                                                         disabled={qty <= 0}
                                                         onClick={() => quickAdjustStock(product, 'reduce', 1, 'Quick Stock -1')}
                                                         title="Decrease by 1"
@@ -277,8 +253,7 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
-                                                        size="sm"
-                                                        className="h-7 rounded-full px-2 text-xs font-bold"
+                                                        size="comfortable"
                                                         onClick={() => quickAdjustStock(product, 'add', 1, 'Quick Restock +1')}
                                                     >
                                                         +1
@@ -286,8 +261,7 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
-                                                        size="sm"
-                                                        className="h-7 rounded-full px-2 text-xs font-bold"
+                                                        size="comfortable"
                                                         onClick={() => quickAdjustStock(product, 'add', 5, 'Quick Restock +5')}
                                                     >
                                                         +5
@@ -295,8 +269,7 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
-                                                        size="sm"
-                                                        className="h-7 rounded-full px-2 text-xs font-bold"
+                                                        size="comfortable"
                                                         onClick={() => quickAdjustStock(product, 'add', 10, 'Quick Restock +10')}
                                                     >
                                                         +10
@@ -306,88 +279,82 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
                                                 <Button
                                                     type="button"
                                                     variant="secondary"
-                                                    size="sm"
-                                                    className="h-8 gap-1.5 rounded-full px-3 text-xs font-semibold"
+                                                    size="comfortable"
+                                                    className="gap-1.5"
                                                     onClick={() => openAdjustDialog(product)}
                                                 >
                                                     <PackageCheck className="h-3.5 w-3.5" />
                                                     <span>Adjust</span>
                                                 </Button>
                                             </div>
-                                        </div>
+                                        </DataListRow>
                                     );
                                 })}
-                            </div>
+                            </DataList>
                         )}
 
                         {showHistory && (
-                            <div className="space-y-3 rounded-2xl border border-border bg-muted/20 p-4">
-                                <div className="flex items-center justify-between">
-                                    <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
-                                        <History className="h-4 w-4 text-primary" />
-                                        Recent Stock Movements
-                                    </h3>
-                                    <span className="text-xs text-muted-foreground">
-                                        Latest {stockMovements.length} entries
-                                    </span>
-                                </div>
+                            <div className="border-border border-t">
+                                <DataListToolbar className="bg-muted/30">
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-foreground flex items-center gap-2 text-sm font-bold">
+                                            <History className="text-primary h-4 w-4" />
+                                            Recent Stock Movements
+                                        </h3>
+                                        <span className="text-muted-foreground text-sm">Latest {stockMovements.length} entries</span>
+                                    </div>
+                                </DataListToolbar>
 
                                 {stockMovements.length === 0 ? (
-                                    <p className="py-6 text-center text-xs text-muted-foreground">
+                                    <DataListEmpty>
                                         No stock movements recorded yet. Restock or place an order to see live ledger entries.
-                                    </p>
+                                    </DataListEmpty>
                                 ) : (
-                                    <div className="divide-y divide-border rounded-xl border border-border bg-card">
+                                    <DataList>
                                         {stockMovements.map((mv) => (
-                                            <div
+                                            <DataListRow
                                                 key={mv.id}
-                                                className="flex flex-col gap-2 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+                                                className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between"
                                             >
                                                 <div className="space-y-0.5">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <Badge
                                                             variant={
-                                                                mv.quantityChange > 0
-                                                                    ? 'default'
-                                                                    : mv.quantityChange < 0
-                                                                      ? 'destructive'
-                                                                      : 'secondary'
+                                                                mv.quantityChange > 0 ? 'soft' : mv.quantityChange < 0 ? 'destructive' : 'secondary'
                                                             }
-                                                            className="font-mono text-[11px]"
+                                                            className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold"
                                                         >
                                                             {mv.quantityChange > 0 ? `+${mv.quantityChange}` : mv.quantityChange}
                                                         </Badge>
-                                                        <span className="font-semibold text-foreground">{mv.productName}</span>
+                                                        <span className="text-foreground font-semibold">{mv.productName}</span>
                                                         {mv.referenceCode && (
-                                                            <span className="font-mono text-[11px] text-primary">{mv.referenceCode}</span>
+                                                            <span className="text-primary font-mono text-sm">{mv.referenceCode}</span>
                                                         )}
                                                     </div>
                                                     <p className="text-muted-foreground">
-                                                        {mv.reason} • Qty: {mv.previousQty} →{' '}
-                                                        <strong className="text-foreground">{mv.newQty}</strong>
+                                                        {mv.reason} • Qty: {mv.previousQty} → <strong className="text-foreground">{mv.newQty}</strong>
                                                     </p>
                                                 </div>
                                                 <div className="text-muted-foreground sm:text-right">
-                                                    <p className="font-medium text-foreground">{mv.actorName}</p>
+                                                    <p className="text-foreground font-medium">{mv.actorName}</p>
                                                     <p>{mv.createdAt}</p>
                                                 </div>
-                                            </div>
+                                            </DataListRow>
                                         ))}
-                                    </div>
+                                    </DataList>
                                 )}
                             </div>
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             <Dialog open={Boolean(adjustTarget)} onOpenChange={(open) => !open && setAdjustTarget(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Adjust Stock</DialogTitle>
-                        <DialogDescription>
-                            {adjustTarget?.name} • Current stock:{' '}
-                            <strong className="text-foreground">{adjustTarget?.stockQty ?? 0}</strong>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Adjust Stock</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
+                            {adjustTarget?.name} • Current stock: <strong className="text-foreground">{adjustTarget?.stockQty ?? 0}</strong>
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitAdjustStock} className="space-y-4">
@@ -402,10 +369,9 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
                                 <Button
                                     key={m.id}
                                     type="button"
-                                    size="sm"
+                                    size="comfortable"
                                     variant={adjustMode === m.id ? 'default' : 'outline'}
                                     onClick={() => setAdjustMode(m.id)}
-                                    className="h-9 text-xs font-semibold"
                                 >
                                     {m.label}
                                 </Button>
@@ -415,6 +381,7 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
                         <div className="space-y-1.5">
                             <label className="text-sm font-semibold">Quantity</label>
                             <Input
+                                density="comfortable"
                                 type="number"
                                 min={0}
                                 max={100000}
@@ -427,6 +394,7 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
                         <div className="space-y-1.5">
                             <label className="text-sm font-semibold">Reason / Note (Optional)</label>
                             <Input
+                                density="comfortable"
                                 value={adjustReason}
                                 onChange={(e) => setAdjustReason(e.target.value)}
                                 placeholder={
@@ -439,11 +407,11 @@ export default function AdminStock({ products, stockMovements, stockSummary }: A
                             />
                         </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setAdjustTarget(null)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setAdjustTarget(null)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={adjusting}>
+                            <Button size="comfortable" type="submit" disabled={adjusting}>
                                 {adjusting ? 'Updating...' : 'Update Stock'}
                             </Button>
                         </DialogFooter>

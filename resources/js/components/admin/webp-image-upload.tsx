@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { convertImageToWebP, formatFileSize } from '@/lib/webp-converter';
 import { ImagePlus, Loader2, Sparkles, Upload, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
@@ -100,13 +101,13 @@ export function WebpImageUpload({
         <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <label htmlFor={inputId} className="text-sm font-semibold text-foreground">
+                    <Label htmlFor={inputId} className="text-foreground text-sm font-semibold">
                         {label}
-                    </label>
-                    {description && <p className="text-xs text-muted-foreground">{description}</p>}
+                    </Label>
+                    {description && <p className="text-muted-foreground text-xs">{description}</p>}
                 </div>
                 {folderHint && (
-                    <Badge variant="outline" className="font-mono text-[11px]">
+                    <Badge variant="outline" className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold">
                         {folderHint}
                     </Badge>
                 )}
@@ -118,22 +119,19 @@ export function WebpImageUpload({
                     e.preventDefault();
                     void handleFile(e.dataTransfer.files?.[0]);
                 }}
-                className="group relative flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/20 p-4 transition-colors hover:border-primary/50 hover:bg-muted/35"
+                className="group border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/35 relative flex flex-col items-center justify-center rounded-2xl border border-dashed p-4 transition-colors"
             >
-                <input
-                    id={inputId}
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={(e) => void handleFile(e.target.files?.[0])}
-                />
+                <input id={inputId} type="file" accept="image/*" className="sr-only" onChange={(e) => void handleFile(e.target.files?.[0])} />
 
                 {previewUrl ? (
                     <div className="w-full space-y-3">
-                        <div className={`relative w-full overflow-hidden rounded-xl border border-border bg-card ${aspectClassName}`}>
+                        <div className={`border-border bg-card relative w-full overflow-hidden rounded-xl border ${aspectClassName}`}>
                             <img src={previewUrl} alt={label} className="h-full w-full object-contain p-2" />
                             {conversionMeta && (
-                                <Badge className="bg-primary text-primary-foreground absolute top-2.5 left-2.5 gap-1 text-[11px]">
+                                <Badge
+                                    variant="soft"
+                                    className="absolute top-2.5 left-2.5 max-w-full gap-1 rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                >
                                     <Sparkles className="h-3 w-3" />
                                     <span>WEBP Ready</span>
                                 </Badge>
@@ -141,10 +139,10 @@ export function WebpImageUpload({
                             {conversionMeta && (
                                 <Button
                                     type="button"
-                                    size="icon"
+                                    size="icon-lg"
                                     variant="secondary"
                                     onClick={clearSelected}
-                                    className="absolute top-2.5 right-2.5 h-7 w-7 rounded-full"
+                                    className="absolute top-2.5 right-2.5"
                                     title="Clear uploaded file"
                                 >
                                     <X className="h-3.5 w-3.5" />
@@ -153,9 +151,9 @@ export function WebpImageUpload({
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="text-xs text-muted-foreground">
+                            <div className="text-muted-foreground text-xs">
                                 {conversionMeta ? (
-                                    <span className="font-medium text-foreground">
+                                    <span className="text-foreground font-medium">
                                         {conversionMeta.fileName} • {formatFileSize(conversionMeta.originalSize)} →{' '}
                                         <span className="text-primary font-semibold">{formatFileSize(conversionMeta.webpSize)}</span>
                                     </span>
@@ -163,35 +161,36 @@ export function WebpImageUpload({
                                     <span>Current image active</span>
                                 )}
                             </div>
-                            <Button type="button" variant="outline" size="sm" asChild className="h-8 gap-1.5 rounded-full">
-                                <label htmlFor={inputId} className="cursor-pointer">
+                            <Button type="button" variant="outline" size="comfortable" asChild className="gap-1.5">
+                                <Label htmlFor={inputId} className="cursor-pointer">
                                     {converting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
                                     <span>{converting ? 'Converting...' : 'Replace Image'}</span>
-                                </label>
+                                </Label>
                             </Button>
                         </div>
                     </div>
                 ) : (
-                    <label htmlFor={inputId} className="flex w-full cursor-pointer flex-col items-center justify-center py-6 text-center">
+                    <Label htmlFor={inputId} className="flex w-full cursor-pointer flex-col items-center justify-center py-6 text-center">
                         <div className="bg-primary/10 text-primary mb-2.5 flex h-11 w-11 items-center justify-center rounded-xl">
                             {converting ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
                         </div>
-                        <p className="text-sm font-semibold text-foreground">
+                        <p className="text-foreground text-sm font-semibold">
                             {converting ? 'Converting to WebP...' : 'Click or drag & drop any image'}
                         </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
+                        <p className="text-muted-foreground mt-1 text-xs">
                             Auto-converts PNG, JPG, JPEG, AVIF to compressed <span className="font-mono font-semibold">.webp</span>
                         </p>
-                    </label>
+                    </Label>
                 )}
             </div>
 
             {onUrlChange && (
                 <Input
+                    density="comfortable"
                     value={currentUrl ?? ''}
                     onChange={(e) => onUrlChange(e.target.value)}
                     placeholder="Or paste an existing image path / URL"
-                    className="h-9 text-xs font-mono"
+                    className="font-mono"
                 />
             )}
         </div>

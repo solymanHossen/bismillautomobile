@@ -9,20 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    ArrowRight,
-    Car,
-    Luggage,
-    MapPin,
-    Phone,
-    RotateCcw,
-    Search,
-    Snowflake,
-    Users,
-    Wrench,
-} from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { ArrowRight, Car, Luggage, MapPin, Phone, RotateCcw, Search, Snowflake, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -136,13 +124,7 @@ function resolveInitialCategory(): VehicleCategoryFilter {
     return 'all';
 }
 
-export default function RentCarIndex({
-    cars = RENTAL_VEHICLES,
-    routes = [],
-}: {
-    cars?: RentalVehicle[];
-    routes?: RentCarRouteItem[];
-}) {
+export default function RentCarIndex({ cars = RENTAL_VEHICLES, routes = [] }: { cars?: RentalVehicle[]; routes?: RentCarRouteItem[] }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [category, setCategory] = useState<VehicleCategoryFilter>(resolveInitialCategory);
 
@@ -191,9 +173,7 @@ export default function RentCarIndex({
         if (found) {
             setFromLocation(found.fromLocation);
             setToLocation(found.toLocation);
-            setFareAmount(
-                tripType === 'round_trip' ? (found.roundTripFare ?? found.oneWayFare * 2) : found.oneWayFare,
-            );
+            setFareAmount(tripType === 'round_trip' ? (found.roundTripFare ?? found.oneWayFare * 2) : found.oneWayFare);
         }
     };
 
@@ -202,9 +182,7 @@ export default function RentCarIndex({
         if (selectedRouteId !== 'custom') {
             const found = targetRoutes.find((r) => String(r.id) === selectedRouteId);
             if (found) {
-                setFareAmount(
-                    nextType === 'round_trip' ? (found.roundTripFare ?? found.oneWayFare * 2) : found.oneWayFare,
-                );
+                setFareAmount(nextType === 'round_trip' ? (found.roundTripFare ?? found.oneWayFare * 2) : found.oneWayFare);
             }
         }
     };
@@ -282,41 +260,15 @@ export default function RentCarIndex({
             <div className="bg-background text-foreground selection:bg-primary selection:text-primary-foreground min-h-screen font-sans">
                 <Header onSelectBookingMode={handleSelectBookingMode} />
 
-                <main>
-                    {/* Top Breadcrumb */}
-                    <div className="border-border bg-muted/30 border-b">
-                        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-                            <div className="flex items-center gap-2 text-xs sm:text-sm">
-                                <Link
-                                    href="/"
-                                    className="text-muted-foreground hover:text-primary inline-flex items-center gap-1.5 font-medium transition-colors"
-                                >
-                                    <ArrowLeft className="h-3.5 w-3.5" />
-                                    <span>Home</span>
-                                </Link>
-                                <span className="text-muted-foreground/50">/</span>
-                                <span className="text-foreground font-semibold">Rent Car</span>
-                            </div>
-
-                            <Button variant="outline" size="sm" asChild className="rounded-full">
-                                <Link href="/services" className="gap-1.5">
-                                    <Wrench className="h-3.5 w-3.5 text-primary" />
-                                    <span>Workshop Services</span>
-                                </Link>
-                            </Button>
-                        </div>
-                    </div>
-
+                <main id="rental-page" className="bg-muted/30">
                     {/* Compact Header & Filter Strip */}
                     <section className="mx-auto max-w-7xl px-4 pt-6 pb-5 sm:px-6 lg:px-8">
-                        <div className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
+                        <div className="bg-card flex flex-col gap-5 rounded-3xl p-4 shadow-xs sm:p-5 lg:flex-row lg:items-end lg:justify-between">
                             <div>
                                 <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                                     Rent <span className="text-primary">Car</span>
                                 </h1>
-                                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                                    Sky Net Rent A Car • Chauffeur-driven fleet in Gazipur
-                                </p>
+                                <p className="text-muted-foreground mt-2 text-sm leading-6">Sky Net Rent A Car • Chauffeur-driven fleet in Gazipur</p>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
@@ -325,8 +277,10 @@ export default function RentCarIndex({
                                     <Input
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder="Search car..."
-                                        className="h-9 pl-8 text-xs sm:text-sm"
+                                        id="rental-search"
+                                        aria-label="Search rental vehicles"
+                                        placeholder="Search vehicles"
+                                        className="h-12 rounded-xl pl-9 text-base"
                                     />
                                 </div>
 
@@ -334,16 +288,17 @@ export default function RentCarIndex({
                                     <Button
                                         key={tab}
                                         size="sm"
-                                        variant={category === tab ? 'default' : 'outline'}
+                                        variant={category === tab ? 'default' : 'secondary'}
+                                        aria-pressed={category === tab}
                                         onClick={() => setCategory(tab)}
-                                        className="h-8 rounded-full px-3.5 text-xs font-semibold"
+                                        className="min-h-11 rounded-xl px-4 text-sm font-semibold shadow-none"
                                     >
                                         {tab === 'all' ? 'All' : tab}
                                     </Button>
                                 ))}
 
                                 {hasActiveFilters && (
-                                    <Button variant="ghost" size="sm" onClick={resetFilters} className="h-8 gap-1 px-2.5 text-xs">
+                                    <Button variant="ghost" size="sm" onClick={resetFilters} className="min-h-11 gap-2 rounded-xl px-3 text-sm">
                                         <RotateCcw className="h-3 w-3" />
                                         <span>Reset</span>
                                     </Button>
@@ -354,13 +309,13 @@ export default function RentCarIndex({
 
                     {/* Cars Grid */}
                     <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-                        <div className="mb-5 flex items-center justify-between text-xs text-muted-foreground sm:text-sm">
+                        <div className="text-muted-foreground mb-5 flex items-center justify-between text-xs sm:text-sm">
                             <span>
                                 Showing <strong className="text-foreground">{filteredCars.length}</strong> of{' '}
                                 <strong className="text-foreground">{cars.length}</strong> vehicles
                             </span>
                             <span className="inline-flex items-center gap-1.5 font-medium">
-                                <MapPin className="h-3.5 w-3.5 text-primary" />
+                                <MapPin className="text-primary h-3.5 w-3.5" />
                                 <span>24/7 Dispatch from Porabari Bazar</span>
                             </span>
                         </div>
@@ -368,53 +323,57 @@ export default function RentCarIndex({
                         {filteredCars.length === 0 ? (
                             <Card className="border-border bg-card py-16 text-center shadow-xs">
                                 <CardContent className="space-y-4">
-                                    <p className="text-base font-semibold text-foreground">No rental vehicles match your filter.</p>
+                                    <p className="text-foreground text-base font-semibold">No rental vehicles match your filter.</p>
                                     <Button onClick={resetFilters} variant="outline" className="rounded-full">
                                         Reset All Filters
                                     </Button>
                                 </CardContent>
                             </Card>
                         ) : (
-                            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
                                 {filteredCars.map((car) => (
                                     <Card
                                         key={car.id}
-                                        className="group flex flex-col justify-between overflow-hidden rounded-3xl border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                                        className="group bg-card flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border-0 shadow-[0_4px_20px_-10px_rgba(15,23,42,0.13)]"
                                     >
                                         <div>
-                                            <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                                            <div className="bg-muted relative aspect-[16/10] overflow-hidden">
                                                 <img
                                                     src={car.image}
                                                     alt={car.models}
-                                                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    width={960}
+                                                    height={600}
+                                                    className="h-full w-full object-cover"
                                                 />
-                                                <Badge className="bg-background/90 text-foreground backdrop-blur-md absolute top-3.5 left-3.5 gap-1.5 border-0 shadow-xs">
-                                                    <Car className="h-3 w-3 text-primary" />
+                                                <Badge className="bg-background/90 text-foreground absolute top-3.5 left-3.5 gap-1.5 border-0 shadow-xs backdrop-blur-md">
+                                                    <Car className="text-primary h-3 w-3" />
                                                     <span>{car.category}</span>
                                                 </Badge>
                                             </div>
 
                                             <CardHeader className="space-y-1 pb-3">
                                                 <CardTitle className="text-xl font-extrabold">{car.models}</CardTitle>
-                                                <CardDescription className="text-primary font-serif text-xs font-medium">
+                                                <CardDescription className="text-muted-foreground text-sm leading-6 font-medium">
                                                     {car.bengali}
                                                 </CardDescription>
                                             </CardHeader>
 
                                             <CardContent className="space-y-3 pt-0">
-                                                <p className="text-sm leading-relaxed text-muted-foreground">{car.desc}</p>
+                                                <p className="text-muted-foreground text-base leading-7">{car.desc}</p>
                                                 <Separator />
-                                                <div className="space-y-2 text-xs text-muted-foreground">
+                                                <div className="text-muted-foreground space-y-3 text-sm leading-6">
                                                     <div className="flex items-center gap-2">
-                                                        <Users className="h-3.5 w-3.5 text-primary" />
-                                                        <span className="font-medium text-foreground">{car.passengers}</span>
+                                                        <Users className="text-primary h-3.5 w-3.5" />
+                                                        <span className="text-foreground font-medium">{car.passengers}</span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        <Luggage className="h-3.5 w-3.5 text-primary" />
+                                                        <Luggage className="text-primary h-3.5 w-3.5" />
                                                         <span>{car.luggage}</span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        <Snowflake className="h-3.5 w-3.5 text-primary" />
+                                                        <Snowflake className="text-primary h-3.5 w-3.5" />
                                                         <span>Dual AC • Highway Inspected</span>
                                                     </div>
                                                 </div>
@@ -422,16 +381,19 @@ export default function RentCarIndex({
                                         </div>
 
                                         <CardFooter className="flex items-center gap-2.5 pt-2 pb-6">
-                                            <Button
-                                                onClick={() => openBookingDialog(car)}
-                                                className="h-10 flex-1 rounded-full font-semibold"
-                                            >
+                                            <Button onClick={() => openBookingDialog(car)} className="h-12 flex-1 rounded-xl font-bold shadow-none">
                                                 <span>Book Now</span>
                                                 <ArrowRight className="ml-1.5 h-4 w-4" />
                                             </Button>
-                                            <Button variant="outline" size="icon" asChild className="h-10 w-10 shrink-0 rounded-full" title="Call Sky Net Dispatch">
-                                                <a href="tel:+8801723955460">
-                                                    <Phone className="h-4 w-4 text-primary" />
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                asChild
+                                                className="h-12 w-12 shrink-0 rounded-xl"
+                                                title="Call Sky Net Dispatch"
+                                            >
+                                                <a href="tel:+8801723955460" aria-label="Call rental desk">
+                                                    <Phone className="text-primary h-4 w-4" />
                                                 </a>
                                             </Button>
                                         </CardFooter>
@@ -442,7 +404,9 @@ export default function RentCarIndex({
                     </section>
                 </main>
 
-                <Footer />
+                <div id="contact">
+                    <Footer />
+                </div>
             </div>
 
             {/* Quick Rental Booking Dialog */}
@@ -450,9 +414,7 @@ export default function RentCarIndex({
                 <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl sm:p-7">
                     <DialogHeader>
                         <DialogTitle>Book {bookingTarget?.models}</DialogTitle>
-                        <DialogDescription>
-                            Submit your trip details and Sky Net Rent A Car will confirm availability immediately.
-                        </DialogDescription>
+                        <DialogDescription>Submit your trip details and Sky Net Rent A Car will confirm availability immediately.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitBooking} className="space-y-4">
                         {targetRoutes.length > 0 && (
@@ -479,7 +441,8 @@ export default function RentCarIndex({
                                 type="button"
                                 variant={tripType === 'one_way' ? 'default' : 'outline'}
                                 onClick={() => handleTripTypeChange('one_way')}
-                                className="h-9 rounded-full text-xs font-semibold"
+                                aria-pressed={tripType === 'one_way'}
+                                className="min-h-11 rounded-xl text-sm font-semibold"
                             >
                                 One Way
                             </Button>
@@ -487,7 +450,8 @@ export default function RentCarIndex({
                                 type="button"
                                 variant={tripType === 'round_trip' ? 'default' : 'outline'}
                                 onClick={() => handleTripTypeChange('round_trip')}
-                                className="h-9 rounded-full text-xs font-semibold"
+                                aria-pressed={tripType === 'round_trip'}
+                                className="min-h-11 rounded-xl text-sm font-semibold"
                             >
                                 Round Trip
                             </Button>
@@ -495,18 +459,26 @@ export default function RentCarIndex({
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <label className="text-sm font-semibold">From</label>
+                                <label htmlFor="rental-fromLocation" className="text-sm font-semibold">
+                                    From
+                                </label>
                                 <Input
                                     required
+                                    id="rental-fromLocation"
+                                    className="min-h-12 rounded-xl text-base"
                                     value={fromLocation}
                                     onChange={(e) => setFromLocation(e.target.value)}
                                     placeholder="Porabari Bazar, Gazipur"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-sm font-semibold">To</label>
+                                <label htmlFor="rental-toLocation" className="text-sm font-semibold">
+                                    To
+                                </label>
                                 <Input
                                     required
+                                    id="rental-toLocation"
+                                    className="min-h-12 rounded-xl text-base"
                                     value={toLocation}
                                     onChange={(e) => setToLocation(e.target.value)}
                                     placeholder="Dhaka Airport / Destination"
@@ -514,27 +486,35 @@ export default function RentCarIndex({
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between rounded-xl bg-muted/50 px-3.5 py-2.5 text-sm">
-                            <span className="font-medium text-muted-foreground">Estimated Fare</span>
-                            <span className="font-mono text-base font-extrabold text-primary">
+                        <div className="bg-muted/50 flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm">
+                            <span className="text-muted-foreground font-medium">Estimated Fare</span>
+                            <span className="text-primary font-mono text-base font-extrabold">
                                 {fareAmount > 0 ? `৳ ${fareAmount.toLocaleString()}` : 'Quote on Call'}
                             </span>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <label className="text-sm font-semibold">Full Name</label>
+                                <label htmlFor="rental-fullName" className="text-sm font-semibold">
+                                    Full Name
+                                </label>
                                 <Input
                                     required
+                                    id="rental-fullName"
+                                    className="min-h-12 rounded-xl text-base"
                                     value={fullName}
                                     onChange={(e) => setFullName(e.target.value)}
                                     placeholder="e.g. Md. Karim"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-sm font-semibold">Phone Number</label>
+                                <label htmlFor="rental-phone" className="text-sm font-semibold">
+                                    Phone Number
+                                </label>
                                 <Input
                                     required
+                                    id="rental-phone"
+                                    className="min-h-12 rounded-xl text-base"
                                     value={phone}
                                     onChange={(e) => setPhone(e.target.value)}
                                     placeholder="+880 17..."
@@ -547,10 +527,10 @@ export default function RentCarIndex({
                             <DatePicker value={preferredDate} onChange={setPreferredDate} placeholder="Select pickup date" />
                         </div>
                         <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setBookingTarget(null)}>
+                            <Button type="button" variant="outline" className="min-h-11 rounded-xl" onClick={() => setBookingTarget(null)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={submitting}>
+                            <Button type="submit" className="min-h-11 rounded-xl" disabled={submitting}>
                                 {submitting ? 'Submitting...' : 'Confirm Booking'}
                             </Button>
                         </DialogFooter>

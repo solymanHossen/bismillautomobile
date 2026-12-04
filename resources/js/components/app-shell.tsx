@@ -1,5 +1,5 @@
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 interface AppShellProps {
     children: React.ReactNode;
@@ -22,7 +22,14 @@ export function AppShell({ children, variant = 'header' }: AppShellProps) {
     }
 
     return (
-        <SidebarProvider defaultOpen={isOpen} open={isOpen} onOpenChange={handleSidebarChange}>
+        <SidebarProvider
+            data-slot="app-shell"
+            className="bg-card text-foreground font-sans antialiased"
+            style={{ '--sidebar-width': '17rem', '--sidebar-width-icon': '4.5rem' } as CSSProperties}
+            defaultOpen={isOpen}
+            open={isOpen}
+            onOpenChange={handleSidebarChange}
+        >
             {children}
         </SidebarProvider>
     );

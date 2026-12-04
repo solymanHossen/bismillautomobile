@@ -9,7 +9,9 @@ use App\Models\ProductOrder;
 use App\Models\RentCarBooking;
 use App\Models\RolePermission;
 use App\Models\User;
+use App\Services\AdminSidebarCounts;
 use App\Services\SiteSettings;
+use App\Services\Vault\VaultAccess;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -57,15 +59,18 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
                 'permissions' => $permissions,
+                'vaultAccess' => $user ? VaultAccess::canEnter($user) : false,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
                 'orderSuccess' => fn () => $request->session()->get('orderSuccess'),
                 'bookingSuccess' => fn () => $request->session()->get('bookingSuccess'),
+                'posInvoice' => fn () => $request->session()->get('posInvoice'),
             ],
             'siteSettings' => fn () => SiteSettings::getFooterConfig(),
             'adminNotifications' => fn () => $this->buildAdminNotifications($user, $permissions),
+            'sidebarCounts' => fn () => app(AdminSidebarCounts::class)->forUser($user, $permissions),
         ]);
     }
 

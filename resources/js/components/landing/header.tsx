@@ -112,8 +112,8 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
     return (
         <>
             <header
-                className={`automobile-header sticky top-0 right-0 left-0 z-50 w-full border-b py-3 font-sans transition-shadow duration-300 lg:py-4 ${
-                    scrolled ? 'bg-background/95 border-border shadow-xs backdrop-blur-md' : 'bg-background border-border/80'
+                className={`automobile-header sticky top-0 right-0 left-0 z-50 w-full border-b py-2.5 font-sans backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-200 lg:py-3 ${
+                    scrolled ? 'bg-card/95 border-border/90 shadow-[0_4px_18px_-12px_rgba(15,23,42,0.22)]' : 'bg-card/95 border-border/65'
                 }`}
             >
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
@@ -121,15 +121,12 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                         ref={homeLinkRef}
                         href="/"
                         aria-label="Bismillah Automobile home"
-                        className="focus-visible:ring-ring min-w-0 shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:outline-none"
+                        className="focus-visible:ring-ring flex min-h-11 min-w-0 shrink-0 items-center rounded-lg focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:outline-none"
                     >
                         <BrandLogo className="gap-2.5 [&_img]:h-9 sm:[&_img]:h-10" />
                     </Link>
 
-                    <nav
-                        aria-label="Main navigation"
-                        className="text-foreground/90 hidden items-center gap-6 text-sm font-semibold tracking-normal lg:flex xl:gap-8"
-                    >
+                    <nav aria-label="Main navigation" className="bg-muted/65 hidden items-center gap-1 rounded-2xl p-1 text-sm font-semibold lg:flex">
                         {navLinks.map((item) => {
                             const active = isNavActive(item.href);
                             return (
@@ -137,25 +134,25 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                     key={item.href}
                                     href={item.href}
                                     aria-current={active ? 'page' : undefined}
-                                    className={`focus-visible:ring-ring relative flex min-h-11 items-center rounded-lg px-1 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none ${
-                                        active ? 'text-primary font-bold' : 'hover:text-primary'
+                                    className={`focus-visible:ring-ring relative flex min-h-11 items-center rounded-xl px-4 transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none ${
+                                        active
+                                            ? 'bg-card text-primary font-bold shadow-xs'
+                                            : 'text-muted-foreground hover:bg-card/75 hover:text-foreground'
                                     }`}
                                 >
                                     {item.label}
-                                    {active && <span className="bg-primary absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full" />}
                                 </Link>
                             );
                         })}
                     </nav>
 
-                    <div className="hidden items-center gap-3.5 lg:flex">
-                        <div className="bg-border h-5 w-px" />
+                    <div className="hidden items-center gap-3 lg:flex">
                         <a
                             href={phoneHref}
-                            className="text-foreground hover:text-primary focus-visible:ring-ring flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                            className="bg-muted/50 text-foreground hover:bg-muted hover:text-primary focus-visible:ring-ring flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                         >
                             <Phone className="text-primary h-4 w-4" />
-                            <span className="font-mono tracking-tight">{workshopPhone}</span>
+                            <span className="tabular-nums">{workshopPhone}</span>
                         </a>
 
                         {user ? (
@@ -290,7 +287,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                                 size="sm"
                                 variant="outline"
                                 asChild
-                                className="border-border hover:bg-muted h-11 rounded-xl px-5 text-sm font-semibold shadow-xs"
+                                className="border-primary/20 bg-primary/7 text-primary hover:bg-primary/12 h-11 rounded-xl px-5 text-sm font-bold shadow-none"
                             >
                                 <Link href={route('login')}>Sign in</Link>
                             </Button>
@@ -301,7 +298,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                         <a
                             href={phoneHref}
                             aria-label={`Call Bismillah Automobile on ${workshopPhone}`}
-                            className="text-primary hover:bg-primary/10 focus-visible:ring-ring flex h-11 w-11 items-center justify-center rounded-xl transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                            className="bg-primary/7 text-primary hover:bg-primary/10 focus-visible:ring-ring flex h-11 w-11 items-center justify-center rounded-xl transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                         >
                             <Phone className="h-5 w-5" aria-hidden="true" />
                         </a>

@@ -3,8 +3,29 @@ import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
-import { Link, usePage } from '@inertiajs/react';
-import { Boxes, CalendarCheck, Car, ClipboardList, FileClock, Globe, HelpCircle, LayoutGrid, MessageSquareQuote, Receipt, Route, ShieldCheck, ShoppingBag, TrendingUp, Truck, Users, Wallet, Wrench } from 'lucide-react';
+import { Link, usePage, usePoll } from '@inertiajs/react';
+import {
+    Boxes,
+    CalendarCheck,
+    Car,
+    ClipboardList,
+    FileClock,
+    Globe,
+    HelpCircle,
+    KeyRound,
+    LayoutGrid,
+    LockKeyhole,
+    MessageSquareQuote,
+    Receipt,
+    Route,
+    ShieldCheck,
+    ShoppingBag,
+    TrendingUp,
+    Truck,
+    Users,
+    Wallet,
+    Wrench,
+} from 'lucide-react';
 import AppLogo from './app-logo';
 
 const footerNavItems: NavItem[] = [
@@ -15,35 +36,56 @@ const footerNavItems: NavItem[] = [
     },
 ];
 
+// Reload the visible list with its sidebar total so newly arrived work stays consistent.
+const countRefreshProps: Record<string, string[]> = {
+    dashboard: ['stats', 'recentBookings'],
+    'admin/product-orders': ['orders', 'stats'],
+    'admin/rent-bookings': ['bookings', 'stats'],
+    'admin/job-cards': ['jobCards', 'pendingBookings'],
+    'admin/products': ['products'],
+    'admin/stock': ['products', 'stockSummary', 'stockMovements'],
+    'admin/reviews': ['reviews'],
+    'admin/faqs': ['faqs'],
+    'admin/employees': ['rows', 'summary', 'filterCounts'],
+};
+
 export function AppSidebar() {
-    const { auth, adminNotifications } = usePage<SharedData>().props;
+    const page = usePage<SharedData>();
+    const { auth, sidebarCounts } = page.props;
     const isSuperAdmin = auth?.user?.role === 'super-admin';
     const permissions = auth?.permissions ?? {};
-    const counts = adminNotifications?.counts;
+    const counts = sidebarCounts;
+    usePoll(30000, () => ({ only: ['sidebarCounts', ...(countRefreshProps[page.component] ?? [])], showProgress: false }), {
+        autoStart: Boolean(counts),
+    });
 
     const navItems: NavItem[] = [
         {
             title: 'Dashboard',
             url: '/dashboard',
             icon: LayoutGrid,
+            badge: counts?.bookings ?? 0,
         },
-        ...((isSuperAdmin || permissions.manage_services || permissions.manage_bookings)
+        ...(auth.vaultAccess ? [{ title: 'Secure Vault', url: '/admin/vault', icon: LockKeyhole }] : []),
+        ...(isSuperAdmin || permissions.manage_services || permissions.manage_bookings
             ? [
                   {
                       title: 'Workshop',
+                      badge: counts?.jobCards ?? 0,
                       url: '/admin/job-cards',
                       icon: Wrench,
                       items: [
-                          ...((isSuperAdmin || permissions.manage_bookings)
+                          ...(isSuperAdmin || permissions.manage_bookings
                               ? [
                                     {
                                         title: 'Job Cards',
+                                        badge: counts?.jobCards ?? 0,
                                         url: '/admin/job-cards',
                                         icon: ClipboardList,
                                     },
                                 ]
                               : []),
-                          ...((isSuperAdmin || permissions.manage_services)
+                          ...(isSuperAdmin || permissions.manage_services
                               ? [
                                     {
                                         title: 'Workshop Services',
@@ -56,10 +98,11 @@ export function AppSidebar() {
                   },
               ]
             : []),
-        ...((isSuperAdmin || permissions.manage_rent_cars)
+        ...(isSuperAdmin || permissions.manage_rent_cars
             ? [
                   {
                       title: 'Rent Car',
+                      badge: counts?.rentBookings ?? 0,
                       url: '/admin/rent-cars',
                       icon: Car,
                       items: [
@@ -83,10 +126,11 @@ export function AppSidebar() {
                   },
               ]
             : []),
-        ...((isSuperAdmin || permissions.manage_products)
+        ...(isSuperAdmin || permissions.manage_products
             ? [
                   {
                       title: 'Products & Store',
+                      badge: (counts?.orders ?? 0) + (counts?.lowStock ?? 0),
                       url: '/admin/products',
                       icon: ShoppingBag,
                       items: [
@@ -116,7 +160,7 @@ export function AppSidebar() {
                   },
               ]
             : []),
-        ...((isSuperAdmin || permissions.manage_pos_accounts)
+        ...(isSuperAdmin || permissions.manage_pos_accounts
             ? [
                   {
                       title: 'POS & Accounts',
@@ -138,19 +182,18 @@ export function AppSidebar() {
                               url: '/admin/profit-loss',
                               icon: TrendingUp,
                           },
-                          {
-                              title: 'Staff Attendance',
-                              url: '/admin/attendance',
-                              icon: Users,
-                          },
                       ],
                   },
               ]
+            : []),
+        ...(isSuperAdmin || permissions.manage_employees
+            ? [{ title: 'Employees', url: '/admin/employees', icon: Users, badge: counts?.employeeLeaves ?? 0 }]
             : []),
         ...(isSuperAdmin
             ? [
                   {
                       title: 'System & Security',
+                      badge: counts?.reviews ?? 0,
                       url: '/admin/roles',
                       icon: ShieldCheck,
                       items: [
@@ -165,7 +208,12 @@ export function AppSidebar() {
                               icon: FileClock,
                           },
                           {
-                              title: 'Footer & Site',
+                              title: 'Authentication',
+                              url: '/admin/authentication-settings',
+                              icon: KeyRound,
+                          },
+                          {
+                              title: 'Website Settings',
                               url: '/admin/site-settings',
                               icon: Globe,
                           },
@@ -176,6 +224,7 @@ export function AppSidebar() {
                           },
                           {
                               title: 'Customer Reviews',
+                              badge: counts?.reviews ?? 0,
                               url: '/admin/reviews',
                               icon: MessageSquareQuote,
                           },
@@ -186,12 +235,12 @@ export function AppSidebar() {
     ];
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader className="border-sidebar-border/60 border-b pb-3">
+        <Sidebar collapsible="icon" variant="sidebar">
+            <SidebarHeader className="border-border/75 h-18 shrink-0 justify-center border-b px-4 py-0 group-data-[collapsible=icon]:px-3.5">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href="/dashboard" prefetch>
+                        <SidebarMenuButton size="lg" asChild className="h-11 px-2 hover:bg-transparent">
+                            <Link href="/dashboard" prefetch aria-label="Bismillah Automobile dashboard">
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
@@ -203,7 +252,7 @@ export function AppSidebar() {
                 <NavMain items={navItems} />
             </SidebarContent>
 
-            <SidebarFooter className="gap-2">
+            <SidebarFooter className="gap-3 p-3.5">
                 <NavFooter items={footerNavItems} className="mt-auto" />
                 <div className="border-sidebar-border/60 border-t pt-2">
                     <NavUser />

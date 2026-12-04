@@ -1,34 +1,16 @@
+import { DataList, DataListEmpty, DataListRow } from '@/components/dashboard/data-list';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
+import { ServiceIcon } from '@/components/service-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import { type ServiceDetail } from '@/data/services';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowDown,
-    ArrowUp,
-    Car,
-    Cog,
-    Cpu,
-    Droplets,
-    ExternalLink,
-    Eye,
-    EyeOff,
-    Gauge,
-    Hammer,
-    Pencil,
-    Plus,
-    Search,
-    ShieldCheck,
-    Sparkles,
-    SprayCan,
-    Trash2,
-    Wrench,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface AdminServicesProps {
@@ -40,32 +22,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Workshop Services', href: '/admin/services' },
 ];
 
-function renderIcon(iconName: string) {
-    const props = { className: 'h-5 w-5 text-primary', strokeWidth: 2 };
-    switch (iconName) {
-        case 'hammer':
-            return <Hammer {...props} />;
-        case 'spray-can':
-            return <SprayCan {...props} />;
-        case 'cpu':
-            return <Cpu {...props} />;
-        case 'cog':
-            return <Cog {...props} />;
-        case 'droplets':
-            return <Droplets {...props} />;
-        case 'car':
-            return <Car {...props} />;
-        case 'shield-check':
-            return <ShieldCheck {...props} />;
-        case 'sparkles':
-            return <Sparkles {...props} />;
-        case 'gauge':
-            return <Gauge {...props} />;
-        default:
-            return <Wrench {...props} />;
-    }
-}
-
 export default function AdminServices({ services }: AdminServicesProps) {
     const [searchQuery, setSearchQuery] = useState('');
     const [deleteTarget, setDeleteTarget] = useState<ServiceDetail | null>(null);
@@ -73,12 +29,7 @@ export default function AdminServices({ services }: AdminServicesProps) {
     const filteredServices = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) return services;
-        return services.filter(
-            (s) =>
-                s.title.toLowerCase().includes(q) ||
-                s.subtitle.toLowerCase().includes(q) ||
-                s.slug.toLowerCase().includes(q),
-        );
+        return services.filter((s) => s.title.toLowerCase().includes(q) || s.subtitle.toLowerCase().includes(q) || s.slug.toLowerCase().includes(q));
     }, [services, searchQuery]);
 
     const handleToggle = (service: ServiceDetail) => {
@@ -105,77 +56,66 @@ export default function AdminServices({ services }: AdminServicesProps) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Workshop Services" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2.5">
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                    Workshop Services
-                                </CardTitle>
-                                <Badge variant="secondary" className="font-mono text-xs">
-                                    {services.length} total • {activeCount} active
-                                </Badge>
-                            </div>
-                            <CardDescription className="text-sm">
-                                Reorder, hide or show, and manage all workshop service pages.
-                            </CardDescription>
-                        </div>
-
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <div className="relative w-full sm:w-56">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search services..."
-                                    className="h-9 pl-9 text-sm"
-                                />
-                            </div>
-
-                            <Button asChild className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm">
-                                <Link href="/admin/services/create">
-                                    <Plus className="h-4 w-4" />
-                                    <span>Add Service</span>
-                                </Link>
-                            </Button>
+                            <DashboardPageTitle>Workshop Services</DashboardPageTitle>
+                            <Badge
+                                variant="secondary"
+                                className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold"
+                            >
+                                {services.length} total • {activeCount} active
+                            </Badge>
                         </div>
-                    </CardHeader>
+                        <DashboardPageDescription>Reorder, hide or show, and manage all workshop service pages.</DashboardPageDescription>
+                    </div>
 
-                    <Separator />
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="relative w-full sm:w-56">
+                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                            <Input
+                                density="comfortable"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search services..."
+                                className="pl-9"
+                            />
+                        </div>
 
-                    <CardContent className="p-6">
+                        <Button size="comfortable" asChild className="gap-1.5">
+                            <Link href="/admin/services/create">
+                                <Plus className="h-4 w-4" />
+                                <span>Add Service</span>
+                            </Link>
+                        </Button>
+                    </div>
+                </DashboardPageHeader>
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
                         {filteredServices.length === 0 ? (
-                            <div className="py-12 text-center text-sm text-muted-foreground">No matching services found.</div>
+                            <DataListEmpty>No matching services found.</DataListEmpty>
                         ) : (
-                            <div className="divide-y divide-border rounded-2xl border border-border">
+                            <DataList>
                                 {filteredServices.map((service, index) => (
-                                    <div
-                                        key={service.slug}
-                                        className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={service.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="flex min-w-0 items-start gap-3.5">
-                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 p-2">
-                                                {service.iconImage ? (
-                                                    <img
-                                                        src={service.iconImage}
-                                                        alt={service.title}
-                                                        className="h-full w-full object-contain"
-                                                    />
-                                                ) : (
-                                                    renderIcon(service.iconName)
-                                                )}
+                                            <div className="bg-primary/10 flex size-12 shrink-0 items-center justify-center rounded-2xl p-2">
+                                                <ServiceIcon service={service} />
                                             </div>
                                             <div className="min-w-0 space-y-0.5">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-base font-bold text-foreground">{service.title}</span>
-                                                    <span className="text-sm text-muted-foreground">({service.subtitle})</span>
-                                                    <Badge variant={service.isActive ? 'default' : 'secondary'} className="text-[11px]">
+                                                    <span className="text-foreground text-base font-bold">{service.title}</span>
+                                                    <span className="text-muted-foreground text-sm">({service.subtitle})</span>
+                                                    <Badge
+                                                        variant={service.isActive ? 'soft' : 'secondary'}
+                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                    >
                                                         {service.isActive ? 'Active' : 'Hidden'}
                                                     </Badge>
                                                 </div>
-                                                <p className="line-clamp-1 text-sm text-muted-foreground">{service.description}</p>
-                                                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                                <p className="text-muted-foreground line-clamp-1 text-sm">{service.description}</p>
+                                                <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
                                                     <span>{service.turnaround}</span>
                                                     <span>•</span>
                                                     <span>{service.warranty}</span>
@@ -183,11 +123,11 @@ export default function AdminServices({ services }: AdminServicesProps) {
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                                             <Button
+                                                aria-label="Move up"
                                                 variant="outline"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 disabled={index === 0 || Boolean(searchQuery)}
                                                 onClick={() => handleMove(service, 'up')}
                                                 title="Move Up"
@@ -195,70 +135,65 @@ export default function AdminServices({ services }: AdminServicesProps) {
                                                 <ArrowUp className="h-4 w-4" />
                                             </Button>
                                             <Button
+                                                aria-label="Move down"
                                                 variant="outline"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 disabled={index === filteredServices.length - 1 || Boolean(searchQuery)}
                                                 onClick={() => handleMove(service, 'down')}
                                                 title="Move Down"
                                             >
                                                 <ArrowDown className="h-4 w-4" />
                                             </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => handleToggle(service)}
-                                                className="h-9 gap-1.5 px-3"
-                                            >
+                                            <Button variant="outline" size="comfortable" onClick={() => handleToggle(service)} className="gap-1.5">
                                                 {service.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                                                 <span>{service.isActive ? 'Hide' : 'Show'}</span>
                                             </Button>
                                             {service.isActive && (
-                                                <Button variant="outline" size="sm" asChild className="h-9 gap-1.5 px-3">
+                                                <Button variant="outline" size="comfortable" asChild className="gap-1.5">
                                                     <a href={`/services/${service.slug}`} target="_blank" rel="noreferrer">
                                                         <ExternalLink className="h-3.5 w-3.5" />
                                                         <span>View</span>
                                                     </a>
                                                 </Button>
                                             )}
-                                            <Button variant="secondary" size="sm" asChild className="h-9 gap-1.5 px-3.5">
+                                            <Button variant="secondary" size="comfortable" asChild className="gap-1.5">
                                                 <Link href={`/admin/services/${service.id}/edit`}>
                                                     <Pencil className="h-3.5 w-3.5" />
                                                     <span>Edit</span>
                                                 </Link>
                                             </Button>
                                             <Button
+                                                aria-label="Delete item"
                                                 variant="destructive"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 onClick={() => setDeleteTarget(service)}
                                                 title="Delete Service"
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             {/* Delete Confirmation Dialog */}
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Delete Service</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Delete Service</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Are you sure you want to delete <strong>{deleteTarget?.title}</strong>? It will be removed from the website.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                    <DialogFooter className="gap-3 pt-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setDeleteTarget(null)}>
                             Cancel
                         </Button>
-                        <Button variant="destructive" onClick={handleDelete}>
+                        <Button size="comfortable" variant="destructive" onClick={handleDelete}>
                             Delete Service
                         </Button>
                     </DialogFooter>

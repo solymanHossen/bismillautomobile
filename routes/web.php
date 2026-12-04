@@ -2,6 +2,11 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AuditReportController;
+use App\Http\Controllers\Admin\AuthenticationSettingsController;
+use App\Http\Controllers\Admin\EmployeeAttendanceController;
+use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\EmployeeLeaveController;
+use App\Http\Controllers\Admin\EmployeePaymentController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\JobCardController;
@@ -16,10 +21,16 @@ use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\Admin\StaffAttendanceController;
 use App\Http\Controllers\Admin\SupplierController;
+use App\Http\Controllers\Admin\VaultAccessController;
+use App\Http\Controllers\Admin\VaultController;
+use App\Http\Controllers\Admin\VaultSessionController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ProductOrderPublicController;
 use App\Http\Controllers\RentBookingPublicController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Middleware\EmployeePrivacy;
+use App\Http\Middleware\EnsureVaultUnlocked;
+use App\Http\Middleware\VaultHeaders;
 use App\Models\Booking;
 use App\Models\CustomerReview;
 use App\Models\JobCard;
@@ -377,6 +388,26 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
 });
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('vault')->name('vault.')->middleware(['verified.if_enabled', VaultHeaders::class])->group(function () {
+        Route::get('unlock', [VaultSessionController::class, 'show'])->name('unlock');
+        Route::post('unlock', [VaultSessionController::class, 'store'])->middleware('throttle:vault-unlock')->name('unlock.store');
+        Route::post('lock', [VaultSessionController::class, 'destroy'])->middleware('throttle:vault-lock')->name('lock');
+
+        Route::middleware(EnsureVaultUnlocked::class)->group(function () {
+            Route::get('/', [VaultController::class, 'index'])->name('index');
+            Route::get('users', [VaultAccessController::class, 'users'])->name('users');
+            Route::post('entries', [VaultController::class, 'store'])->name('entries.store');
+            Route::get('entries/{entry}', [VaultController::class, 'show'])->name('entries.show');
+            Route::put('entries/{entry}', [VaultController::class, 'update'])->name('entries.update');
+            Route::delete('entries/{entry}', [VaultController::class, 'destroy'])->name('entries.destroy');
+            Route::post('entries/{entry}/reveal', [VaultController::class, 'reveal'])->middleware('throttle:vault-reveal')->name('entries.reveal');
+            Route::get('entries/{entry}/access', [VaultAccessController::class, 'show'])->name('access.show');
+            Route::patch('entries/{entry}/access', [VaultAccessController::class, 'update'])->name('access.update');
+            Route::get('entries/{entry}/files/{attachment}', [VaultController::class, 'file'])->name('files.show');
+            Route::delete('entries/{entry}/files/{attachment}', [VaultController::class, 'destroyFile'])->name('files.destroy');
+        });
+    });
+
     Route::post('notifications/seen', function (Request $request) {
         $user = $request->user();
         if (! $user || (! $user->isSuperAdmin() && ! $user->isStaff())) {
@@ -470,8 +501,23 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
         Route::get('profit-loss', [ProfitLossController::class, 'index'])->name('profit-loss.index');
 
+    });
+
+    Route::middleware(['permission:manage_employees', EmployeePrivacy::class])->group(function () {
         Route::get('attendance', [StaffAttendanceController::class, 'index'])->name('attendance.index');
-        Route::post('attendance', [StaffAttendanceController::class, 'store'])->name('attendance.store');
+        Route::post('attendance', [EmployeeAttendanceController::class, 'store'])->name('attendance.store');
+        Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
+        Route::get('employees/options', [EmployeeController::class, 'options'])->name('employees.options');
+        Route::get('employees/export', [EmployeeController::class, 'export'])->name('employees.export');
+        Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
+        Route::put('employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+        Route::get('employees/{employee}/account', [EmployeeController::class, 'account'])->name('employees.account');
+        Route::post('employees/attendance', [EmployeeAttendanceController::class, 'store'])->name('employees.attendance.store');
+        Route::delete('employees/{employee}/attendance/{date}', [EmployeeAttendanceController::class, 'destroy'])->name('employees.attendance.destroy');
+        Route::post('employees/leaves', [EmployeeLeaveController::class, 'store'])->name('employees.leaves.store');
+        Route::patch('employees/leaves/{leave}', [EmployeeLeaveController::class, 'review'])->name('employees.leaves.review');
+        Route::post('employees/payments', [EmployeePaymentController::class, 'store'])->name('employees.payments.store');
+        Route::patch('employees/payments/{payment}/void', [EmployeePaymentController::class, 'void'])->name('employees.payments.void');
     });
 
     Route::middleware('role:super-admin')->group(function () {
@@ -487,7 +533,9 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
         Route::get('site-settings', [SiteSettingsController::class, 'index'])->name('site-settings.index');
         Route::patch('site-settings', [SiteSettingsController::class, 'update'])->name('site-settings.update');
-        Route::patch('site-settings/email-verification', [SiteSettingsController::class, 'toggleEmailVerification'])->name('site-settings.email-verification');
+        Route::get('authentication-settings', [AuthenticationSettingsController::class, 'index'])->name('authentication-settings.index');
+        Route::patch('authentication-settings', [AuthenticationSettingsController::class, 'update'])->name('authentication-settings.update');
+        Route::patch('site-settings/email-verification', [AuthenticationSettingsController::class, 'update'])->name('site-settings.email-verification');
 
         Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
         Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');

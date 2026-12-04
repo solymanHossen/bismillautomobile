@@ -58,27 +58,32 @@ export default function Password() {
             <Head title="Password settings" />
 
             <SettingsLayout>
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="p-6">
+                <Card variant="panel" className="bg-card">
+                    <CardHeader className="gap-2 space-y-0 p-6">
                         <div className="flex items-center gap-2">
-                            <KeyRound className="h-4 w-4 text-primary" />
-                            <CardTitle className="text-lg font-bold">Update Password</CardTitle>
+                            <KeyRound className="text-primary h-4 w-4" />
+                            <CardTitle className="text-lg leading-normal font-bold tracking-tight">Update Password</CardTitle>
                         </div>
-                        <CardDescription>Ensure your account is using a long, random password to stay secure.</CardDescription>
+                        <CardDescription className="text-sm leading-7">
+                            Ensure your account is using a long, random password to stay secure.
+                        </CardDescription>
                     </CardHeader>
                     <Separator />
                     <CardContent className="p-6">
                         <form onSubmit={updatePassword} className="max-w-xl space-y-5">
                             <div className="grid gap-2">
-                                <Label htmlFor="current_password">Current Password</Label>
+                                <Label className="text-sm leading-6 font-semibold" htmlFor="current_password">
+                                    Current Password
+                                </Label>
                                 <div className="relative">
                                     <Input
+                                        density="comfortable"
                                         id="current_password"
                                         ref={currentPasswordInput}
                                         value={data.current_password}
                                         onChange={(e) => setData('current_password', e.target.value)}
                                         type={showCurrent ? 'text' : 'password'}
-                                        className="h-10 pr-10"
+                                        className="pr-10"
                                         autoComplete="current-password"
                                         placeholder="Current password"
                                     />
@@ -95,15 +100,18 @@ export default function Password() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">New Password</Label>
+                                <Label className="text-sm leading-6 font-semibold" htmlFor="password">
+                                    New Password
+                                </Label>
                                 <div className="relative">
                                     <Input
+                                        density="comfortable"
                                         id="password"
                                         ref={passwordInput}
                                         value={data.password}
                                         onChange={(e) => setData('password', e.target.value)}
                                         type={showNew ? 'text' : 'password'}
-                                        className="h-10 pr-10"
+                                        className="pr-10"
                                         autoComplete="new-password"
                                         placeholder="New password"
                                     />
@@ -120,14 +128,17 @@ export default function Password() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">Confirm Password</Label>
+                                <Label className="text-sm leading-6 font-semibold" htmlFor="password_confirmation">
+                                    Confirm Password
+                                </Label>
                                 <div className="relative">
                                     <Input
+                                        density="comfortable"
                                         id="password_confirmation"
                                         value={data.password_confirmation}
                                         onChange={(e) => setData('password_confirmation', e.target.value)}
                                         type={showConfirm ? 'text' : 'password'}
-                                        className="h-10 pr-10"
+                                        className="pr-10"
                                         autoComplete="new-password"
                                         placeholder="Confirm password"
                                     />
@@ -144,7 +155,7 @@ export default function Password() {
                             </div>
 
                             <div className="flex items-center gap-4">
-                                <Button type="submit" disabled={processing} className="h-10 gap-2 rounded-full px-6 font-semibold">
+                                <Button size="comfortable" type="submit" disabled={processing} className="gap-2">
                                     <Save className="h-4 w-4" />
                                     <span>{processing ? 'Updating...' : 'Save Password'}</span>
                                 </Button>

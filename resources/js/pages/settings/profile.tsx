@@ -40,22 +40,24 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
             <Head title="Profile settings" />
 
             <SettingsLayout>
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="p-6">
+                <Card variant="panel" className="bg-card">
+                    <CardHeader className="gap-2 space-y-0 p-6">
                         <div className="flex items-center gap-2">
-                            <User className="h-4 w-4 text-primary" />
-                            <CardTitle className="text-lg font-bold">Profile Information</CardTitle>
+                            <User className="text-primary h-4 w-4" />
+                            <CardTitle className="text-lg leading-normal font-bold tracking-tight">Profile Information</CardTitle>
                         </div>
-                        <CardDescription>Update your account display name and email address.</CardDescription>
+                        <CardDescription className="text-sm leading-7">Update your account display name and email address.</CardDescription>
                     </CardHeader>
                     <Separator />
                     <CardContent className="p-6">
                         <form onSubmit={submit} className="max-w-xl space-y-5">
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Full Name</Label>
+                                <Label className="text-sm leading-6 font-semibold" htmlFor="name">
+                                    Full Name
+                                </Label>
                                 <Input
+                                    density="comfortable"
                                     id="name"
-                                    className="h-10"
                                     value={data.name}
                                     onChange={(e) => setData('name', e.target.value)}
                                     required
@@ -66,11 +68,13 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email Address</Label>
+                                <Label className="text-sm leading-6 font-semibold" htmlFor="email">
+                                    Email Address
+                                </Label>
                                 <Input
+                                    density="comfortable"
                                     id="email"
                                     type="email"
-                                    className="h-10"
                                     value={data.email}
                                     onChange={(e) => setData('email', e.target.value)}
                                     required
@@ -81,7 +85,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             </div>
 
                             {mustVerifyEmail && auth.user.email_verified_at === null && (
-                                <div className="border-amber-500/30 bg-amber-500/5 rounded-xl border p-3.5 text-sm">
+                                <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 text-sm">
                                     <p className="text-foreground">
                                         Your email address is unverified.{' '}
                                         <Link
@@ -95,7 +99,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                     </p>
 
                                     {status === 'verification-link-sent' && (
-                                        <p className="mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                        <p className="mt-2 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
                                             A new verification link has been sent to your email address.
                                         </p>
                                     )}
@@ -103,7 +107,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             )}
 
                             <div className="flex items-center gap-4">
-                                <Button type="submit" disabled={processing} className="h-10 gap-2 rounded-full px-6 font-semibold">
+                                <Button size="comfortable" type="submit" disabled={processing} className="gap-2">
                                     <Save className="h-4 w-4" />
                                     <span>{processing ? 'Saving...' : 'Save Changes'}</span>
                                 </Button>
@@ -125,7 +129,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                     </CardContent>
                 </Card>
 
-                <Card className="border-border bg-card shadow-xs">
+                <Card variant="panel" className="bg-card">
                     <CardContent className="p-6">
                         <DeleteUser />
                     </CardContent>

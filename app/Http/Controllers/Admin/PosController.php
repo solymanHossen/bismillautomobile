@@ -57,6 +57,8 @@ class PosController extends Controller
             'customer_name' => ['nullable', 'string', 'max:120'],
             'customer_phone' => ['nullable', 'string', 'max:30'],
             'discount' => ['nullable', 'integer', 'min:0'],
+            'discount_type' => ['required_with:discount_value', Rule::in(['fixed', 'percentage'])],
+            'discount_value' => ['required_with:discount_type', 'numeric', 'min:0', ...($request->input('discount_type') === 'percentage' ? ['max:100', 'decimal:0,2'] : ['integer'])],
             'paid_amount' => ['required', 'integer', 'min:0'],
             'payment_method' => ['required', Rule::in(['cash', 'bkash', 'nagad', 'bank', 'due'])],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -106,7 +108,11 @@ class PosController extends Controller
                 ];
             }
 
-            $discount = min($subtotal, (int) ($validated['discount'] ?? 0));
+            $discountValue = $validated['discount_value'] ?? $validated['discount'] ?? 0;
+            // Store the actual whole-taka saving, including for percentage discounts.
+            $discount = ($validated['discount_type'] ?? 'fixed') === 'percentage'
+                ? min($subtotal, intdiv($subtotal * (int) round((float) $discountValue * 100) + 5000, 10000))
+                : min($subtotal, (int) $discountValue);
             $totalAmount = max(0, $subtotal - $discount);
             $paidAmount = min($totalAmount, (int) $validated['paid_amount']);
             if ($validated['payment_method'] === 'due') {

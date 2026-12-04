@@ -1,19 +1,22 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Banknote, MessageCircle, Plus, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Label } from '@/components/ui/label';
 
 function PaymentToggle({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (checked: boolean) => void }) {
     return (
@@ -22,12 +25,12 @@ function PaymentToggle({ checked, onCheckedChange }: { checked: boolean; onCheck
             role="switch"
             aria-checked={checked}
             onClick={() => onCheckedChange(!checked)}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+            className={`focus-visible:ring-ring relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:ring-2 focus-visible:outline-none ${
                 checked ? 'bg-primary' : 'bg-input'
             }`}
         >
             <span
-                className={`pointer-events-none block h-5 w-5 rounded-full bg-background shadow-sm ring-0 transition-transform ${
+                className={`bg-background pointer-events-none block h-5 w-5 rounded-full shadow-sm ring-0 transition-transform ${
                     checked ? 'translate-x-5' : 'translate-x-0'
                 }`}
             />
@@ -133,22 +136,22 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
     const [paymentStatus, setPaymentStatus] = useState<'unpaid' | 'paid'>('paid');
     const [submitting, setSubmitting] = useState(false);
 
-    const filteredOrders = useMemo(() => {
+    const searchedOrders = useMemo(() => {
         const q = orderSearch.trim().toLowerCase();
         return orders.filter((o) => {
-            const matchesStatus = statusFilter === 'all' || o.orderStatus === statusFilter;
             const matchesSearch =
                 !q ||
                 o.orderCode.toLowerCase().includes(q) ||
                 o.productName.toLowerCase().includes(q) ||
                 o.customerName.toLowerCase().includes(q) ||
                 o.customerPhone.toLowerCase().includes(q);
-            return matchesStatus && matchesSearch;
+            return matchesSearch;
         });
-    }, [orders, orderSearch, statusFilter]);
+    }, [orders, orderSearch]);
+    const statusCounts = useMemo(() => countItemsBy(searchedOrders, (o) => o.orderStatus), [searchedOrders]);
+    const filteredOrders = searchedOrders.filter((o) => statusFilter === 'all' || o.orderStatus === statusFilter);
 
-    const allOrdersSelected =
-        filteredOrders.length > 0 && filteredOrders.every((o) => selectedIds.includes(o.id));
+    const allOrdersSelected = filteredOrders.length > 0 && filteredOrders.every((o) => selectedIds.includes(o.id));
 
     const toggleSelectAll = (checked: boolean) => {
         setSelectedIds(checked ? filteredOrders.map((o) => o.id) : []);
@@ -216,122 +219,120 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Product Orders" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                    Product Orders ({orders.length})
-                                </CardTitle>
-                                <Badge variant="secondary" className="font-mono text-xs">
-                                    Paid ৳{stats.paidRevenue.toLocaleString()} • Due ৳{stats.pendingDue.toLocaleString()}
-                                </Badge>
-                            </div>
-                            <CardDescription className="text-sm">
-                                Manage online &amp; counter sales, payment collection, and delivery status.
-                            </CardDescription>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setPaymentDialogOpen(true)}
-                                className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm"
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <DashboardPageTitle>Product Orders ({orders.length})</DashboardPageTitle>
+                            <Badge
+                                variant="secondary"
+                                className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold"
                             >
-                                <Settings2 className="h-4 w-4 text-primary" />
-                                <span>Payment Settings</span>
-                            </Button>
-
-                            <Button
-                                onClick={openNewOrder}
-                                className="h-9 gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm"
-                            >
-                                <Plus className="h-4 w-4" />
-                                <span>New Order</span>
-                            </Button>
+                                Paid ৳{stats.paidRevenue.toLocaleString()} • Due ৳{stats.pendingDue.toLocaleString()}
+                            </Badge>
                         </div>
-                    </CardHeader>
+                        <DashboardPageDescription>
+                            Manage online &amp; counter sales, payment collection, and delivery status.
+                        </DashboardPageDescription>
+                    </div>
 
-                    <Separator />
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        <Button size="comfortable" type="button" variant="outline" onClick={() => setPaymentDialogOpen(true)} className="gap-1.5">
+                            <Settings2 className="text-primary h-4 w-4" />
+                            <span>Payment Settings</span>
+                        </Button>
 
-                    <CardContent className="space-y-4 p-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    value={orderSearch}
-                                    onChange={(e) => setOrderSearch(e.target.value)}
-                                    placeholder="Search order, product, customer..."
-                                    className="h-9 pl-9 text-sm"
-                                />
+                        <Button size="comfortable" onClick={openNewOrder} className="gap-1.5">
+                            <Plus className="h-4 w-4" />
+                            <span>New Order</span>
+                        </Button>
+                    </div>
+                </DashboardPageHeader>
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={orderSearch}
+                                        onChange={(e) => setOrderSearch(e.target.value)}
+                                        placeholder="Search order, product, customer..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {(['all', 'pending', 'confirmed', 'delivered', 'cancelled'] as const).map((st) => (
+                                        <CountFilterButton
+                                            key={st}
+                                            size="comfortable"
+                                            active={statusFilter === st}
+                                            count={statusCounts[st] ?? 0}
+                                            onClick={() => setStatusFilter(st)}
+                                            className="capitalize"
+                                        >
+                                            {st}
+                                        </CountFilterButton>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {(['all', 'pending', 'confirmed', 'delivered', 'cancelled'] as const).map((st) => (
-                                    <Button
-                                        key={st}
-                                        size="sm"
-                                        variant={statusFilter === st ? 'default' : 'outline'}
-                                        onClick={() => setStatusFilter(st)}
-                                        className="h-8 rounded-full px-3 text-xs capitalize"
-                                    >
-                                        {st}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
+                        </DataListToolbar>
 
                         {filteredOrders.length === 0 ? (
-                            <div className="py-14 text-center text-sm text-muted-foreground">
+                            <DataListEmpty>
                                 No orders yet. Click <strong>New Order</strong> for counter sales, or online orders will appear here.
-                            </div>
+                            </DataListEmpty>
                         ) : (
-                            <div className="space-y-3">
-                                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/30 p-3.5 lg:flex-row lg:items-center lg:justify-between">
+                            <DataList>
+                                <DataListToolbar className="bg-muted/30 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                                     <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold">
-                                        <Checkbox
-                                            checked={allOrdersSelected}
-                                            onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
-                                        />
+                                        <Checkbox checked={allOrdersSelected} onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))} />
                                         <span>Select All ({filteredOrders.length})</span>
-                                        {selectedIds.length > 0 && <Badge className="ml-1">{selectedIds.length} selected</Badge>}
+                                        {selectedIds.length > 0 && (
+                                            <Badge
+                                                variant="soft"
+                                                className="ml-1 max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                            >
+                                                {selectedIds.length} selected
+                                            </Badge>
+                                        )}
                                     </label>
 
                                     {selectedIds.length > 0 && (
                                         <div className="flex flex-wrap items-center gap-1.5">
-                                            <Button size="sm" onClick={() => runBulkOrderAction('confirm')} className="h-8 rounded-full px-3 text-xs">
+                                            <Button size="comfortable" onClick={() => runBulkOrderAction('confirm')}>
                                                 Confirm
                                             </Button>
-                                            <Button size="sm" variant="secondary" onClick={() => runBulkOrderAction('deliver')} className="h-8 rounded-full px-3 text-xs">
+                                            <Button size="comfortable" variant="secondary" onClick={() => runBulkOrderAction('deliver')}>
                                                 Delivered
                                             </Button>
-                                            <Button size="sm" variant="outline" onClick={() => runBulkOrderAction('mark_paid')} className="h-8 rounded-full px-3 text-xs">
+                                            <Button size="comfortable" variant="outline" onClick={() => runBulkOrderAction('mark_paid')}>
                                                 Mark Paid
                                             </Button>
-                                            <Button size="sm" variant="outline" onClick={() => runBulkOrderAction('mark_unpaid')} className="h-8 rounded-full px-3 text-xs">
+                                            <Button size="comfortable" variant="outline" onClick={() => runBulkOrderAction('mark_unpaid')}>
                                                 Mark Unpaid
                                             </Button>
-                                            <Button size="sm" variant="outline" onClick={() => runBulkOrderAction('cancel')} className="h-8 rounded-full px-3 text-xs">
+                                            <Button size="comfortable" variant="outline" onClick={() => runBulkOrderAction('cancel')}>
                                                 Cancel
                                             </Button>
-                                            <Button size="sm" variant="destructive" onClick={() => setBulkDeleteOpen(true)} className="h-8 rounded-full px-3 text-xs">
+                                            <Button size="comfortable" variant="destructive" onClick={() => setBulkDeleteOpen(true)}>
                                                 Delete
                                             </Button>
-                                            <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])} className="h-8 px-2.5 text-xs">
+                                            <Button size="comfortable" variant="ghost" onClick={() => setSelectedIds([])}>
                                                 Clear
                                             </Button>
                                         </div>
                                     )}
-                                </div>
+                                </DataListToolbar>
 
                                 {filteredOrders.map((order) => {
                                     const isSelected = selectedIds.includes(order.id);
                                     return (
-                                        <div
+                                        <DataListRow
                                             key={order.id}
-                                            className={`flex flex-col gap-4 rounded-2xl border p-4 transition-colors xl:flex-row xl:items-center xl:justify-between ${
-                                                isSelected ? 'border-primary/50 bg-primary/5' : 'border-border bg-card hover:bg-muted/20'
+                                            className={`flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between ${
+                                                isSelected ? 'bg-primary/5 hover:bg-primary/10' : ''
                                             }`}
                                         >
                                             <div className="flex min-w-0 items-start gap-3">
@@ -342,29 +343,29 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                 />
                                                 <div className="min-w-0 space-y-1">
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="font-mono text-xs font-bold text-primary">{order.orderCode}</span>
-                                                        <span className="text-base font-bold text-foreground">{order.productName}</span>
-                                                        <Badge variant="outline" className="text-xs">
+                                                        <span className="text-primary font-mono text-sm font-bold">{order.orderCode}</span>
+                                                        <span className="text-foreground text-base font-bold">{order.productName}</span>
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                        >
                                                             Qty: {order.quantity}
                                                         </Badge>
-                                                        <Badge variant="secondary" className="text-xs uppercase">
-                                                            {order.paymentMethod === 'cod'
-                                                                ? 'COD'
-                                                                : order.paymentMethod || 'COD'}
+                                                        <Badge
+                                                            variant="secondary"
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold uppercase"
+                                                        >
+                                                            {order.paymentMethod === 'cod' ? 'COD' : order.paymentMethod || 'COD'}
                                                         </Badge>
                                                         <Badge
-                                                            variant={order.paymentStatus === 'paid' ? 'default' : 'outline'}
-                                                            className={`text-xs capitalize ${
-                                                                order.paymentStatus === 'pending_verification'
-                                                                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                                                                    : ''
-                                                            }`}
+                                                            variant={order.paymentStatus === 'paid' ? 'soft' : 'outline'}
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
                                                         >
                                                             {order.paymentStatus.replace('_', ' ')}
                                                         </Badge>
                                                     </div>
-                                                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                                        <span className="font-semibold text-foreground">{order.customerName}</span>
+                                                    <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                                                        <span className="text-foreground font-semibold">{order.customerName}</span>
                                                         <span>({order.customerPhone})</span>
                                                         {order.deliveryAddress && (
                                                             <>
@@ -375,7 +376,7 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                         {order.paymentTrxId && (
                                                             <>
                                                                 <span>•</span>
-                                                                <span className="font-mono font-semibold text-foreground">
+                                                                <span className="text-foreground font-mono font-semibold">
                                                                     TrxID: {order.paymentTrxId}
                                                                     {order.paymentSenderNumber ? ` (${order.paymentSenderNumber})` : ''}
                                                                 </span>
@@ -387,21 +388,25 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                 </div>
                                             </div>
 
-                                            <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                                <span className="mr-1 font-mono text-base font-extrabold text-primary">
+                                            <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                                <span className="text-primary mr-1 font-mono text-base font-extrabold">
                                                     ৳{order.totalAmount.toLocaleString()}
                                                 </span>
 
                                                 <Select
                                                     value={order.orderStatus}
                                                     onValueChange={(val) =>
-                                                        router.put(`/admin/products/orders/${order.id}`, { order_status: val }, { preserveScroll: true })
+                                                        router.put(
+                                                            `/admin/products/orders/${order.id}`,
+                                                            { order_status: val },
+                                                            { preserveScroll: true },
+                                                        )
                                                     }
                                                 >
-                                                    <SelectTrigger className="h-9 w-[125px] text-xs capitalize">
+                                                    <SelectTrigger density="comfortable" className="w-[125px] capitalize">
                                                         <SelectValue />
                                                     </SelectTrigger>
-                                                    <SelectContent>
+                                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                         <SelectItem value="pending">Pending</SelectItem>
                                                         <SelectItem value="confirmed">Confirmed</SelectItem>
                                                         <SelectItem value="delivered">Delivered</SelectItem>
@@ -412,13 +417,17 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                 <Select
                                                     value={order.paymentStatus}
                                                     onValueChange={(val) =>
-                                                        router.put(`/admin/products/orders/${order.id}`, { payment_status: val }, { preserveScroll: true })
+                                                        router.put(
+                                                            `/admin/products/orders/${order.id}`,
+                                                            { payment_status: val },
+                                                            { preserveScroll: true },
+                                                        )
                                                     }
                                                 >
-                                                    <SelectTrigger className="h-9 w-[140px] text-xs capitalize">
+                                                    <SelectTrigger density="comfortable" className="w-[140px] capitalize">
                                                         <SelectValue />
                                                     </SelectTrigger>
-                                                    <SelectContent>
+                                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                         <SelectItem value="unpaid">Unpaid</SelectItem>
                                                         <SelectItem value="pending_verification">Pending Verify</SelectItem>
                                                         <SelectItem value="paid">Paid</SelectItem>
@@ -427,9 +436,9 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
 
                                                 <Button
                                                     variant="outline"
-                                                    size="icon"
+                                                    size="icon-lg"
                                                     asChild
-                                                    className="h-9 w-9 text-emerald-700 dark:text-emerald-400"
+                                                    className="text-emerald-700 dark:text-emerald-400"
                                                     title="Send WhatsApp update"
                                                 >
                                                     <a
@@ -444,30 +453,28 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                 </Button>
 
                                                 <Button
+                                                    aria-label="Delete item"
                                                     variant="destructive"
-                                                    size="icon"
-                                                    className="h-9 w-9"
-                                                    onClick={() =>
-                                                        router.delete(`/admin/products/orders/${order.id}`, { preserveScroll: true })
-                                                    }
+                                                    size="icon-lg"
+                                                    onClick={() => router.delete(`/admin/products/orders/${order.id}`, { preserveScroll: true })}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
                                             </div>
-                                        </div>
+                                        </DataListRow>
                                     );
                                 })}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             <Dialog open={orderDialogOpen} onOpenChange={setOrderDialogOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>New Product / Car Order</DialogTitle>
-                        <DialogDescription>Record a walk-in or phone sale.</DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">New Product / Car Order</DialogTitle>
+                        <DialogDescription className="text-base leading-7">Record a walk-in or phone sale.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitOrder} className="space-y-4">
                         <div className="space-y-1.5">
@@ -480,10 +487,10 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                     if (found?.priceNumeric !== undefined) setUnitPrice(String(found.priceNumeric));
                                 }}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger density="comfortable">
                                     <SelectValue placeholder="Choose item" />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                     {products.map((p) => (
                                         <SelectItem key={p.slug} value={String(p.id)}>
                                             {p.name} ({p.price})
@@ -495,46 +502,60 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Unit Price (৳)</label>
-                                <Input type="number" min={0} required value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} />
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={0}
+                                    required
+                                    value={unitPrice}
+                                    onChange={(e) => setUnitPrice(e.target.value)}
+                                />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Quantity</label>
-                                <Input type="number" min={1} required value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+                                <Input
+                                    density="comfortable"
+                                    type="number"
+                                    min={1}
+                                    required
+                                    value={quantity}
+                                    onChange={(e) => setQuantity(e.target.value)}
+                                />
                             </div>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Customer Name</label>
-                                <Input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                                <Input density="comfortable" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Phone</label>
-                                <Input required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+                                <Input density="comfortable" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
                             </div>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Delivery / Pickup</label>
-                                <Input value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} />
+                                <Input density="comfortable" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} />
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-sm font-semibold">Payment</label>
                                 <Select value={paymentStatus} onValueChange={(v) => setPaymentStatus(v as 'unpaid' | 'paid')}>
-                                    <SelectTrigger>
+                                    <SelectTrigger density="comfortable">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                         <SelectItem value="paid">Paid</SelectItem>
                                         <SelectItem value="unpaid">Unpaid</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
                         </div>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setOrderDialogOpen(false)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setOrderDialogOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={submitting}>
+                            <Button size="comfortable" type="submit" disabled={submitting}>
                                 {submitting ? 'Saving...' : 'Save Order'}
                             </Button>
                         </DialogFooter>
@@ -543,18 +564,18 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
             </Dialog>
 
             <Dialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Delete Selected Orders</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Delete Selected Orders</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Delete <strong>{selectedIds.length}</strong> selected order(s)?
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setBulkDeleteOpen(false)}>
+                    <DialogFooter className="gap-3 pt-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setBulkDeleteOpen(false)}>
                             Cancel
                         </Button>
-                        <Button variant="destructive" onClick={() => runBulkOrderAction('delete')}>
+                        <Button size="comfortable" variant="destructive" onClick={() => runBulkOrderAction('delete')}>
                             Delete {selectedIds.length} Order(s)
                         </Button>
                     </DialogFooter>
@@ -563,10 +584,12 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
 
             {/* Admin Payment Settings Control Dialog */}
             <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-                    <DialogHeader>
-                        <DialogTitle>Order Payment &amp; Delivery Settings</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-2xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">
+                            Order Payment &amp; Delivery Settings
+                        </DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Control which payment methods customers can use at checkout (COD, bKash, Nagad) and set delivery charges.
                         </DialogDescription>
                     </DialogHeader>
@@ -580,8 +603,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                         <Banknote className="h-4 w-4" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-bold text-foreground">Cash on Delivery (COD)</p>
-                                        <p className="text-xs text-muted-foreground">Pay cash upon delivery or pickup</p>
+                                        <p className="text-foreground text-sm font-bold">Cash on Delivery (COD)</p>
+                                        <p className="text-muted-foreground text-sm">Pay cash upon delivery or pickup</p>
                                     </div>
                                 </div>
                                 <PaymentToggle
@@ -592,19 +615,19 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                             {paymentForm.data.cod_enabled && (
                                 <div className="space-y-2.5 pt-1">
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Display Label</Label>
+                                        <Label className="text-sm leading-6 font-semibold">Display Label</Label>
                                         <Input
+                                            density="comfortable"
                                             value={paymentForm.data.cod_label}
                                             onChange={(e) => paymentForm.setData('cod_label', e.target.value)}
-                                            className="h-9 text-xs"
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Checkout Instructions</Label>
+                                        <Label className="text-sm leading-6 font-semibold">Checkout Instructions</Label>
                                         <Input
+                                            density="comfortable"
                                             value={paymentForm.data.cod_instructions}
                                             onChange={(e) => paymentForm.setData('cod_instructions', e.target.value)}
-                                            className="h-9 text-xs"
                                         />
                                     </div>
                                 </div>
@@ -619,8 +642,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                         <Smartphone className="h-4 w-4" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-bold text-foreground">bKash Payment</p>
-                                        <p className="text-xs text-muted-foreground">Collect TrxID &amp; sender number</p>
+                                        <p className="text-foreground text-sm font-bold">bKash Payment</p>
+                                        <p className="text-muted-foreground text-sm">Collect TrxID &amp; sender number</p>
                                     </div>
                                 </div>
                                 <PaymentToggle
@@ -632,26 +655,27 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                 <div className="space-y-2.5 pt-1">
                                     <div className="grid grid-cols-2 gap-2.5">
                                         <div className="space-y-1">
-                                            <Label className="text-xs">bKash Number</Label>
+                                            <Label className="text-sm leading-6 font-semibold">bKash Number</Label>
                                             <Input
+                                                density="comfortable"
                                                 value={paymentForm.data.bkash_number}
                                                 onChange={(e) => paymentForm.setData('bkash_number', e.target.value)}
                                                 placeholder="01XXXXXXXXX"
-                                                className="h-9 font-mono text-xs"
+                                                className="font-mono"
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <Label className="text-xs">Account Type</Label>
+                                            <Label className="text-sm leading-6 font-semibold">Account Type</Label>
                                             <Select
                                                 value={paymentForm.data.bkash_account_type}
                                                 onValueChange={(val: 'Merchant' | 'Personal' | 'Agent') =>
                                                     paymentForm.setData('bkash_account_type', val)
                                                 }
                                             >
-                                                <SelectTrigger className="h-9 text-xs">
+                                                <SelectTrigger density="comfortable">
                                                     <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                     <SelectItem value="Merchant">Merchant</SelectItem>
                                                     <SelectItem value="Personal">Personal</SelectItem>
                                                     <SelectItem value="Agent">Agent</SelectItem>
@@ -660,11 +684,11 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                         </div>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">bKash Instructions</Label>
+                                        <Label className="text-sm leading-6 font-semibold">bKash Instructions</Label>
                                         <Input
+                                            density="comfortable"
                                             value={paymentForm.data.bkash_instructions}
                                             onChange={(e) => paymentForm.setData('bkash_instructions', e.target.value)}
-                                            className="h-9 text-xs"
                                         />
                                     </div>
                                 </div>
@@ -679,8 +703,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                         <Smartphone className="h-4 w-4" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-bold text-foreground">Nagad Payment</p>
-                                        <p className="text-xs text-muted-foreground">Optional Nagad mobile banking</p>
+                                        <p className="text-foreground text-sm font-bold">Nagad Payment</p>
+                                        <p className="text-muted-foreground text-sm">Optional Nagad mobile banking</p>
                                     </div>
                                 </div>
                                 <PaymentToggle
@@ -692,26 +716,27 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                 <div className="space-y-2.5 pt-1">
                                     <div className="grid grid-cols-2 gap-2.5">
                                         <div className="space-y-1">
-                                            <Label className="text-xs">Nagad Number</Label>
+                                            <Label className="text-sm leading-6 font-semibold">Nagad Number</Label>
                                             <Input
+                                                density="comfortable"
                                                 value={paymentForm.data.nagad_number}
                                                 onChange={(e) => paymentForm.setData('nagad_number', e.target.value)}
                                                 placeholder="01XXXXXXXXX"
-                                                className="h-9 font-mono text-xs"
+                                                className="font-mono"
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <Label className="text-xs">Account Type</Label>
+                                            <Label className="text-sm leading-6 font-semibold">Account Type</Label>
                                             <Select
                                                 value={paymentForm.data.nagad_account_type}
                                                 onValueChange={(val: 'Merchant' | 'Personal' | 'Agent') =>
                                                     paymentForm.setData('nagad_account_type', val)
                                                 }
                                             >
-                                                <SelectTrigger className="h-9 text-xs">
+                                                <SelectTrigger density="comfortable">
                                                     <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent>
+                                                <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                     <SelectItem value="Merchant">Merchant</SelectItem>
                                                     <SelectItem value="Personal">Personal</SelectItem>
                                                     <SelectItem value="Agent">Agent</SelectItem>
@@ -720,11 +745,11 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                         </div>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Nagad Instructions</Label>
+                                        <Label className="text-sm leading-6 font-semibold">Nagad Instructions</Label>
                                         <Input
+                                            density="comfortable"
                                             value={paymentForm.data.nagad_instructions}
                                             onChange={(e) => paymentForm.setData('nagad_instructions', e.target.value)}
-                                            className="h-9 text-xs"
                                         />
                                     </div>
                                 </div>
@@ -733,24 +758,25 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
 
                         {/* Standard Delivery Fee */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="delivery-fee" className="text-xs font-semibold">
+                            <Label htmlFor="delivery-fee" className="text-sm leading-6 font-semibold">
                                 Standard Delivery Fee (BDT)
                             </Label>
                             <Input
+                                density="comfortable"
                                 id="delivery-fee"
                                 type="number"
                                 min={0}
                                 value={paymentForm.data.delivery_fee}
                                 onChange={(e) => paymentForm.setData('delivery_fee', Math.max(0, Number(e.target.value) || 0))}
-                                className="h-9 font-mono text-xs"
+                                className="font-mono"
                             />
                         </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setPaymentDialogOpen(false)}>
+                        <DialogFooter className="gap-3 pt-2">
+                            <Button size="comfortable" type="button" variant="outline" onClick={() => setPaymentDialogOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={paymentForm.processing}>
+                            <Button size="comfortable" type="submit" disabled={paymentForm.processing}>
                                 {paymentForm.processing ? 'Saving...' : 'Save Payment Settings'}
                             </Button>
                         </DialogFooter>

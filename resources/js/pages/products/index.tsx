@@ -1,13 +1,3 @@
-import { Head, Link } from '@inertiajs/react';
-import {
-    ArrowUpDown,
-    LayoutGrid,
-    List,
-    Package,
-    Search,
-    X,
-} from 'lucide-react';
-import { useMemo, useState } from 'react';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { openQuickBooking } from '@/components/landing/quick-booking-modal';
@@ -22,20 +12,16 @@ import {
     type StockStatusValue,
 } from '@/components/products/product-filters-sidebar';
 import { Badge } from '@/components/ui/badge';
-import {
-    Breadcrumb,
-    BreadcrumbItem,
-    BreadcrumbLink,
-    BreadcrumbList,
-    BreadcrumbPage,
-    BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { AUTO_PRODUCTS, type AutoProduct } from '@/data/products';
+import { Head, Link } from '@inertiajs/react';
+import { ArrowUpDown, LayoutGrid, List, Package, Search, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 interface ProductsIndexProps {
     products?: AutoProduct[];
@@ -79,8 +65,7 @@ function getInitialFiltersFromUrl(): { filters: ProductFilterState; query: strin
     }
     const params = new URLSearchParams(window.location.search);
     const typeParam = params.get('type');
-    const itemType: ItemTypeFilter =
-        typeParam === 'part' || typeParam === 'car' ? typeParam : 'all';
+    const itemType: ItemTypeFilter = typeParam === 'part' || typeParam === 'car' ? typeParam : 'all';
     const categoryParam = params.get('category');
     const brandParam = params.get('brand');
     const query = params.get('q') ?? '';
@@ -97,10 +82,7 @@ function getInitialFiltersFromUrl(): { filters: ProductFilterState; query: strin
 }
 
 export default function ProductsIndex({ products }: ProductsIndexProps) {
-    const items = useMemo(
-        () => (products && products.length > 0 ? products : AUTO_PRODUCTS),
-        [products],
-    );
+    const items = useMemo(() => products ?? AUTO_PRODUCTS, [products]);
 
     const initial = useMemo(() => getInitialFiltersFromUrl(), []);
     const [filters, setFilters] = useState<ProductFilterState>(initial.filters);
@@ -269,12 +251,12 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
     };
 
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground font-sans">
+        <div className="bg-background text-foreground flex min-h-screen flex-col font-sans">
             <Head title="Auto Parts & Cars Marketplace | Bismillah Automobile" />
             <Header onSelectBookingMode={(mode, preset) => openQuickBooking(mode, preset)} />
 
             {/* Main Catalog Workspace: Minimal Shadcn Header + Sticky Sidebar + Responsive Grid */}
-            <main className="flex-1 py-6 sm:py-8">
+            <main id="products-page" className="bg-muted/30 flex-1 py-5 sm:py-6">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     {/* Compact Shadcn Breadcrumb & Catalog Title Bar */}
                     <div className="mb-6 space-y-3">
@@ -287,31 +269,26 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                 </BreadcrumbItem>
                                 <BreadcrumbSeparator />
                                 <BreadcrumbItem>
-                                    <BreadcrumbPage className="font-semibold">
-                                        Auto Parts &amp; Vehicles
-                                    </BreadcrumbPage>
+                                    <BreadcrumbPage className="font-semibold">Auto Parts &amp; Vehicles</BreadcrumbPage>
                                 </BreadcrumbItem>
                             </BreadcrumbList>
                         </Breadcrumb>
 
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="h-6 w-1 shrink-0 rounded-full bg-primary" />
+                                <div className="hidden" />
                                 <div className="flex flex-wrap items-baseline gap-2.5">
-                                    <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
+                                    <h1 className="text-foreground text-2xl font-black tracking-tight sm:text-3xl">
                                         Auto Parts &amp; <span className="text-primary">Vehicles</span>
                                     </h1>
-                                    <Badge
-                                        variant="secondary"
-                                        className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                                    >
+                                    <Badge variant="secondary" className="rounded-full px-2.5 py-0.5 text-xs font-semibold">
                                         {items.length} listings
                                     </Badge>
                                 </div>
                             </div>
 
                             {/* Quick Segment Switcher */}
-                            <div className="inline-flex w-fit items-center rounded-full border border-border/80 bg-muted/40 p-1">
+                            <div className="bg-card inline-flex w-fit max-w-full flex-wrap items-center rounded-2xl p-1 shadow-xs">
                                 {(
                                     [
                                         { value: 'all', label: `All (${facets.totalCount})` },
@@ -325,7 +302,8 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                             key={tab.value}
                                             type="button"
                                             onClick={() => setFilters({ ...filters, itemType: tab.value })}
-                                            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                                            aria-pressed={active}
+                                            className={`min-h-11 cursor-pointer rounded-xl px-4 text-sm font-semibold transition-colors motion-reduce:transition-none ${
                                                 active
                                                     ? 'bg-primary text-primary-foreground shadow-xs'
                                                     : 'text-muted-foreground hover:text-foreground'
@@ -343,7 +321,7 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                     <div className="grid gap-7 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
                         {/* Desktop Sticky Sidebar */}
                         <aside className="hidden lg:sticky lg:top-24 lg:block">
-                            <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                            <Card className="bg-card rounded-3xl border-0 shadow-xs">
                                 <CardContent className="p-5">
                                     <ProductFiltersContent
                                         filters={filters}
@@ -359,7 +337,7 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                         {/* Right Column: Toolbar + Active Chips + Results */}
                         <div className="min-w-0 space-y-5">
                             {/* Search, Mobile Filter Trigger, Sort & View Controls */}
-                            <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+                            <div className="bg-card flex flex-col gap-3 rounded-3xl border-0 p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
                                 <div className="flex flex-1 items-center gap-2.5">
                                     <MobileFilterSheet
                                         filters={filters}
@@ -371,20 +349,22 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                     />
 
                                     <div className="relative flex-1">
-                                        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
                                         <Input
                                             type="search"
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
-                                            placeholder="Search parts, cars, brands, SKU, compatibility..."
-                                            className="h-10 rounded-full border-border/80 bg-background pl-10 pr-9 text-sm"
+                                            id="catalog-search"
+                                            aria-label="Search products"
+                                            placeholder="Search"
+                                            className="border-border/80 bg-background h-12 rounded-xl pr-12 pl-10 text-base"
                                         />
                                         {searchQuery && (
                                             <button
                                                 type="button"
                                                 onClick={() => setSearchQuery('')}
                                                 aria-label="Clear search"
-                                                className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg"
                                             >
                                                 <X className="h-4 w-4" />
                                             </button>
@@ -394,9 +374,12 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
 
                                 <div className="flex items-center justify-between gap-2.5 sm:justify-end">
                                     <div className="flex items-center gap-2">
-                                        <ArrowUpDown className="hidden h-3.5 w-3.5 text-muted-foreground sm:block" />
+                                        <ArrowUpDown className="text-muted-foreground hidden h-3.5 w-3.5 sm:block" />
                                         <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                                            <SelectTrigger className="h-10 w-[165px] rounded-full border-border/80 bg-background text-xs font-semibold sm:text-sm">
+                                            <SelectTrigger
+                                                aria-label="Sort products"
+                                                className="border-border/80 bg-background h-12 w-[165px] rounded-xl text-sm font-semibold"
+                                            >
                                                 <SelectValue placeholder="Sort by" />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -409,12 +392,13 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                         </Select>
                                     </div>
 
-                                    <div className="inline-flex items-center rounded-full border border-border/80 bg-muted/40 p-1">
+                                    <div className="bg-muted/60 inline-flex items-center rounded-xl p-1">
                                         <button
                                             type="button"
                                             onClick={() => setViewMode('grid')}
                                             aria-label="Grid view"
-                                            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                                            aria-pressed={viewMode === 'grid'}
+                                            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition-colors ${
                                                 viewMode === 'grid'
                                                     ? 'bg-primary text-primary-foreground shadow-xs'
                                                     : 'text-muted-foreground hover:text-foreground'
@@ -426,7 +410,8 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                             type="button"
                                             onClick={() => setViewMode('list')}
                                             aria-label="List view"
-                                            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                                            aria-pressed={viewMode === 'list'}
+                                            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition-colors ${
                                                 viewMode === 'list'
                                                     ? 'bg-primary text-primary-foreground shadow-xs'
                                                     : 'text-muted-foreground hover:text-foreground'
@@ -440,24 +425,21 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
 
                             {/* Results Summary & Active Filter Chips */}
                             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                                <p className="text-xs font-semibold text-muted-foreground sm:text-sm">
-                                    Showing{' '}
-                                    <span className="font-extrabold text-foreground">{filteredProducts.length}</span> of{' '}
-                                    <span className="font-bold text-foreground">{items.length}</span> listings
+                                <p role="status" aria-live="polite" className="text-muted-foreground text-sm font-semibold">
+                                    Showing <span className="text-foreground font-extrabold">{filteredProducts.length}</span> of{' '}
+                                    <span className="text-foreground font-bold">{items.length}</span> listings
                                 </p>
 
                                 {hasAnyActiveFilter && (
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         {filters.itemType !== 'all' && (
-                                            <Badge
-                                                variant="secondary"
-                                                className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                            >
+                                            <Badge variant="secondary" className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
                                                 Type: {filters.itemType === 'car' ? 'Cars' : 'Car Parts'}
                                                 <button
                                                     type="button"
                                                     onClick={() => setFilters({ ...filters, itemType: 'all' })}
-                                                    className="ml-0.5 hover:text-primary"
+                                                    aria-label="Remove filter"
+                                                    className="hover:text-primary ml-0.5 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md"
                                                 >
                                                     <X className="h-3 w-3" />
                                                 </button>
@@ -465,11 +447,7 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                         )}
 
                                         {filters.conditions.map((cond) => (
-                                            <Badge
-                                                key={cond}
-                                                variant="secondary"
-                                                className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                            >
+                                            <Badge key={cond} variant="secondary" className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
                                                 {CONDITION_LABELS[cond]}
                                                 <button
                                                     type="button"
@@ -479,7 +457,8 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                                             conditions: filters.conditions.filter((c) => c !== cond),
                                                         })
                                                     }
-                                                    className="ml-0.5 hover:text-primary"
+                                                    aria-label="Remove filter"
+                                                    className="hover:text-primary ml-0.5 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md"
                                                 >
                                                     <X className="h-3 w-3" />
                                                 </button>
@@ -487,11 +466,7 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                         ))}
 
                                         {filters.categories.map((cat) => (
-                                            <Badge
-                                                key={cat}
-                                                variant="secondary"
-                                                className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                            >
+                                            <Badge key={cat} variant="secondary" className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
                                                 {cat}
                                                 <button
                                                     type="button"
@@ -501,7 +476,8 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                                             categories: filters.categories.filter((c) => c !== cat),
                                                         })
                                                     }
-                                                    className="ml-0.5 hover:text-primary"
+                                                    aria-label="Remove filter"
+                                                    className="hover:text-primary ml-0.5 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md"
                                                 >
                                                     <X className="h-3 w-3" />
                                                 </button>
@@ -509,11 +485,7 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                         ))}
 
                                         {filters.brands.map((brand) => (
-                                            <Badge
-                                                key={brand}
-                                                variant="secondary"
-                                                className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                            >
+                                            <Badge key={brand} variant="secondary" className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
                                                 {brand}
                                                 <button
                                                     type="button"
@@ -523,7 +495,8 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                                             brands: filters.brands.filter((b) => b !== brand),
                                                         })
                                                     }
-                                                    className="ml-0.5 hover:text-primary"
+                                                    aria-label="Remove filter"
+                                                    className="hover:text-primary ml-0.5 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md"
                                                 >
                                                     <X className="h-3 w-3" />
                                                 </button>
@@ -531,23 +504,18 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                         ))}
 
                                         {filters.stockStatuses.map((status) => (
-                                            <Badge
-                                                key={status}
-                                                variant="secondary"
-                                                className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                            >
+                                            <Badge key={status} variant="secondary" className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
                                                 {status}
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         setFilters({
                                                             ...filters,
-                                                            stockStatuses: filters.stockStatuses.filter(
-                                                                (s) => s !== status,
-                                                            ),
+                                                            stockStatuses: filters.stockStatuses.filter((s) => s !== status),
                                                         })
                                                     }
-                                                    className="ml-0.5 hover:text-primary"
+                                                    aria-label="Remove filter"
+                                                    className="hover:text-primary ml-0.5 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md"
                                                 >
                                                     <X className="h-3 w-3" />
                                                 </button>
@@ -555,17 +523,13 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                         ))}
 
                                         {(filters.minPrice || filters.maxPrice) && (
-                                            <Badge
-                                                variant="secondary"
-                                                className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                            >
+                                            <Badge variant="secondary" className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
                                                 Price: ৳{filters.minPrice || '0'} – ৳{filters.maxPrice || 'Any'}
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        setFilters({ ...filters, minPrice: '', maxPrice: '' })
-                                                    }
-                                                    className="ml-0.5 hover:text-primary"
+                                                    onClick={() => setFilters({ ...filters, minPrice: '', maxPrice: '' })}
+                                                    aria-label="Remove filter"
+                                                    className="hover:text-primary ml-0.5 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md"
                                                 >
                                                     <X className="h-3 w-3" />
                                                 </button>
@@ -573,15 +537,13 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                         )}
 
                                         {searchQuery.trim() && (
-                                            <Badge
-                                                variant="secondary"
-                                                className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                            >
+                                            <Badge variant="secondary" className="gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
                                                 &ldquo;{searchQuery.trim()}&rdquo;
                                                 <button
                                                     type="button"
                                                     onClick={() => setSearchQuery('')}
-                                                    className="ml-0.5 hover:text-primary"
+                                                    aria-label="Remove filter"
+                                                    className="hover:text-primary ml-0.5 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md"
                                                 >
                                                     <X className="h-3 w-3" />
                                                 </button>
@@ -593,7 +555,7 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                                             variant="ghost"
                                             size="sm"
                                             onClick={resetAllFilters}
-                                            className="h-6 rounded-full px-2.5 text-xs font-bold text-primary hover:bg-primary/10 cursor-pointer"
+                                            className="text-primary hover:bg-primary/10 h-6 cursor-pointer rounded-full px-2.5 text-xs font-bold"
                                         >
                                             Clear all
                                         </Button>
@@ -603,22 +565,20 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
 
                             {/* Product Grid / List / Empty State */}
                             {filteredProducts.length === 0 ? (
-                                <Card className="rounded-2xl border-dashed border-border bg-card">
+                                <Card className="border-border bg-card rounded-2xl border-dashed">
                                     <CardContent className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                        <div className="bg-primary/10 text-primary mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
                                             <Package className="h-7 w-7" />
                                         </div>
-                                        <h2 className="text-lg font-extrabold tracking-tight text-foreground">
-                                            No matching items found
-                                        </h2>
-                                        <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                                            We couldn&apos;t find any parts or vehicles matching your active filters. Try
-                                            broadening your price range or clearing some filters.
+                                        <h2 className="text-foreground text-lg font-extrabold tracking-tight">No matching items found</h2>
+                                        <p className="text-muted-foreground mt-1.5 max-w-md text-sm">
+                                            We couldn&apos;t find any parts or vehicles matching your active filters. Try broadening your price range
+                                            or clearing some filters.
                                         </p>
                                         <Button
                                             type="button"
                                             onClick={resetAllFilters}
-                                            className="mt-5 rounded-full px-6 font-bold shadow-[0_12px_28px_-6px_color-mix(in_oklch,var(--primary)_45%,transparent)] cursor-pointer"
+                                            className="mt-5 cursor-pointer rounded-full px-6 font-bold shadow-[0_12px_28px_-6px_color-mix(in_oklch,var(--primary)_45%,transparent)]"
                                         >
                                             Reset All Filters
                                         </Button>
@@ -642,7 +602,9 @@ export default function ProductsIndex({ products }: ProductsIndexProps) {
                 </div>
             </main>
 
-            <Footer />
+            <div id="contact">
+                <Footer />
+            </div>
         </div>
     );
 }

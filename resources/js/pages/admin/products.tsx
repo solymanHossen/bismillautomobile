@@ -1,11 +1,14 @@
+import { CountFilterButton } from '@/components/dashboard/count-filter-button';
+import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
+import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Trash2 } from 'lucide-react';
@@ -25,107 +28,107 @@ export default function AdminProducts({ products }: AdminProductsProps) {
     const [typeFilter, setTypeFilter] = useState<'all' | 'part' | 'car'>('all');
     const [deleteTarget, setDeleteTarget] = useState<AutoProduct | null>(null);
 
-    const filteredProducts = useMemo(() => {
+    const searchedProducts = useMemo(() => {
         const q = productSearch.trim().toLowerCase();
         return products.filter((p) => {
-            const matchesType = typeFilter === 'all' || (p.itemType ?? 'part') === typeFilter;
             const matchesSearch =
                 !q ||
                 p.name.toLowerCase().includes(q) ||
                 p.brand.toLowerCase().includes(q) ||
                 p.category.toLowerCase().includes(q) ||
                 p.sku.toLowerCase().includes(q);
-            return matchesType && matchesSearch;
+            return matchesSearch;
         });
-    }, [products, productSearch, typeFilter]);
+    }, [products, productSearch]);
+    const typeCounts = useMemo(() => countItemsBy(searchedProducts, (p) => p.itemType ?? 'part'), [searchedProducts]);
+    const filteredProducts = searchedProducts.filter((p) => typeFilter === 'all' || (p.itemType ?? 'part') === typeFilter);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Products" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                    Products ({products.length})
-                                </CardTitle>
-                            </div>
-                            <CardDescription className="text-sm">
-                                Buy &amp; sell car parts, lubricants, batteries, and new or used vehicles.
-                            </CardDescription>
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <DashboardPageTitle>Products ({products.length})</DashboardPageTitle>
                         </div>
+                        <DashboardPageDescription>
+                            Buy &amp; sell car parts, lubricants, batteries, and new or used vehicles.
+                        </DashboardPageDescription>
+                    </div>
 
-                        <Button asChild className="h-9 gap-1.5 self-start rounded-full px-4 text-xs font-semibold sm:self-center sm:text-sm">
-                            <Link href="/admin/products/create">
-                                <Plus className="h-4 w-4" />
-                                <span>Add Product</span>
-                            </Link>
-                        </Button>
-                    </CardHeader>
-
-                    <Separator />
-
-                    <CardContent className="space-y-4 p-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    value={productSearch}
-                                    onChange={(e) => setProductSearch(e.target.value)}
-                                    placeholder="Search part, car, brand, SKU..."
-                                    className="h-9 pl-9 text-sm"
-                                />
+                    <Button size="comfortable" asChild className="gap-1.5 self-start sm:self-center">
+                        <Link href="/admin/products/create">
+                            <Plus className="h-4 w-4" />
+                            <span>Add Product</span>
+                        </Link>
+                    </Button>
+                </DashboardPageHeader>
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <DataListToolbar>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={productSearch}
+                                        onChange={(e) => setProductSearch(e.target.value)}
+                                        placeholder="Search part, car, brand, SKU..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {(
+                                        [
+                                            { id: 'all', label: 'All' },
+                                            { id: 'part', label: 'Car Parts' },
+                                            { id: 'car', label: 'Cars (New & Used)' },
+                                        ] as const
+                                    ).map((tab) => (
+                                        <CountFilterButton
+                                            key={tab.id}
+                                            size="comfortable"
+                                            active={typeFilter === tab.id}
+                                            count={typeCounts[tab.id] ?? 0}
+                                            onClick={() => setTypeFilter(tab.id)}
+                                        >
+                                            {tab.label}
+                                        </CountFilterButton>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {(
-                                    [
-                                        { id: 'all', label: 'All' },
-                                        { id: 'part', label: 'Car Parts' },
-                                        { id: 'car', label: 'Cars (New & Used)' },
-                                    ] as const
-                                ).map((tab) => (
-                                    <Button
-                                        key={tab.id}
-                                        size="sm"
-                                        variant={typeFilter === tab.id ? 'default' : 'outline'}
-                                        onClick={() => setTypeFilter(tab.id)}
-                                        className="h-8 rounded-full px-3.5 text-xs font-semibold"
-                                    >
-                                        {tab.label}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
+                        </DataListToolbar>
 
                         {filteredProducts.length === 0 ? (
-                            <div className="py-12 text-center text-sm text-muted-foreground">
-                                No products found.
-                            </div>
+                            <DataListEmpty>No products found.</DataListEmpty>
                         ) : (
-                            <div className="divide-y divide-border rounded-2xl border border-border">
+                            <DataList>
                                 {filteredProducts.map((product, index) => (
-                                    <div
-                                        key={product.slug}
-                                        className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={product.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="flex min-w-0 items-start gap-3.5">
-                                            <div className="h-14 w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
+                                            <div className="border-border bg-muted h-14 w-16 shrink-0 overflow-hidden rounded-xl border">
                                                 <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
                                             </div>
                                             <div className="min-w-0 space-y-1">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-base font-bold text-foreground">{product.name}</span>
-                                                    <Badge variant="outline" className="text-[11px] capitalize">
+                                                    <span className="text-foreground text-base font-bold">{product.name}</span>
+                                                    <Badge
+                                                        variant="outline"
+                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                    >
                                                         {product.itemType === 'car' ? `Car (${product.condition ?? 'used'})` : 'Part'}
                                                     </Badge>
-                                                    <Badge variant={product.isActive ? 'default' : 'secondary'} className="text-[11px]">
+                                                    <Badge
+                                                        variant={product.isActive ? 'soft' : 'secondary'}
+                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                    >
                                                         {product.isActive ? product.stockStatus : 'Hidden'}
                                                     </Badge>
                                                 </div>
-                                                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                                    <span className="font-mono font-bold text-primary">{product.price}</span>
+                                                <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                                                    <span className="text-primary font-mono font-bold">{product.price}</span>
                                                     <span>•</span>
                                                     <span>{product.brand}</span>
                                                     <span>•</span>
@@ -136,11 +139,11 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                                             <Button
+                                                aria-label="Move up"
                                                 variant="outline"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 disabled={index === 0 || Boolean(productSearch) || typeFilter !== 'all'}
                                                 onClick={() =>
                                                     router.patch(`/admin/products/${product.id}/move`, { direction: 'up' }, { preserveScroll: true })
@@ -149,69 +152,74 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                                                 <ArrowUp className="h-4 w-4" />
                                             </Button>
                                             <Button
+                                                aria-label="Move down"
                                                 variant="outline"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 disabled={index === filteredProducts.length - 1 || Boolean(productSearch) || typeFilter !== 'all'}
                                                 onClick={() =>
-                                                    router.patch(`/admin/products/${product.id}/move`, { direction: 'down' }, { preserveScroll: true })
+                                                    router.patch(
+                                                        `/admin/products/${product.id}/move`,
+                                                        { direction: 'down' },
+                                                        { preserveScroll: true },
+                                                    )
                                                 }
                                             >
                                                 <ArrowDown className="h-4 w-4" />
                                             </Button>
                                             <Button
                                                 variant="outline"
-                                                size="sm"
+                                                size="comfortable"
                                                 onClick={() => router.patch(`/admin/products/${product.id}/toggle`, {}, { preserveScroll: true })}
-                                                className="h-9 gap-1.5 px-3"
+                                                className="gap-1.5"
                                             >
                                                 {product.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                                                 <span>{product.isActive ? 'Hide' : 'Show'}</span>
                                             </Button>
                                             {product.isActive && (
-                                                <Button variant="outline" size="sm" asChild className="h-9 gap-1.5 px-3">
+                                                <Button variant="outline" size="comfortable" asChild className="gap-1.5">
                                                     <a href={`/products/${product.slug}`} target="_blank" rel="noreferrer">
                                                         <ExternalLink className="h-3.5 w-3.5" />
                                                         <span>View</span>
                                                     </a>
                                                 </Button>
                                             )}
-                                            <Button variant="secondary" size="sm" asChild className="h-9 gap-1.5 px-3.5">
+                                            <Button variant="secondary" size="comfortable" asChild className="gap-1.5">
                                                 <Link href={`/admin/products/${product.id}/edit`}>
                                                     <Pencil className="h-3.5 w-3.5" />
                                                     <span>Edit</span>
                                                 </Link>
                                             </Button>
                                             <Button
+                                                aria-label="Delete item"
                                                 variant="destructive"
-                                                size="icon"
-                                                className="h-9 w-9"
+                                                size="icon-lg"
                                                 onClick={() => setDeleteTarget(product)}
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Delete Product</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Delete Product</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             Are you sure you want to delete <strong>{deleteTarget?.name}</strong>?
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                    <DialogFooter className="gap-3 pt-2">
+                        <Button size="comfortable" variant="outline" onClick={() => setDeleteTarget(null)}>
                             Cancel
                         </Button>
                         <Button
+                            size="comfortable"
                             variant="destructive"
                             onClick={() => {
                                 if (!deleteTarget?.id) return;

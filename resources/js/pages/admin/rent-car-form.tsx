@@ -1,5 +1,5 @@
 import { WebpImageUpload } from '@/components/admin/webp-image-upload';
-import { Badge } from '@/components/ui/badge';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -8,6 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
@@ -75,9 +76,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             bengali: car?.bengali ?? '',
             passengers: car?.passengers ?? '4 Passengers + Chauffeur',
             luggage: car?.luggage ?? '3 Luggage Suitcases',
-            image:
-                car?.image ??
-                '/images/stock/photo-1549399542-7e3f8b79c341.webp',
+            image: car?.image ?? '/images/stock/photo-1549399542-7e3f8b79c341.webp',
             description: car?.desc ?? '',
             suitable: car?.suitable ?? '',
             driverName: car?.driverName ?? '',
@@ -142,35 +141,29 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${isEditing ? `Edit ${car?.models}` : 'Add Rent Car'} — Management`} />
 
-            <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-1">
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
                         <div className="flex items-center gap-2.5">
-                            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                                {isEditing ? `Edit ${car?.models}` : 'Add Rent Car'}
-                            </h1>
-                            <Badge variant="default">WebP Auto-Pipeline</Badge>
+                            <DashboardPageTitle>{isEditing ? `Edit ${car?.models}` : 'Add Rent Car'}</DashboardPageTitle>
                         </div>
-                        <p className="text-sm text-muted-foreground sm:text-base">
-                            Uploaded photos auto-convert to WebP and save under{' '}
-                            <span className="font-mono text-xs font-semibold">storage/rent-cars/{watchedSlug}/</span>.
-                        </p>
+                        <DashboardPageDescription>Keep vehicle details, rates, photos and availability up to date.</DashboardPageDescription>
                     </div>
-                    <Button variant="outline" asChild className="h-10 gap-2 self-start rounded-full px-5 sm:self-auto">
+                    <Button size="comfortable" variant="outline" asChild className="gap-2 self-start sm:self-auto">
                         <Link href="/admin/rent-cars">
                             <ArrowLeft className="h-4 w-4" />
                             <span>Back to Fleet</span>
                         </Link>
                     </Button>
-                </div>
+                </DashboardPageHeader>
 
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-3">
                         <div className="space-y-6 lg:col-span-2">
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6">
-                                    <CardTitle className="text-xl font-bold">Vehicle Details</CardTitle>
-                                    <CardDescription className="text-sm">
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Vehicle Details</CardTitle>
+                                    <CardDescription className="text-sm leading-7">
                                         Displayed on the `/rent-car` fleet page and booking modal.
                                     </CardDescription>
                                 </CardHeader>
@@ -182,10 +175,10 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                             name="models"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Vehicle Model(s)</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Vehicle Model(s)</FormLabel>
                                                     <FormControl>
                                                         <Input
-                                                            className="h-10"
+                                                            density="comfortable"
                                                             placeholder="e.g. Toyota Premio / Allion"
                                                             {...field}
                                                             onChange={(e) => {
@@ -206,9 +199,14 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                             name="slug"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Slug</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Slug</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10 font-mono" placeholder="e.g. toyota-premio" {...field} />
+                                                        <Input
+                                                            density="comfortable"
+                                                            className="font-mono"
+                                                            placeholder="e.g. toyota-premio"
+                                                            {...field}
+                                                        />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -222,14 +220,14 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                             name="category"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Category</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Category</FormLabel>
                                                     <Select onValueChange={field.onChange} value={field.value}>
                                                         <FormControl>
-                                                            <SelectTrigger className="h-10">
+                                                            <SelectTrigger density="comfortable">
                                                                 <SelectValue />
                                                             </SelectTrigger>
                                                         </FormControl>
-                                                        <SelectContent>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                             <SelectItem value="Private Car">Private Car</SelectItem>
                                                             <SelectItem value="Noah Microbus">Noah Microbus</SelectItem>
                                                             <SelectItem value="HiAce Van">HiAce Van</SelectItem>
@@ -246,14 +244,14 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                             name="seatGroup"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Seat Capacity Group</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Seat Capacity Group</FormLabel>
                                                     <Select onValueChange={field.onChange} value={field.value}>
                                                         <FormControl>
-                                                            <SelectTrigger className="h-10">
+                                                            <SelectTrigger density="comfortable">
                                                                 <SelectValue />
                                                             </SelectTrigger>
                                                         </FormControl>
-                                                        <SelectContent>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                             <SelectItem value="4">4–6 Passengers</SelectItem>
                                                             <SelectItem value="7-8">7–8 Passengers</SelectItem>
                                                             <SelectItem value="11-14">11–14 Passengers</SelectItem>
@@ -270,9 +268,9 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                         name="bengali"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Bengali Subtitle (Optional)</FormLabel>
+                                                <FormLabel className="text-sm leading-6 font-semibold">Bengali Subtitle (Optional)</FormLabel>
                                                 <FormControl>
-                                                    <Input className="h-10" placeholder="e.g. প্রাইভেট কার (প্রিমিও, এলিয়ন)" {...field} />
+                                                    <Input density="comfortable" placeholder="e.g. প্রাইভেট কার (প্রিমিও, এলিয়ন)" {...field} />
                                                 </FormControl>
                                                 <FormMessage />
                                             </FormItem>
@@ -285,9 +283,9 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                             name="passengers"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Passengers Label</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Passengers Label</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="4 Passengers + Chauffeur" {...field} />
+                                                        <Input density="comfortable" placeholder="4 Passengers + Chauffeur" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -299,9 +297,9 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                             name="luggage"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Luggage Label</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Luggage Label</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="3 Luggage Suitcases" {...field} />
+                                                        <Input density="comfortable" placeholder="3 Luggage Suitcases" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -314,11 +312,12 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                         name="description"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Vehicle Description</FormLabel>
+                                                <FormLabel className="text-sm leading-6 font-semibold">Vehicle Description</FormLabel>
                                                 <FormControl>
-                                                    <textarea
+                                                    <Textarea
+                                                        density="comfortable"
                                                         rows={4}
-                                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                                                        className="border-input ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full border focus-visible:ring-2 focus-visible:outline-none"
                                                         placeholder="Describe comfort, AC, and ideal trip use cases..."
                                                         {...field}
                                                     />
@@ -332,8 +331,8 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
 
                                     <div className="space-y-4">
                                         <div>
-                                            <h3 className="text-sm font-bold text-foreground">Driver &amp; Document Compliance</h3>
-                                            <p className="text-xs text-muted-foreground">
+                                            <h3 className="text-foreground text-sm font-bold">Driver &amp; Document Compliance</h3>
+                                            <p className="text-muted-foreground text-sm">
                                                 Assign default driver and track Fitness, Tax Token &amp; Insurance expiry dates.
                                             </p>
                                         </div>
@@ -344,9 +343,9 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                 name="driverName"
                                                 render={({ field }) => (
                                                     <FormItem>
-                                                        <FormLabel>Driver Name (Optional)</FormLabel>
+                                                        <FormLabel className="text-sm leading-6 font-semibold">Driver Name (Optional)</FormLabel>
                                                         <FormControl>
-                                                            <Input className="h-10" placeholder="e.g. Md. Rafiq" {...field} />
+                                                            <Input density="comfortable" placeholder="e.g. Md. Rafiq" {...field} />
                                                         </FormControl>
                                                         <FormMessage />
                                                     </FormItem>
@@ -358,9 +357,9 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                 name="driverPhone"
                                                 render={({ field }) => (
                                                     <FormItem>
-                                                        <FormLabel>Driver Phone (Optional)</FormLabel>
+                                                        <FormLabel className="text-sm leading-6 font-semibold">Driver Phone (Optional)</FormLabel>
                                                         <FormControl>
-                                                            <Input className="h-10" placeholder="017XXXXXXXX" {...field} />
+                                                            <Input density="comfortable" placeholder="017XXXXXXXX" {...field} />
                                                         </FormControl>
                                                         <FormMessage />
                                                     </FormItem>
@@ -374,9 +373,10 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                 name="fitnessExpiry"
                                                 render={({ field }) => (
                                                     <FormItem>
-                                                        <FormLabel>Fitness Expiry</FormLabel>
+                                                        <FormLabel className="text-sm leading-6 font-semibold">Fitness Expiry</FormLabel>
                                                         <FormControl>
                                                             <DatePicker
+                                                                density="comfortable"
                                                                 value={field.value ?? ''}
                                                                 onChange={field.onChange}
                                                                 placeholder="Select date"
@@ -392,9 +392,10 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                 name="taxTokenExpiry"
                                                 render={({ field }) => (
                                                     <FormItem>
-                                                        <FormLabel>Tax Token Expiry</FormLabel>
+                                                        <FormLabel className="text-sm leading-6 font-semibold">Tax Token Expiry</FormLabel>
                                                         <FormControl>
                                                             <DatePicker
+                                                                density="comfortable"
                                                                 value={field.value ?? ''}
                                                                 onChange={field.onChange}
                                                                 placeholder="Select date"
@@ -410,9 +411,10 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                 name="insuranceExpiry"
                                                 render={({ field }) => (
                                                     <FormItem>
-                                                        <FormLabel>Insurance Expiry</FormLabel>
+                                                        <FormLabel className="text-sm leading-6 font-semibold">Insurance Expiry</FormLabel>
                                                         <FormControl>
                                                             <DatePicker
+                                                                density="comfortable"
                                                                 value={field.value ?? ''}
                                                                 onChange={field.onChange}
                                                                 placeholder="Select date"
@@ -429,10 +431,10 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                         </div>
 
                         <div className="space-y-6">
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6">
-                                    <CardTitle className="text-xl font-bold">Vehicle Photo (WebP)</CardTitle>
-                                    <CardDescription className="text-sm">
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Vehicle Photo (WebP)</CardTitle>
+                                    <CardDescription className="text-sm leading-7">
                                         Auto-converted to <span className="font-mono font-semibold">.webp</span> before upload.
                                     </CardDescription>
                                 </CardHeader>
@@ -451,20 +453,20 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6 pb-4">
-                                    <CardTitle className="text-lg font-bold">Publish Settings</CardTitle>
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Publish Settings</CardTitle>
                                 </CardHeader>
                                 <CardContent className="space-y-4 p-6 pt-0">
                                     <FormField
                                         control={form.control}
                                         name="isActive"
                                         render={({ field }) => (
-                                            <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-xl border border-border p-3.5">
+                                            <FormItem className="border-border flex flex-row items-center gap-3 space-y-0 rounded-xl border p-3.5">
                                                 <FormControl>
                                                     <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                                                 </FormControl>
-                                                <FormLabel className="cursor-pointer text-sm font-semibold">
+                                                <FormLabel className="cursor-pointer text-sm leading-6 font-semibold">
                                                     Active &amp; visible on Rent Car page
                                                 </FormLabel>
                                             </FormItem>
@@ -472,11 +474,11 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                     />
 
                                     <div className="flex flex-col gap-2.5 pt-2">
-                                        <Button type="submit" disabled={submitting} className="h-11 w-full gap-2 rounded-full text-sm font-semibold">
+                                        <Button size="comfortable" type="submit" disabled={submitting} className="w-full gap-2">
                                             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                                             <span>{submitting ? 'Saving...' : isEditing ? 'Save Vehicle Changes' : 'Add Vehicle'}</span>
                                         </Button>
-                                        <Button type="button" variant="outline" asChild className="h-10 w-full rounded-full">
+                                        <Button size="comfortable" type="button" variant="outline" asChild className="w-full">
                                             <Link href="/admin/rent-cars">Cancel</Link>
                                         </Button>
                                     </div>
@@ -485,7 +487,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                         </div>
                     </form>
                 </Form>
-            </div>
+            </DashboardPage>
         </AppLayout>
     );
 }

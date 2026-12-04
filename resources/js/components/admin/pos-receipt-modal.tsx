@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { MapPin, Phone, Printer, Receipt, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
@@ -37,11 +38,7 @@ interface PosReceiptModalProps {
 }
 
 function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
@@ -180,11 +177,11 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
 
     return (
         <Dialog open={Boolean(invoice)} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[92vh] overflow-y-auto p-0 sm:max-w-2xl">
-                <DialogHeader className="border-border flex flex-row items-center justify-between border-b px-6 py-4">
+            <DialogContent variant="panel" className="sm:max-w-2xl">
+                <DialogHeader className="border-border flex flex-row items-center justify-between gap-2 space-y-0 border-b px-6 py-4 pr-7 text-left">
                     <div className="flex items-center gap-2">
                         <Receipt className="text-primary h-4 w-4" />
-                        <DialogTitle className="text-base font-extrabold">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">
                             Official Receipt — {invoice?.invoiceCode}
                         </DialogTitle>
                     </div>
@@ -233,10 +230,10 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                                     <p className="text-muted-foreground text-[10px] font-bold tracking-widest uppercase">
                                         Official Tax &amp; Sales Receipt
                                     </p>
-                                    <p className="font-mono text-lg font-black text-foreground">{invoice.invoiceCode}</p>
+                                    <p className="text-foreground font-mono text-lg font-black">{invoice.invoiceCode}</p>
                                     <Badge
-                                        variant={invoice.paymentStatus === 'paid' ? 'default' : 'secondary'}
-                                        className="mt-1 text-[10px] uppercase"
+                                        variant={invoice.paymentStatus === 'paid' ? 'soft' : 'secondary'}
+                                        className="mt-1 max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] text-[10px] leading-snug font-semibold uppercase"
                                     >
                                         {invoice.paymentStatus}
                                     </Badge>
@@ -244,13 +241,11 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                             </div>
 
                             {/* Customer & Invoice Info */}
-                            <div className="grid gap-4 border-b border-border bg-muted/15 px-5 py-3.5 text-xs sm:grid-cols-2">
+                            <div className="border-border bg-muted/15 grid gap-4 border-b px-5 py-3.5 text-xs sm:grid-cols-2">
                                 <div className="space-y-0.5">
                                     <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">Billed To</p>
-                                    <p className="text-sm font-bold text-foreground">{invoice.customerName}</p>
-                                    {invoice.customerPhone && (
-                                        <p className="font-mono text-muted-foreground">{invoice.customerPhone}</p>
-                                    )}
+                                    <p className="text-foreground text-sm font-bold">{invoice.customerName}</p>
+                                    {invoice.customerPhone && <p className="text-muted-foreground font-mono">{invoice.customerPhone}</p>}
                                 </div>
                                 <div className="space-y-0.5 sm:text-right">
                                     <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">Receipt Info</p>
@@ -265,42 +260,39 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                             </div>
 
                             {/* Items Table */}
-                            <div className="overflow-x-auto px-5 py-4">
-                                <table className="w-full text-left text-xs">
-                                    <thead>
-                                        <tr className="border-b border-border text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                                            <th className="pb-2 pr-2">#</th>
-                                            <th className="pb-2">Item / Service</th>
-                                            <th className="pb-2 text-center">Qty</th>
-                                            <th className="pb-2 text-right">Rate</th>
-                                            <th className="pb-2 text-right">Total</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/60">
-                                        {invoice.items.map((item, idx) => (
-                                            <tr key={item.id}>
-                                                <td className="py-2.5 pr-2 font-mono text-muted-foreground">{idx + 1}</td>
-                                                <td className="py-2.5 font-semibold text-foreground">
-                                                    <div>{item.itemName}</div>
-                                                    {item.itemSku && (
-                                                        <div className="font-mono text-[10px] text-muted-foreground">{item.itemSku}</div>
-                                                    )}
-                                                </td>
-                                                <td className="py-2.5 text-center font-mono">{item.quantity}</td>
-                                                <td className="py-2.5 text-right font-mono text-muted-foreground">
-                                                    ৳{item.unitPrice.toLocaleString()}
-                                                </td>
-                                                <td className="py-2.5 text-right font-mono font-bold text-foreground">
-                                                    ৳{item.lineTotal.toLocaleString()}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+
+                            <Table className="w-full text-left text-xs">
+                                <TableHeader>
+                                    <TableRow className="border-border text-muted-foreground border-b text-[10px] font-bold tracking-wider uppercase">
+                                        <TableHead className="pr-2 pb-2">#</TableHead>
+                                        <TableHead className="pb-2">Item / Service</TableHead>
+                                        <TableHead className="pb-2 text-center">Qty</TableHead>
+                                        <TableHead className="pb-2 text-right">Rate</TableHead>
+                                        <TableHead className="pb-2 text-right">Total</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-border/60 divide-y">
+                                    {invoice.items.map((item, idx) => (
+                                        <TableRow key={item.id}>
+                                            <TableCell className="text-muted-foreground py-2.5 pr-2 font-mono">{idx + 1}</TableCell>
+                                            <TableCell className="text-foreground py-2.5 font-semibold">
+                                                <div>{item.itemName}</div>
+                                                {item.itemSku && <div className="text-muted-foreground font-mono text-[10px]">{item.itemSku}</div>}
+                                            </TableCell>
+                                            <TableCell className="py-2.5 text-center font-mono">{item.quantity}</TableCell>
+                                            <TableCell className="text-muted-foreground py-2.5 text-right font-mono">
+                                                ৳{item.unitPrice.toLocaleString()}
+                                            </TableCell>
+                                            <TableCell className="text-foreground py-2.5 text-right font-mono font-bold">
+                                                ৳{item.lineTotal.toLocaleString()}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
 
                             {/* Summary */}
-                            <div className="border-t border-border bg-muted/20 px-5 py-4">
+                            <div className="border-border bg-muted/20 border-t px-5 py-4">
                                 <div className="ml-auto max-w-xs space-y-1.5 text-xs">
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">Subtotal</span>
@@ -315,18 +307,16 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                                     <Separator />
                                     <div className="flex justify-between text-sm font-extrabold">
                                         <span>Net Total</span>
-                                        <span className="font-mono text-primary">৳{invoice.totalAmount.toLocaleString()}</span>
+                                        <span className="text-primary font-mono">৳{invoice.totalAmount.toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">
-                                            Paid ({invoice.paymentMethod.toUpperCase()})
-                                        </span>
+                                        <span className="text-muted-foreground">Paid ({invoice.paymentMethod.toUpperCase()})</span>
                                         <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
                                             ৳{invoice.paidAmount.toLocaleString()}
                                         </span>
                                     </div>
                                     {invoice.dueAmount > 0 && (
-                                        <div className="flex justify-between font-bold text-destructive">
+                                        <div className="text-destructive flex justify-between font-bold">
                                             <span>Balance Due</span>
                                             <span className="font-mono">৳{invoice.dueAmount.toLocaleString()}</span>
                                         </div>
@@ -335,8 +325,8 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                             </div>
 
                             {/* Footer Stamp */}
-                            <div className="border-t border-dashed border-border px-5 py-3 text-center text-[11px] text-muted-foreground">
-                                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                            <div className="border-border text-muted-foreground border-t border-dashed px-5 py-3 text-center text-[11px]">
+                                <span className="text-foreground inline-flex items-center gap-1.5 font-semibold">
                                     <ShieldCheck className="text-primary h-3.5 w-3.5" />
                                     Thank you for choosing Bismillah Automobile &amp; Servicing Center!
                                 </span>
@@ -345,11 +335,11 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                     </div>
                 )}
 
-                <DialogFooter className="border-border border-t px-6 py-4">
-                    <Button type="button" variant="outline" onClick={onClose} className="rounded-full px-5">
+                <DialogFooter className="border-border gap-3 border-t px-6 py-4 pt-2">
+                    <Button size="comfortable" type="button" variant="outline" onClick={onClose}>
                         Close
                     </Button>
-                    <Button type="button" onClick={handlePrint} className="gap-1.5 rounded-full px-6 font-semibold">
+                    <Button size="comfortable" type="button" onClick={handlePrint} className="gap-1.5">
                         <Printer className="h-4 w-4" />
                         <span>Print {paperSize === 'thermal' ? '80mm Receipt' : 'A4 Invoice'}</span>
                     </Button>

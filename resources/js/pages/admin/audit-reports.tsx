@@ -1,11 +1,12 @@
+import { DataList, DataListEmpty, DataListFooter, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
@@ -141,130 +142,140 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Audit Report — Super Admin" />
 
-            <div className="flex flex-1 flex-col gap-5 p-6 lg:p-8">
-                <Card className="border-border bg-card shadow-xs">
-                    <CardHeader className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2.5">
-                                <FileClock className="h-5 w-5 text-primary" />
-                                <CardTitle className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                                    Audit Report
-                                </CardTitle>
-                                <Badge variant="secondary" className="font-mono text-xs">
-                                    {stats.totalLogs} logs • {retentionDays}d retention
-                                </Badge>
-                            </div>
-                            <CardDescription className="text-sm">
-                                Critical security, role, fare, and deletion logs.
-                            </CardDescription>
-                        </div>
-
-                        <Button
-                            variant="outline"
-                            onClick={() => {
-                                setCustomDays(String(retentionDays));
-                                setSettingsOpen(true);
-                            }}
-                            className="h-9 gap-2 self-start rounded-full px-4 text-xs font-semibold sm:self-auto"
-                        >
-                            <Settings2 className="h-4 w-4 text-primary" />
-                            <span>Retention Settings ({retentionDays}d)</span>
-                        </Button>
-                    </CardHeader>
-
-                    <Separator />
-
-                    <CardContent className="space-y-5 p-6">
-                        {/* Compact Filter Strip */}
-                        <form onSubmit={applyFilters} className="flex flex-wrap items-center gap-2.5">
-                            <div className="relative min-w-[200px] flex-1">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Search user, action, IP..."
-                                    className="h-9 pl-9 text-sm"
-                                />
-                            </div>
-
-                            <Select value={moduleFilter} onValueChange={setModuleFilter}>
-                                <SelectTrigger className="h-9 w-[155px] text-xs sm:text-sm">
-                                    <SelectValue placeholder="Module" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Modules</SelectItem>
-                                    <SelectItem value="roles">Users &amp; Roles</SelectItem>
-                                    <SelectItem value="permissions">Permissions</SelectItem>
-                                    <SelectItem value="rent_bookings">Rent Bookings</SelectItem>
-                                    <SelectItem value="rent_routes">Rent Routes</SelectItem>
-                                    <SelectItem value="rent_cars">Rent Cars</SelectItem>
-                                    <SelectItem value="services">Services</SelectItem>
-                                    <SelectItem value="audit">Audit Settings</SelectItem>
-                                </SelectContent>
-                            </Select>
-
-                            <Select value={eventFilter} onValueChange={setEventFilter}>
-                                <SelectTrigger className="h-9 w-[135px] text-xs sm:text-sm">
-                                    <SelectValue placeholder="Event" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Events</SelectItem>
-                                    <SelectItem value="created">Created</SelectItem>
-                                    <SelectItem value="updated">Updated</SelectItem>
-                                    <SelectItem value="deleted">Deleted</SelectItem>
-                                    <SelectItem value="bulk_action">Bulk Action</SelectItem>
-                                    <SelectItem value="pruned">Pruned</SelectItem>
-                                </SelectContent>
-                            </Select>
-
-                            <div className="w-[145px]">
-                                <DatePicker value={dateFrom} onChange={setDateFrom} placeholder="From date" className="h-9 text-xs" />
-                            </div>
-                            <div className="w-[145px]">
-                                <DatePicker value={dateTo} onChange={setDateTo} placeholder="To date" className="h-9 text-xs" />
-                            </div>
-
-                            <Button type="submit" size="sm" className="h-9 rounded-full px-4 text-xs font-semibold">
-                                Filter
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={resetFilters}
-                                className="h-9 w-9 rounded-full"
-                                title="Reset filters"
+            <DashboardPage>
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <FileClock className="text-primary h-5 w-5" />
+                            <DashboardPageTitle>Audit Report</DashboardPageTitle>
+                            <Badge
+                                variant="secondary"
+                                className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold"
                             >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                            </Button>
-                        </form>
+                                {stats.totalLogs} logs • {retentionDays}d retention
+                            </Badge>
+                        </div>
+                        <DashboardPageDescription>Critical security, role, fare, and deletion logs.</DashboardPageDescription>
+                    </div>
 
-                        <Separator />
+                    <Button
+                        size="comfortable"
+                        variant="outline"
+                        onClick={() => {
+                            setCustomDays(String(retentionDays));
+                            setSettingsOpen(true);
+                        }}
+                        className="gap-2 self-start sm:self-auto"
+                    >
+                        <Settings2 className="text-primary h-4 w-4" />
+                        <span>Retention Settings ({retentionDays}d)</span>
+                    </Button>
+                </DashboardPageHeader>
+                <Card variant="panel" className="overflow-hidden">
+                    <CardContent className="p-0">
+                        {/* Compact Filter Strip */}
+                        <DataListToolbar>
+                            <form onSubmit={applyFilters} className="flex flex-wrap items-center gap-2.5">
+                                <div className="relative min-w-[200px] flex-1">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search user, action, IP..."
+                                        className="pl-9"
+                                    />
+                                </div>
+
+                                <Select value={moduleFilter} onValueChange={setModuleFilter}>
+                                    <SelectTrigger density="comfortable" className="w-[155px]">
+                                        <SelectValue placeholder="Module" />
+                                    </SelectTrigger>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                        <SelectItem value="all">All Modules</SelectItem>
+                                        <SelectItem value="roles">Users &amp; Roles</SelectItem>
+                                        <SelectItem value="permissions">Permissions</SelectItem>
+                                        <SelectItem value="rent_bookings">Rent Bookings</SelectItem>
+                                        <SelectItem value="rent_routes">Rent Routes</SelectItem>
+                                        <SelectItem value="rent_cars">Rent Cars</SelectItem>
+                                        <SelectItem value="services">Services</SelectItem>
+                                        <SelectItem value="audit">Audit Settings</SelectItem>
+                                        <SelectItem value="authentication_settings">Authentication Settings</SelectItem>
+                                        <SelectItem value="employees">Employees &amp; Payroll</SelectItem>
+                                        <SelectItem value="vault">Secure Vault</SelectItem>
+                                        <SelectItem value="site_settings">Website Settings</SelectItem>
+                                    </SelectContent>
+                                </Select>
+
+                                <Select value={eventFilter} onValueChange={setEventFilter}>
+                                    <SelectTrigger density="comfortable" className="w-[135px]">
+                                        <SelectValue placeholder="Event" />
+                                    </SelectTrigger>
+                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                        <SelectItem value="all">All Events</SelectItem>
+                                        <SelectItem value="created">Created</SelectItem>
+                                        <SelectItem value="updated">Updated</SelectItem>
+                                        <SelectItem value="viewed">Viewed</SelectItem>
+                                        <SelectItem value="revealed">Protected details revealed</SelectItem>
+                                        <SelectItem value="downloaded">File accessed</SelectItem>
+                                        <SelectItem value="exported">Exported</SelectItem>
+                                        <SelectItem value="unlocked">Vault unlocked</SelectItem>
+                                        <SelectItem value="locked">Vault locked</SelectItem>
+                                        <SelectItem value="unlock_failed">Vault unlock failed</SelectItem>
+                                        <SelectItem value="deleted">Deleted</SelectItem>
+                                        <SelectItem value="bulk_action">Bulk Action</SelectItem>
+                                        <SelectItem value="pruned">Pruned</SelectItem>
+                                    </SelectContent>
+                                </Select>
+
+                                <div className="w-[145px]">
+                                    <DatePicker density="comfortable" value={dateFrom} onChange={setDateFrom} placeholder="From date" />
+                                </div>
+                                <div className="w-[145px]">
+                                    <DatePicker density="comfortable" value={dateTo} onChange={setDateTo} placeholder="To date" />
+                                </div>
+
+                                <Button type="submit" size="comfortable">
+                                    Filter
+                                </Button>
+                                <Button
+                                    aria-label="Reset filters"
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-lg"
+                                    onClick={resetFilters}
+                                    title="Reset filters"
+                                >
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                </Button>
+                            </form>
+                        </DataListToolbar>
 
                         {/* Audit Logs List */}
                         {logs.data.length === 0 ? (
-                            <div className="py-14 text-center text-sm text-muted-foreground">
-                                No critical audit events recorded yet.
-                            </div>
+                            <DataListEmpty>No critical audit events recorded yet.</DataListEmpty>
                         ) : (
-                            <div className="divide-y divide-border rounded-2xl border border-border">
+                            <DataList>
                                 {logs.data.map((log) => (
-                                    <div
-                                        key={log.id}
-                                        className="flex flex-col gap-3 p-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:justify-between"
-                                    >
+                                    <DataListRow key={log.id} className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <Badge variant={eventBadgeVariant(log.event)} className="text-[11px] uppercase">
+                                                <Badge
+                                                    variant={eventBadgeVariant(log.event)}
+                                                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold uppercase"
+                                                >
                                                     {log.event}
                                                 </Badge>
-                                                <Badge variant="outline" className="font-mono text-[11px]">
+                                                <Badge
+                                                    variant="outline"
+                                                    className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold"
+                                                >
                                                     {log.module}
                                                 </Badge>
-                                                <span className="text-sm font-semibold text-foreground">{log.description}</span>
+                                                <span className="text-foreground text-sm font-semibold">{log.description}</span>
                                             </div>
-                                            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                                <span className="font-medium text-foreground">{log.actorName}</span>
+                                            <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                                                <span className="text-foreground font-medium">{log.actorName}</span>
                                                 {log.actorRole && <span>({log.actorRole})</span>}
                                                 {log.ipAddress && (
                                                     <>
@@ -280,46 +291,47 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                         {(log.oldValues || log.newValues) && (
                                             <Button
                                                 variant="outline"
-                                                size="sm"
+                                                size="comfortable"
                                                 onClick={() => setInspectLog(log)}
-                                                className="h-8 gap-1.5 self-start rounded-full px-3.5 text-xs lg:self-auto"
+                                                className="gap-1.5 self-start lg:self-auto"
                                             >
                                                 <Eye className="h-3.5 w-3.5" />
                                                 <span>Diff</span>
                                             </Button>
                                         )}
-                                    </div>
+                                    </DataListRow>
                                 ))}
-                            </div>
+                            </DataList>
                         )}
 
                         {/* Pagination */}
                         {logs.last_page > 1 && (
-                            <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
+                            <DataListFooter className="text-muted-foreground flex flex-wrap items-center justify-between gap-3 text-sm">
                                 <span>
                                     Page {logs.current_page} of {logs.last_page} ({logs.total} total)
                                 </span>
                                 <div className="flex items-center gap-2">
-                                    <Button variant="outline" size="sm" disabled={!logs.prev_page_url} asChild={Boolean(logs.prev_page_url)}>
+                                    <Button variant="outline" size="comfortable" disabled={!logs.prev_page_url} asChild={Boolean(logs.prev_page_url)}>
                                         {logs.prev_page_url ? <Link href={logs.prev_page_url}>Previous</Link> : <span>Previous</span>}
                                     </Button>
-                                    <Button variant="outline" size="sm" disabled={!logs.next_page_url} asChild={Boolean(logs.next_page_url)}>
+                                    <Button variant="outline" size="comfortable" disabled={!logs.next_page_url} asChild={Boolean(logs.next_page_url)}>
                                         {logs.next_page_url ? <Link href={logs.next_page_url}>Next</Link> : <span>Next</span>}
                                     </Button>
                                 </div>
-                            </div>
+                            </DataListFooter>
                         )}
                     </CardContent>
                 </Card>
-            </div>
+            </DashboardPage>
 
             {/* Retention Settings Modal */}
             <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Audit Retention &amp; Storage</DialogTitle>
-                        <DialogDescription>
-                            Choose how many days of audit logs to keep. Logs older than this window are automatically removed to optimize server storage.
+                <DialogContent variant="panel" className="sm:max-w-xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">Audit Retention &amp; Storage</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
+                            Choose how many days of audit logs to keep. Logs older than this window are automatically removed to optimize server
+                            storage.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -329,10 +341,9 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                                 <Button
                                     key={days}
                                     type="button"
-                                    size="sm"
+                                    size="comfortable"
                                     variant={Number(customDays) === days ? 'default' : 'outline'}
                                     onClick={() => setCustomDays(String(days))}
-                                    className="h-8 rounded-full px-3.5 text-xs font-semibold"
                                 >
                                     {days} Days
                                 </Button>
@@ -342,6 +353,7 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                         <div className="space-y-1.5">
                             <label className="text-sm font-semibold">Custom Days (1–3650)</label>
                             <Input
+                                density="comfortable"
                                 type="number"
                                 min={1}
                                 max={3650}
@@ -351,18 +363,23 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
                             />
                         </div>
 
-                        <div className="flex items-center justify-between rounded-xl bg-muted/50 px-3.5 py-2.5 text-xs text-muted-foreground">
-                            <span>Currently stored: <strong className="text-foreground">{stats.totalLogs}</strong> logs</span>
-                            <span>Expired: <strong className="text-foreground">{stats.expiredCount}</strong></span>
+                        <div className="bg-muted/50 text-muted-foreground flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm">
+                            <span>
+                                Currently stored: <strong className="text-foreground">{stats.totalLogs}</strong> logs
+                            </span>
+                            <span>
+                                Expired: <strong className="text-foreground">{stats.expiredCount}</strong>
+                            </span>
                         </div>
                     </div>
 
-                    <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
-                        <Button type="button" variant="outline" onClick={handlePruneNow} className="gap-1.5 text-xs">
-                            <Trash2 className="h-3.5 w-3.5 text-primary" />
+                    <DialogFooter className="flex-col gap-3 pt-2 sm:flex-row sm:justify-between">
+                        <Button size="comfortable" type="button" variant="outline" onClick={handlePruneNow} className="gap-1.5">
+                            <Trash2 className="text-primary h-3.5 w-3.5" />
                             <span>Prune Expired Now</span>
                         </Button>
                         <Button
+                            size="comfortable"
                             type="button"
                             disabled={savingRetention}
                             onClick={() => saveRetention(Number(customDays))}
@@ -377,23 +394,23 @@ export default function AdminAuditReports({ logs, retentionDays, filters, stats 
 
             {/* Diff Inspector Dialog */}
             <Dialog open={Boolean(inspectLog)} onOpenChange={(open) => !open && setInspectLog(null)}>
-                <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>{inspectLog?.description}</DialogTitle>
-                        <DialogDescription>
+                <DialogContent variant="panel" className="sm:max-w-2xl">
+                    <DialogHeader className="gap-2 space-y-0 pr-7 text-left">
+                        <DialogTitle className="text-xl leading-snug font-extrabold tracking-tight">{inspectLog?.description}</DialogTitle>
+                        <DialogDescription className="text-base leading-7">
                             By {inspectLog?.actorName} • {inspectLog?.createdAt} • IP {inspectLog?.ipAddress ?? 'N/A'}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
-                            <p className="text-xs font-semibold uppercase text-muted-foreground">Before</p>
-                            <pre className="overflow-x-auto rounded-xl border border-border bg-muted/40 p-3 font-mono text-xs">
+                            <p className="text-muted-foreground text-sm font-semibold uppercase">Before</p>
+                            <pre className="border-border bg-muted/40 overflow-x-auto rounded-xl border p-3 font-mono text-sm">
                                 {inspectLog?.oldValues ? JSON.stringify(inspectLog.oldValues, null, 2) : '—'}
                             </pre>
                         </div>
                         <div className="space-y-1.5">
-                            <p className="text-xs font-semibold uppercase text-muted-foreground">After</p>
-                            <pre className="overflow-x-auto rounded-xl border border-border bg-muted/40 p-3 font-mono text-xs">
+                            <p className="text-muted-foreground text-sm font-semibold uppercase">After</p>
+                            <pre className="border-border bg-muted/40 overflow-x-auto rounded-xl border p-3 font-mono text-sm">
                                 {inspectLog?.newValues ? JSON.stringify(inspectLog.newValues, null, 2) : '—'}
                             </pre>
                         </div>

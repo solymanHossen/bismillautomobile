@@ -1,4 +1,5 @@
 import { WebpImageUpload } from '@/components/admin/webp-image-upload';
+import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 import { type ServiceDetail } from '@/data/services';
 import AppLayout from '@/layouts/app-layout';
 import { convertImageToWebP, formatFileSize } from '@/lib/webp-converter';
@@ -96,18 +98,14 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
             headlineMain: service?.headlineMain ?? 'Precision care.',
             headlineAccent: service?.headlineAccent ?? 'Built to last.',
             description: service?.description ?? '',
-            heroImage:
-                service?.heroImage ??
-                '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
+            heroImage: service?.heroImage ?? '/images/stock/photo-1619642751034-765dfdf7c58e.webp',
             turnaround: service?.turnaround ?? 'Same Day',
             warranty: service?.warranty ?? '1-Year Service Warranty',
             baySpec: service?.baySpec ?? 'Dedicated Workshop Bay',
             vehicleScope: service?.vehicleScope ?? 'All Sedans, SUVs, Noah & HiAce',
             includedChecksText:
-                service?.includedChecks?.join('\n') ??
-                'Full diagnostic inspection\nGenuine OEM parts & fluids\nSupervisor quality sign-off',
-            equipmentText:
-                service?.equipment?.join('\n') ?? 'Computerized Diagnostic Scanner\nOEM Precision Tooling',
+                service?.includedChecks?.join('\n') ?? 'Full diagnostic inspection\nGenuine OEM parts & fluids\nSupervisor quality sign-off',
+            equipmentText: service?.equipment?.join('\n') ?? 'Computerized Diagnostic Scanner\nOEM Precision Tooling',
             isActive: service?.isActive ?? true,
         },
     });
@@ -235,37 +233,31 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${isEditing ? `Edit ${service?.title}` : 'Add Service'} — Super Admin`} />
 
-            <div className="flex flex-1 flex-col gap-6 p-6 lg:p-8">
+            <DashboardPage>
                 {/* Page Header */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-1">
+                <DashboardPageHeader>
+                    <div className="min-w-0 space-y-1 sm:flex-1">
                         <div className="flex items-center gap-2.5">
-                            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                                {isEditing ? `Edit ${service?.title}` : 'Add Workshop Service'}
-                            </h1>
-                            <Badge variant="default">WebP Auto-Pipeline</Badge>
+                            <DashboardPageTitle>{isEditing ? `Edit ${service?.title}` : 'Add Workshop Service'}</DashboardPageTitle>
                         </div>
-                        <p className="text-sm text-muted-foreground sm:text-base">
-                            Configure service details and upload images — all uploads are converted to WebP and stored in{' '}
-                            <span className="font-mono text-xs font-semibold">storage/services/{watchedSlug}/</span>.
-                        </p>
+                        <DashboardPageDescription>Describe the service, set its price and add clear, helpful images.</DashboardPageDescription>
                     </div>
-                    <Button variant="outline" asChild className="h-10 gap-2 self-start rounded-full px-5 sm:self-auto">
+                    <Button size="comfortable" variant="outline" asChild className="gap-2 self-start sm:self-auto">
                         <Link href="/admin/services">
                             <ArrowLeft className="h-4 w-4" />
                             <span>Back to Services</span>
                         </Link>
                     </Button>
-                </div>
+                </DashboardPageHeader>
 
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-3">
                         {/* Left 2 Columns: Service Details */}
                         <div className="space-y-6 lg:col-span-2">
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6">
-                                    <CardTitle className="text-xl font-bold">Service Identity &amp; Copy</CardTitle>
-                                    <CardDescription className="text-sm">
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Service Identity &amp; Copy</CardTitle>
+                                    <CardDescription className="text-sm leading-7">
                                         Appears in the homepage hero pillar strip and `/services/{watchedSlug}` page header.
                                     </CardDescription>
                                 </CardHeader>
@@ -277,10 +269,10 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="title"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Service Title</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Service Title</FormLabel>
                                                     <FormControl>
                                                         <Input
-                                                            className="h-10"
+                                                            density="comfortable"
                                                             placeholder="e.g. AC & Cooling"
                                                             {...field}
                                                             onChange={(e) => {
@@ -301,9 +293,9 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="slug"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>URL Slug</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">URL Slug</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10 font-mono" placeholder="e.g. ac-cooling" {...field} />
+                                                        <Input density="comfortable" className="font-mono" placeholder="e.g. ac-cooling" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -317,9 +309,9 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="subtitle"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Card Subtitle</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Card Subtitle</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="e.g. Gas Refill & Compressor" {...field} />
+                                                        <Input density="comfortable" placeholder="e.g. Gas Refill & Compressor" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -331,14 +323,14 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="iconName"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Fallback Icon</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Fallback Icon</FormLabel>
                                                     <Select onValueChange={field.onChange} value={field.value}>
                                                         <FormControl>
-                                                            <SelectTrigger className="h-10">
+                                                            <SelectTrigger density="comfortable">
                                                                 <SelectValue placeholder="Choose icon" />
                                                             </SelectTrigger>
                                                         </FormControl>
-                                                        <SelectContent>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
                                                             {ICON_OPTIONS.map((opt) => (
                                                                 <SelectItem key={opt.value} value={opt.value}>
                                                                     {opt.label}
@@ -358,9 +350,9 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="headlineMain"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Detail Page Headline</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Detail Page Headline</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="Precision dent." {...field} />
+                                                        <Input density="comfortable" placeholder="Precision dent." {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -372,9 +364,9 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="headlineAccent"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Headline Accent (Crimson)</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Headline Accent (Crimson)</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="Factory alignment." {...field} />
+                                                        <Input density="comfortable" placeholder="Factory alignment." {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -387,11 +379,12 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                         name="description"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Service Description</FormLabel>
+                                                <FormLabel className="text-sm leading-6 font-semibold">Service Description</FormLabel>
                                                 <FormControl>
-                                                    <textarea
+                                                    <Textarea
+                                                        density="comfortable"
                                                         rows={4}
-                                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                                                        className="border-input ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full border focus-visible:ring-2 focus-visible:outline-none"
                                                         placeholder="Describe what this workshop division delivers..."
                                                         {...field}
                                                     />
@@ -403,10 +396,12 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6">
-                                    <CardTitle className="text-xl font-bold">Technical Specs &amp; Checklists</CardTitle>
-                                    <CardDescription className="text-sm">
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">
+                                        Technical Specs &amp; Checklists
+                                    </CardTitle>
+                                    <CardDescription className="text-sm leading-7">
                                         Displayed on the service detail page alongside bay equipment.
                                     </CardDescription>
                                 </CardHeader>
@@ -418,9 +413,9 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="turnaround"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Turnaround Time</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Turnaround Time</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="Same Day – 48 Hours" {...field} />
+                                                        <Input density="comfortable" placeholder="Same Day – 48 Hours" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -432,9 +427,9 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="warranty"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Warranty</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Warranty</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="2-Year Structural Integrity" {...field} />
+                                                        <Input density="comfortable" placeholder="2-Year Structural Integrity" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -446,9 +441,9 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="baySpec"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Workshop Bay Spec</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Workshop Bay Spec</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="Hydraulic Frame Puller" {...field} />
+                                                        <Input density="comfortable" placeholder="Hydraulic Frame Puller" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -460,9 +455,9 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="vehicleScope"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Vehicle Scope</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Vehicle Scope</FormLabel>
                                                     <FormControl>
-                                                        <Input className="h-10" placeholder="All Sedans, SUVs, Noah & HiAce" {...field} />
+                                                        <Input density="comfortable" placeholder="All Sedans, SUVs, Noah & HiAce" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -476,11 +471,12 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="includedChecksText"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Included Checks (One per line)</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Included Checks (One per line)</FormLabel>
                                                     <FormControl>
-                                                        <textarea
+                                                        <Textarea
+                                                            density="comfortable"
                                                             rows={5}
-                                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                                                            className="border-input ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full border focus-visible:ring-2 focus-visible:outline-none"
                                                             {...field}
                                                         />
                                                     </FormControl>
@@ -494,11 +490,12 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             name="equipmentText"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel>Equipment Used (One per line)</FormLabel>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">Equipment Used (One per line)</FormLabel>
                                                     <FormControl>
-                                                        <textarea
+                                                        <Textarea
+                                                            density="comfortable"
                                                             rows={5}
-                                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full rounded-md border px-3 py-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                                                            className="border-input ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex w-full border focus-visible:ring-2 focus-visible:outline-none"
                                                             {...field}
                                                         />
                                                     </FormControl>
@@ -513,11 +510,12 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
 
                         {/* Right Column: WebP Media & Publish */}
                         <div className="space-y-6">
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6">
-                                    <CardTitle className="text-xl font-bold">Media &amp; WebP Uploads</CardTitle>
-                                    <CardDescription className="text-sm">
-                                        Every uploaded image is converted to <span className="font-mono font-semibold">.webp</span> in your browser and saved to its dedicated folder.
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Media &amp; WebP Uploads</CardTitle>
+                                    <CardDescription className="text-sm leading-7">
+                                        Every uploaded image is converted to <span className="font-mono font-semibold">.webp</span> in your browser
+                                        and saved to its dedicated folder.
                                     </CardDescription>
                                 </CardHeader>
                                 <Separator />
@@ -554,12 +552,15 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                     <div className="space-y-3">
                                         <div className="flex items-center justify-between gap-2">
                                             <div>
-                                                <label htmlFor={galleryInputId} className="text-sm font-semibold text-foreground">
+                                                <label htmlFor={galleryInputId} className="text-foreground text-sm font-semibold">
                                                     Workshop Gallery
                                                 </label>
-                                                <p className="text-xs text-muted-foreground">Upload multiple photos (auto WebP)</p>
+                                                <p className="text-muted-foreground text-sm">Upload multiple photos (auto WebP)</p>
                                             </div>
-                                            <Badge variant="outline" className="font-mono text-[11px]">
+                                            <Badge
+                                                variant="outline"
+                                                className="max-w-full rounded-lg px-2.5 py-1 font-mono text-[0.8125rem] leading-snug font-semibold"
+                                            >
                                                 services/{watchedSlug}/gallery
                                             </Badge>
                                         </div>
@@ -573,13 +574,9 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                             onChange={(e) => void handleGalleryUpload(e.target.files)}
                                         />
 
-                                        <Button type="button" variant="outline" asChild className="h-10 w-full gap-2 rounded-xl border-dashed">
+                                        <Button size="comfortable" type="button" variant="outline" asChild className="w-full gap-2 border-dashed">
                                             <label htmlFor={galleryInputId} className="cursor-pointer">
-                                                {convertingGallery ? (
-                                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                                ) : (
-                                                    <ImagePlus className="h-4 w-4" />
-                                                )}
+                                                {convertingGallery ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                                                 <span>{convertingGallery ? 'Converting to WebP...' : 'Add Gallery Photos (WebP)'}</span>
                                             </label>
                                         </Button>
@@ -587,34 +584,43 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                         {(existingGallery.length > 0 || newGalleryFiles.length > 0) && (
                                             <div className="grid grid-cols-2 gap-2.5 pt-1">
                                                 {existingGallery.map((item, idx) => (
-                                                    <div key={`${item.url}-${idx}`} className="group relative overflow-hidden rounded-xl border border-border">
+                                                    <div
+                                                        key={`${item.url}-${idx}`}
+                                                        className="group border-border relative overflow-hidden rounded-xl border"
+                                                    >
                                                         <img src={item.url} alt={item.caption} className="h-20 w-full object-cover" />
                                                         <Button
+                                                            aria-label="Delete item"
                                                             type="button"
-                                                            size="icon"
+                                                            size="icon-lg"
                                                             variant="destructive"
-                                                            onClick={() =>
-                                                                setExistingGallery((prev) => prev.filter((_, i) => i !== idx))
-                                                            }
-                                                            className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full opacity-90"
+                                                            onClick={() => setExistingGallery((prev) => prev.filter((_, i) => i !== idx))}
+                                                            className="absolute top-1.5 right-1.5 opacity-90"
                                                         >
                                                             <Trash2 className="h-3 w-3" />
                                                         </Button>
                                                     </div>
                                                 ))}
                                                 {newGalleryFiles.map((item, idx) => (
-                                                    <div key={item.preview} className="group relative overflow-hidden rounded-xl border border-primary/40">
+                                                    <div
+                                                        key={item.preview}
+                                                        className="group border-primary/40 relative overflow-hidden rounded-xl border"
+                                                    >
                                                         <img src={item.preview} alt={item.caption} className="h-20 w-full object-cover" />
-                                                        <Badge className="bg-primary text-primary-foreground absolute bottom-1 left-1 gap-1 px-1.5 py-0 text-[10px]">
+                                                        <Badge
+                                                            variant="soft"
+                                                            className="absolute bottom-1 left-1 max-w-full gap-1 rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                        >
                                                             <Sparkles className="h-2.5 w-2.5" />
                                                             {formatFileSize(item.file.size)}
                                                         </Badge>
                                                         <Button
+                                                            aria-label="Delete item"
                                                             type="button"
-                                                            size="icon"
+                                                            size="icon-lg"
                                                             variant="destructive"
                                                             onClick={() => removeNewGalleryItem(idx)}
-                                                            className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full"
+                                                            className="absolute top-1.5 right-1.5"
                                                         >
                                                             <Trash2 className="h-3 w-3" />
                                                         </Button>
@@ -626,20 +632,20 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-border bg-card shadow-xs">
-                                <CardHeader className="p-6 pb-4">
-                                    <CardTitle className="text-lg font-bold">Publish Settings</CardTitle>
+                            <Card variant="panel" className="bg-card">
+                                <CardHeader className="gap-2 space-y-0 p-6">
+                                    <CardTitle className="text-lg leading-normal font-bold tracking-tight">Publish Settings</CardTitle>
                                 </CardHeader>
                                 <CardContent className="space-y-4 p-6 pt-0">
                                     <FormField
                                         control={form.control}
                                         name="isActive"
                                         render={({ field }) => (
-                                            <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-xl border border-border p-3.5">
+                                            <FormItem className="border-border flex flex-row items-center gap-3 space-y-0 rounded-xl border p-3.5">
                                                 <FormControl>
                                                     <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                                                 </FormControl>
-                                                <FormLabel className="cursor-pointer text-sm font-semibold">
+                                                <FormLabel className="cursor-pointer text-sm leading-6 font-semibold">
                                                     Active &amp; visible on homepage
                                                 </FormLabel>
                                             </FormItem>
@@ -647,11 +653,11 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                     />
 
                                     <div className="flex flex-col gap-2.5 pt-2">
-                                        <Button type="submit" disabled={submitting} className="h-11 w-full gap-2 rounded-full text-sm font-semibold">
+                                        <Button size="comfortable" type="submit" disabled={submitting} className="w-full gap-2">
                                             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                                             <span>{submitting ? 'Saving...' : isEditing ? 'Save Service Changes' : 'Create Workshop Service'}</span>
                                         </Button>
-                                        <Button type="button" variant="outline" asChild className="h-10 w-full rounded-full">
+                                        <Button size="comfortable" type="button" variant="outline" asChild className="w-full">
                                             <Link href="/admin/services">Cancel</Link>
                                         </Button>
                                     </div>
@@ -660,7 +666,7 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                         </div>
                     </form>
                 </Form>
-            </div>
+            </DashboardPage>
         </AppLayout>
     );
 }
