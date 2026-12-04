@@ -79,7 +79,7 @@ function roleLabel(role: UserRole): string {
     return 'Customer';
 }
 
-export default function AdminRoles({ users, roles, permissionsCatalog, permissionMatrix }: AdminRolesProps) {
+export default function AdminRoles({ users, permissionsCatalog, permissionMatrix }: AdminRolesProps) {
     const { auth, errors: pageErrors } = usePage<SharedData & { errors?: Record<string, string> }>().props;
 
     const [searchQuery, setSearchQuery] = useState('');
