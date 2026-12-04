@@ -1,12 +1,13 @@
 import { DataListRow } from '@/components/dashboard/data-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type AttendanceStatus, type Employee } from '@/types/employees';
 import { router, useForm } from '@inertiajs/react';
-import { Loader2, Save, Undo2 } from 'lucide-react';
+import { ChevronDown, Loader2, Save, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { FormErrors } from './fields';
 const labels: Record<AttendanceStatus, string> = {
@@ -40,7 +41,7 @@ export function AttendanceRow({ employee, date, future }: { employee: Employee; 
     };
     const disabled = future || !!record.leaveId || form.processing || clearing;
     return (
-        <DataListRow>
+        <DataListRow className="px-4 py-5 sm:px-6">
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -118,9 +119,20 @@ export function AttendanceRow({ employee, date, future }: { employee: Employee; 
                 {record.leaveId ? (
                     <p className="text-muted-foreground text-xs">Managed by approved leave. Cancel it from the Leave tab to make changes.</p>
                 ) : (
-                    <details className="text-sm">
-                        <summary className="text-muted-foreground cursor-pointer">Note & corrections</summary>
-                        <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+                    <Collapsible className="text-sm">
+                        <CollapsibleTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="comfortable"
+                                disabled={disabled}
+                                className="group text-muted-foreground -ml-2 px-2"
+                            >
+                                Note & corrections
+                                <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
+                            </Button>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="flex flex-col gap-3 pt-3 sm:flex-row">
                             <Input
                                 aria-label={`Attendance note for ${employee.name}`}
                                 disabled={disabled}
@@ -148,8 +160,8 @@ export function AttendanceRow({ employee, date, future }: { employee: Employee; 
                                     {clearing ? <Loader2 className="size-4 animate-spin" /> : <Undo2 className="size-4" />}Clear attendance
                                 </Button>
                             )}
-                        </div>
-                    </details>
+                        </CollapsibleContent>
+                    </Collapsible>
                 )}
                 <FormErrors errors={{ ...form.errors, ...clearErrors }} />
             </form>

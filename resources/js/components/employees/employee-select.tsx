@@ -14,12 +14,16 @@ export function EmployeeSelect({
     initial,
     id,
     disabled,
+    placeholder = 'Choose employee',
+    allowClear = false,
 }: {
     value: number | null;
     onChange: (value: number | null) => void;
     initial?: Option | null;
     id: string;
     disabled?: boolean;
+    placeholder?: string;
+    allowClear?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -73,7 +77,7 @@ export function EmployeeSelect({
                     aria-expanded={open}
                     className="w-full min-w-0 justify-between font-normal"
                 >
-                    <span className="truncate">{value && selected ? selected.name : 'Choose employee'}</span>
+                    <span className="truncate">{value && selected ? selected.name : placeholder}</span>
                     <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
@@ -92,6 +96,22 @@ export function EmployeeSelect({
                         className="pl-9"
                     />
                 </div>
+                {allowClear && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={disabled}
+                        className="mt-2 min-h-11 w-full justify-between px-3 font-normal"
+                        onClick={() => {
+                            setSelected(null);
+                            onChange(null);
+                            setOpen(false);
+                        }}
+                    >
+                        {placeholder}
+                        {!value && <Check className="size-4 shrink-0" />}
+                    </Button>
+                )}
                 <div className="mt-2 max-h-56 overflow-y-auto" role="listbox" aria-label="Employees" aria-busy={loading}>
                     {loading ? (
                         <div className="text-muted-foreground flex justify-center gap-2 p-4 text-sm">
@@ -106,9 +126,10 @@ export function EmployeeSelect({
                         <p className="text-muted-foreground p-3 text-sm">No employees found.</p>
                     ) : (
                         options.map((option) => (
-                            <button
+                            <Button
                                 key={option.id}
                                 type="button"
+                                variant="ghost"
                                 role="option"
                                 aria-selected={value === option.id}
                                 onClick={() => {
@@ -116,14 +137,14 @@ export function EmployeeSelect({
                                     onChange(option.id);
                                     setOpen(false);
                                 }}
-                                className="hover:bg-accent focus-visible:bg-accent flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm"
+                                className="h-auto min-h-11 w-full justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal"
                             >
                                 <span className="min-w-0">
                                     <span className="block truncate font-medium">{option.name}</span>
                                     {option.designation && <span className="text-muted-foreground block truncate text-xs">{option.designation}</span>}
                                 </span>
                                 {value === option.id && <Check className="size-4 shrink-0" />}
-                            </button>
+                            </Button>
                         ))
                     )}
                 </div>
