@@ -8,6 +8,8 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,7 +43,53 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
-        return back();
+        return back()->with('success', 'Profile updated successfully.');
+    }
+
+    /**
+     * Upload or replace the user's profile avatar.
+     */
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
+        ]);
+
+        $user = $request->user();
+        $file = $validated['avatar'];
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'webp');
+        $filename = Str::uuid()->toString().'.'.$ext;
+        $path = $file->storeAs("avatars/{$user->id}", $filename, 'public');
+
+        $this->deleteLocalAvatar($user->avatar);
+
+        $user->forceFill([
+            'avatar' => '/storage/'.$path,
+        ])->save();
+
+        return back()->with('success', 'Profile photo updated.');
+    }
+
+    /**
+     * Remove the user's profile avatar.
+     */
+    public function destroyAvatar(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $this->deleteLocalAvatar($user->avatar);
+
+        $user->forceFill([
+            'avatar' => null,
+        ])->save();
+
+        return back()->with('success', 'Profile photo removed.');
+    }
+
+    private function deleteLocalAvatar(?string $url): void
+    {
+        if ($url && str_starts_with($url, '/storage/')) {
+            Storage::disk('public')->delete(str_replace('/storage/', '', $url));
+        }
     }
 
     /**
@@ -54,6 +102,8 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        $this->deleteLocalAvatar($user->avatar);
 
         Auth::logout();
 

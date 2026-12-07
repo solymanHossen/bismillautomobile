@@ -24,6 +24,7 @@ import {
 import { type FormEventHandler, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import AppearanceTabs from '@/components/appearance-tabs';
+import { AvatarUploader } from '@/components/avatar-uploader';
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
@@ -581,8 +582,12 @@ export default function CustomerAccount({
                                         <CardContent className="space-y-6 p-6">
                                             <HeadingSmall
                                                 title="Profile information"
-                                                description="Update your name, email address, and phone number used to sync orders"
+                                                description="Update your photo, name, email address, and phone number used to sync orders"
                                             />
+
+                                            {user && <AvatarUploader user={user} />}
+
+                                            <Separator />
 
                                             <form onSubmit={submitProfile} className="max-w-xl space-y-5">
                                                 <div className="grid gap-2">
