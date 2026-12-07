@@ -3,6 +3,7 @@ import { Transition } from '@headlessui/react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
+import { AvatarUploader } from '@/components/avatar-uploader';
 import DeleteUser from '@/components/delete-user';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,9 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                         <CardDescription className="text-sm leading-7">Update your account display name and email address.</CardDescription>
                     </CardHeader>
                     <Separator />
-                    <CardContent className="p-6">
+                    <CardContent className="space-y-6 p-6">
+                        <AvatarUploader user={auth.user} />
+                        <Separator />
                         <form onSubmit={submit} className="max-w-xl space-y-5">
                             <div className="grid gap-2">
                                 <Label className="text-sm leading-6 font-semibold" htmlFor="name">

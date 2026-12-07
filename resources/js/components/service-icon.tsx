@@ -61,7 +61,7 @@ export function ServiceIcon({ service, inverse = false, className }: ServiceIcon
                     loading="lazy"
                     decoding="async"
                     onError={() => setFailedSrc(src)}
-                    className={cn('size-full object-contain', inverse && 'brightness-0 invert')}
+                    className={cn('size-full rounded-lg object-contain', inverse && 'brightness-0 invert')}
                 />
             ) : (
                 <Fallback className="size-2/3" strokeWidth={1.75} />

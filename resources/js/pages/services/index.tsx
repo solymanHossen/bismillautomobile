@@ -230,10 +230,20 @@ export default function ServicesIndex({ services = WORKSHOP_SERVICES }: Services
                                                         >
                                                             {service.title}
                                                         </h3>
-                                                        <p className="text-muted-foreground mt-0.5 text-sm leading-6">{service.subtitle}</p>
+                                                        <p
+                                                            title={service.subtitle.trim().replace(/,(\S)/g, ', $1')}
+                                                            className="text-muted-foreground mt-0.5 line-clamp-2 text-sm leading-6 break-words"
+                                                        >
+                                                            {service.subtitle.trim().replace(/,(\S)/g, ', $1')}
+                                                        </p>
                                                     </div>
                                                 </div>
-                                                <p className="text-muted-foreground mb-5 text-base leading-7">{service.description}</p>
+                                                <p
+                                                    title={service.description.replace(/\s+/g, ' ').trim()}
+                                                    className="text-muted-foreground mb-5 line-clamp-3 text-base leading-7 break-words"
+                                                >
+                                                    {service.description.replace(/\s+/g, ' ').trim()}
+                                                </p>
                                                 <dl className="bg-muted/50 mt-auto space-y-3 rounded-2xl p-4 text-sm leading-6">
                                                     {service.baySpec && (
                                                         <div>

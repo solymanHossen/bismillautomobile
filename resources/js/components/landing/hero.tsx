@@ -1,12 +1,58 @@
 import { ServiceIcon } from '@/components/service-icon';
 import { Button } from '@/components/ui/button';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
+import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
-import { Car, MapPin, Wrench } from 'lucide-react';
+import { Car, ChevronRight, MapPin, Wrench } from 'lucide-react';
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
     services?: ServiceDetail[];
+}
+
+function formatServiceSubtitle(subtitle: string): string {
+    return subtitle.trim().replace(/,(\S)/g, ', $1');
+}
+
+function HeroServiceCard({ item }: { item: ServiceDetail }) {
+    const formattedSubtitle = formatServiceSubtitle(item.subtitle);
+
+    return (
+        <Link
+            href={`/services/${item.slug}`}
+            className="group bg-card hover:bg-primary/[0.03] focus-visible:ring-ring flex h-full min-h-[88px] items-center gap-3.5 rounded-2xl border-0 p-4 shadow-xs transition-all duration-200 outline-none hover:shadow-sm focus-visible:ring-2 focus-visible:ring-offset-2"
+        >
+            <span className="bg-primary/7 text-primary group-hover:bg-primary/12 flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors">
+                <ServiceIcon service={item} />
+            </span>
+            <div className="min-w-0 flex-1">
+                <p
+                    title={item.title}
+                    className="text-foreground group-hover:text-primary line-clamp-1 text-[15px] leading-6 font-extrabold tracking-tight transition-colors"
+                >
+                    {item.title}
+                </p>
+                <p
+                    title={formattedSubtitle}
+                    className="text-muted-foreground mt-0.5 line-clamp-2 text-[13px] leading-[1.35] break-words"
+                >
+                    {formattedSubtitle}
+                </p>
+            </div>
+            <ChevronRight
+                className="text-muted-foreground/45 group-hover:text-primary size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                aria-hidden="true"
+            />
+        </Link>
+    );
+}
+
+function getHeroGridColumnsClass(count: number): string {
+    if (count === 1) return 'grid-cols-1 max-w-md';
+    if (count === 2) return 'grid-cols-1 sm:grid-cols-2';
+    if (count === 4) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
+    return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 }
 
 export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
@@ -103,45 +149,58 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
             {services.length > 0 && (
                 <div className="bg-muted/35">
                     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-                        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
-                            <h2 id="hero-services-heading" className="text-foreground text-lg font-extrabold tracking-tight sm:text-xl">
-                                What can we help with?
-                            </h2>
-                            <Link
-                                href="/services"
-                                className="text-primary focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md text-sm font-bold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
-                            >
-                                View all services
-                            </Link>
-                        </div>
-                        <p id="hero-services-hint" className="text-muted-foreground mb-3 text-sm lg:hidden">
-                            Swipe or use your keyboard to explore services.
-                        </p>
-                        <ul
-                            aria-labelledby="hero-services-heading"
-                            aria-describedby="hero-services-hint"
-                            tabIndex={0}
-                            className="automobile-services focus-visible:ring-ring grid snap-x snap-mandatory auto-cols-[min(82%,17rem)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain rounded-xl pt-1 pb-3 outline-none focus-visible:ring-2 lg:grid-flow-row lg:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] lg:overflow-visible lg:pb-0"
-                        >
-                            {services.map((item) => (
-                                <li key={item.slug} className="min-w-0 snap-start">
-                                    <Link
-                                        href={`/services/${item.slug}`}
-                                        className="group bg-card hover:bg-primary/[0.035] focus-visible:ring-ring flex h-full min-h-24 items-center gap-3 rounded-xl border-0 p-4 shadow-xs transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                                    >
-                                        <span className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
-                                            <ServiceIcon service={item} />
-                                        </span>
-                                        <div className="min-w-0">
-                                            <p className="text-foreground group-hover:text-primary text-base leading-6 font-extrabold break-words transition-colors">
-                                                {item.title}
-                                            </p>
-                                            <p className="text-muted-foreground mt-0.5 text-sm leading-5 break-words">{item.subtitle}</p>
+                        {services.length > 6 ? (
+                            <Carousel opts={{ align: 'start', dragFree: true }} className="w-full">
+                                <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+                                    <h2 id="hero-services-heading" className="text-foreground text-lg font-extrabold tracking-tight sm:text-xl">
+                                        What can we help with?
+                                    </h2>
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-1.5">
+                                            <CarouselPrevious className="static size-9 translate-y-0 rounded-full" />
+                                            <CarouselNext className="static size-9 translate-y-0 rounded-full" />
                                         </div>
+                                        <Link
+                                            href="/services"
+                                            className="text-primary focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md text-sm font-bold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+                                        >
+                                            View all services ({services.length})
+                                        </Link>
+                                    </div>
+                                </div>
+                                <CarouselContent className="-ml-3.5 items-stretch py-1">
+                                    {services.map((item) => (
+                                        <CarouselItem key={item.slug} className="basis-[86%] pl-3.5 sm:basis-1/2 lg:basis-1/3">
+                                            <HeroServiceCard item={item} />
+                                        </CarouselItem>
+                                    ))}
+                                </CarouselContent>
+                            </Carousel>
+                        ) : (
+                            <>
+                                <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+                                    <h2 id="hero-services-heading" className="text-foreground text-lg font-extrabold tracking-tight sm:text-xl">
+                                        What can we help with?
+                                    </h2>
+                                    <Link
+                                        href="/services"
+                                        className="text-primary focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md text-sm font-bold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+                                    >
+                                        View all services
                                     </Link>
-                                </li>
-                            ))}
-                        </ul>
+                                </div>
+                                <ul
+                                    aria-labelledby="hero-services-heading"
+                                    className={cn('grid items-stretch gap-3.5', getHeroGridColumnsClass(services.length))}
+                                >
+                                    {services.map((item) => (
+                                        <li key={item.slug} className="min-w-0">
+                                            <HeroServiceCard item={item} />
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
                     </div>
                 </div>
             )}
