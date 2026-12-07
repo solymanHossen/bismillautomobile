@@ -313,6 +313,10 @@ export default function AdminServiceForm({ service }: ServiceFormPageProps) {
                                                     <FormControl>
                                                         <Input density="comfortable" placeholder="e.g. Gas Refill & Compressor" {...field} />
                                                     </FormControl>
+                                                    <p className="text-muted-foreground flex items-center justify-between text-xs">
+                                                        <span>Short 2–5 word summary displays best on homepage cards.</span>
+                                                        <span className="tabular-nums">{(field.value ?? '').length}/100</span>
+                                                    </p>
                                                     <FormMessage />
                                                 </FormItem>
                                             )}
