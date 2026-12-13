@@ -1,3 +1,4 @@
+import { ProductCategoryManager, type ProductCategoryItem } from '@/components/admin/product-category-manager';
 import { WebpImageUpload } from '@/components/admin/webp-image-upload';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -15,15 +16,28 @@ import { convertImageToWebP, formatFileSize } from '@/lib/webp-converter';
 import { type BreadcrumbItem } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, ImagePlus, Loader2, Save, Sparkles, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { ArrowLeft, FolderCog, ImagePlus, Loader2, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
 interface ProductFormProps {
     product: AutoProduct | null;
+    categories?: ProductCategoryItem[];
 }
+
+const FALLBACK_PRODUCT_CATEGORIES: ProductCategoryItem[] = [
+    { id: 1, name: 'Lubricants & Fluids', slug: 'lubricants-fluids', sortOrder: 1, itemsCount: 0, itemNames: [] },
+    { id: 2, name: 'Braking System', slug: 'braking-system', sortOrder: 2, itemsCount: 0, itemNames: [] },
+    { id: 3, name: 'Ignition & Engine', slug: 'ignition-engine', sortOrder: 3, itemsCount: 0, itemNames: [] },
+    { id: 4, name: 'Suspension & Steering', slug: 'suspension-steering', sortOrder: 4, itemsCount: 0, itemNames: [] },
+    { id: 5, name: 'Filtration System', slug: 'filtration-system', sortOrder: 5, itemsCount: 0, itemNames: [] },
+    { id: 6, name: 'Electrical & Battery', slug: 'electrical-battery', sortOrder: 6, itemsCount: 0, itemNames: [] },
+    { id: 7, name: 'Transmission & Gearbox', slug: 'transmission-gearbox', sortOrder: 7, itemsCount: 0, itemNames: [] },
+    { id: 8, name: 'Reconditioned Sedan', slug: 'reconditioned-sedan', sortOrder: 8, itemsCount: 0, itemNames: [] },
+    { id: 9, name: 'SUV & Crossover', slug: 'suv-crossover', sortOrder: 9, itemsCount: 0, itemNames: [] },
+];
 
 const productSchema = z.object({
     name: z.string().min(2, 'Product name is required').max(160),
@@ -58,9 +72,10 @@ function toSlug(value: string): string {
         .replace(/-+/g, '-');
 }
 
-export default function AdminProductForm({ product }: ProductFormProps) {
+export default function AdminProductForm({ product, categories }: ProductFormProps) {
     const isEditing = Boolean(product?.id);
     const galleryInputId = useId();
+    const activeCategories = categories && categories.length > 0 ? categories : FALLBACK_PRODUCT_CATEGORIES;
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
@@ -73,6 +88,7 @@ export default function AdminProductForm({ product }: ProductFormProps) {
     const [newGalleryFiles, setNewGalleryFiles] = useState<{ file: File; preview: string }[]>([]);
     const [convertingGallery, setConvertingGallery] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productSchema) as never,
@@ -81,7 +97,7 @@ export default function AdminProductForm({ product }: ProductFormProps) {
             slug: product?.slug ?? '',
             itemType: product?.itemType ?? 'part',
             condition: product?.condition ?? 'new',
-            category: product?.category ?? 'Lubricants & Fluids',
+            category: product?.category ?? activeCategories[0]?.name ?? 'Lubricants & Fluids',
             brand: product?.brand ?? 'Toyota Genuine',
             sku: product?.sku ?? '',
             price: product?.priceNumeric ?? 0,
@@ -99,7 +115,16 @@ export default function AdminProductForm({ product }: ProductFormProps) {
         },
     });
 
+    const watchedCategory = form.watch('category');
     const watchedSlug = toSlug(form.watch('slug') || form.watch('name') || 'new-product');
+
+    const categorySelectOptions = useMemo(() => {
+        const names = activeCategories.map((item) => item.name);
+        if (watchedCategory && !names.includes(watchedCategory)) {
+            return [watchedCategory, ...names];
+        }
+        return names;
+    }, [activeCategories, watchedCategory]);
 
     const handleGalleryUpload = async (files: FileList | null) => {
         if (!files || files.length === 0) return;
@@ -401,10 +426,43 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                                             name="category"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel className="text-sm leading-6 font-semibold">Category</FormLabel>
-                                                    <FormControl>
-                                                        <Input density="comfortable" placeholder="Braking System / Sedan" {...field} />
-                                                    </FormControl>
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <FormLabel className="text-sm leading-6 font-semibold">Category</FormLabel>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setCategoryManagerOpen(true)}
+                                                            className="text-primary hover:bg-primary/10 focus-visible:ring-ring inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-bold transition-colors outline-none focus-visible:ring-2"
+                                                        >
+                                                            <Plus className="h-3.5 w-3.5" />
+                                                            <span>New / Manage</span>
+                                                        </button>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <Select onValueChange={field.onChange} value={field.value}>
+                                                            <FormControl>
+                                                                <SelectTrigger density="comfortable" className="flex-1">
+                                                                    <SelectValue />
+                                                                </SelectTrigger>
+                                                            </FormControl>
+                                                            <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                                {categorySelectOptions.map((catName) => (
+                                                                    <SelectItem key={catName} value={catName}>
+                                                                        {catName}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            aria-label="Manage product categories"
+                                                            title="Create or delete product categories"
+                                                            onClick={() => setCategoryManagerOpen(true)}
+                                                            className="bg-card h-12 w-12 shrink-0 rounded-xl p-0 shadow-none"
+                                                        >
+                                                            <FolderCog className="h-4 w-4" />
+                                                        </Button>
+                                                    </div>
                                                     <FormMessage />
                                                 </FormItem>
                                             )}
@@ -645,6 +703,19 @@ export default function AdminProductForm({ product }: ProductFormProps) {
                     </form>
                 </Form>
             </DashboardPage>
+
+            <ProductCategoryManager
+                open={categoryManagerOpen}
+                onOpenChange={setCategoryManagerOpen}
+                categories={activeCategories}
+                selectedCategory={watchedCategory}
+                onSelectCategory={(nextCategory) =>
+                    form.setValue('category', nextCategory, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                    })
+                }
+            />
         </AppLayout>
     );
 }

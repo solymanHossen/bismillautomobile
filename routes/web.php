@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\JobCardController;
 use App\Http\Controllers\Admin\PosController;
+use App\Http\Controllers\Admin\ProductCategoryController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProfitLossController;
 use App\Http\Controllers\Admin\RentBookingController;
@@ -498,6 +499,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::patch('products/{product}/move', [ProductController::class, 'move'])->name('products.move');
         Route::patch('products/{product}/stock', [ProductController::class, 'adjustStock'])->name('products.stock');
         Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+
+        Route::post('product-categories', [ProductCategoryController::class, 'store'])->name('product-categories.store');
+        Route::put('product-categories/{productCategory}', [ProductCategoryController::class, 'update'])->name('product-categories.update');
+        Route::delete('product-categories/{productCategory}', [ProductCategoryController::class, 'destroy'])->name('product-categories.destroy');
 
         Route::post('products/orders', [ProductController::class, 'storeOrder'])->name('products.orders.store');
         Route::post('products/orders/bulk', [ProductController::class, 'bulkOrderAction'])->name('products.orders.bulk');

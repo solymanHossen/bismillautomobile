@@ -1,3 +1,4 @@
+import { ProductCategoryManager, type ProductCategoryItem } from '@/components/admin/product-category-manager';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -11,11 +12,12 @@ import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, FolderCog, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface AdminProductsProps {
     products: AutoProduct[];
+    categories?: ProductCategoryItem[];
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -23,10 +25,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Products', href: '/admin/products' },
 ];
 
-export default function AdminProducts({ products }: AdminProductsProps) {
+export default function AdminProducts({ products, categories = [] }: AdminProductsProps) {
     const [productSearch, setProductSearch] = useState('');
     const [typeFilter, setTypeFilter] = useState<'all' | 'part' | 'car'>('all');
     const [deleteTarget, setDeleteTarget] = useState<AutoProduct | null>(null);
+    const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
     const searchedProducts = useMemo(() => {
         const q = productSearch.trim().toLowerCase();
@@ -58,12 +61,24 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                         </DashboardPageDescription>
                     </div>
 
-                    <Button size="comfortable" asChild className="gap-1.5 self-start sm:self-center">
-                        <Link href="/admin/products/create">
-                            <Plus className="h-4 w-4" />
-                            <span>Add Product</span>
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="comfortable"
+                            onClick={() => setCategoryManagerOpen(true)}
+                            className="gap-1.5"
+                        >
+                            <FolderCog className="h-4 w-4" />
+                            <span>Categories ({categories.length})</span>
+                        </Button>
+                        <Button size="comfortable" asChild className="gap-1.5">
+                            <Link href="/admin/products/create">
+                                <Plus className="h-4 w-4" />
+                                <span>Add Product</span>
+                            </Link>
+                        </Button>
+                    </div>
                 </DashboardPageHeader>
                 <Card variant="panel" className="overflow-hidden">
                     <CardContent className="p-0">
@@ -129,6 +144,8 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                                                 </div>
                                                 <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
                                                     <span className="text-primary font-mono font-bold">{product.price}</span>
+                                                    <span>•</span>
+                                                    <span>{product.category}</span>
                                                     <span>•</span>
                                                     <span>{product.brand}</span>
                                                     <span>•</span>
@@ -234,6 +251,7 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <ProductCategoryManager open={categoryManagerOpen} onOpenChange={setCategoryManagerOpen} categories={categories} />
         </AppLayout>
     );
 }
