@@ -186,6 +186,8 @@ export function WebpImageUpload({
 
             {onUrlChange && (
                 <Input
+                    id={`${inputId}-url`}
+                    aria-label={`${label} URL`}
                     density="comfortable"
                     value={currentUrl ?? ''}
                     onChange={(e) => onUrlChange(e.target.value)}
