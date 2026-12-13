@@ -29,11 +29,14 @@ interface BookingSuccessPayload {
     phone: string;
 }
 
-const RENTAL_OPTIONS = [
+const DEFAULT_RENTAL_CATEGORIES = [
     'Private Car',
     'Noah Microbus',
     'HiAce Van',
-    'SUV / Prado',
+    'SUV',
+];
+
+const EXTRA_RENTAL_PACKAGES = [
     'Dhaka Airport Transfer',
     'Outstation Tour Package',
 ];
@@ -52,8 +55,13 @@ export function QuickBookingModal({
     services = WORKSHOP_SERVICES,
     onCloseAutoFocus,
 }: QuickBookingModalProps) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, rentCarCategories } = usePage<SharedData & { rentCarCategories?: string[] }>().props;
     const user = auth?.user;
+
+    const rentalOptions = useMemo(() => {
+        const base = rentCarCategories && rentCarCategories.length > 0 ? rentCarCategories : DEFAULT_RENTAL_CATEGORIES;
+        return Array.from(new Set([...base, ...EXTRA_RENTAL_PACKAGES]));
+    }, [rentCarCategories]);
 
     const workshopOptions = useMemo(
         () => services.map((s) => s.title),
@@ -64,7 +72,7 @@ export function QuickBookingModal({
 
     const form = useForm({
         division: initialMode as 'workshop' | 'rental',
-        service_or_vehicle: initialPreset || (initialMode === 'rental' ? RENTAL_OPTIONS[0] : workshopOptions[0] ?? 'Dent Removal & Chassis'),
+        service_or_vehicle: initialPreset || (initialMode === 'rental' ? rentalOptions[0] : workshopOptions[0] ?? 'Dent Removal & Chassis'),
         full_name: user?.name ?? '',
         phone: user?.phone ?? '',
         email: user?.email ?? '',
@@ -76,7 +84,7 @@ export function QuickBookingModal({
     useEffect(() => {
         if (!open) return;
         setConfirmed(null);
-        const defaultService = initialMode === 'rental' ? RENTAL_OPTIONS[0] : (workshopOptions[0] ?? 'Dent Removal & Chassis');
+        const defaultService = initialMode === 'rental' ? (rentalOptions[0] ?? 'Private Car') : (workshopOptions[0] ?? 'Dent Removal & Chassis');
         form.setData((prev) => ({
             ...prev,
             division: initialMode,
@@ -89,7 +97,7 @@ export function QuickBookingModal({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, initialMode, initialPreset]);
 
-    const currentOptions = form.data.division === 'rental' ? RENTAL_OPTIONS : workshopOptions;
+    const currentOptions = form.data.division === 'rental' ? rentalOptions : workshopOptions;
     const activeOptions = currentOptions.includes(form.data.service_or_vehicle)
         ? currentOptions
         : [form.data.service_or_vehicle, ...currentOptions];

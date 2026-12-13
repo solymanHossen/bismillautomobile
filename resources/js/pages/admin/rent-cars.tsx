@@ -1,3 +1,4 @@
+import { RentCarCategoryManager, type RentCarCategoryItem } from '@/components/admin/rent-car-category-manager';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +11,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Home, Pencil, Pin, Plus, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, FolderCog, Home, Pencil, Pin, Plus, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface HomeCarPreview {
@@ -26,6 +27,7 @@ interface HomeCarPreview {
 interface AdminRentCarsProps {
     cars: RentalVehicle[];
     homeCars?: HomeCarPreview[];
+    categories?: RentCarCategoryItem[];
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -33,9 +35,10 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Rent Cars', href: '/admin/rent-cars' },
 ];
 
-export default function AdminRentCars({ cars, homeCars = [] }: AdminRentCarsProps) {
+export default function AdminRentCars({ cars, homeCars = [], categories = [] }: AdminRentCarsProps) {
     const [carSearch, setCarSearch] = useState('');
     const [deleteTarget, setDeleteTarget] = useState<RentalVehicle | null>(null);
+    const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
     const homePreviewById = useMemo(() => {
         const map = new Map<number, HomeCarPreview>();
@@ -77,12 +80,24 @@ export default function AdminRentCars({ cars, homeCars = [] }: AdminRentCarsProp
                         <DashboardPageDescription>Add, edit, reorder, or hide rental vehicles shown on the website.</DashboardPageDescription>
                     </div>
 
-                    <Button size="comfortable" asChild className="gap-1.5 self-start sm:self-center">
-                        <Link href="/admin/rent-cars/create">
-                            <Plus className="h-4 w-4" />
-                            <span>Add Car</span>
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="comfortable"
+                            onClick={() => setCategoryManagerOpen(true)}
+                            className="gap-1.5"
+                        >
+                            <FolderCog className="h-4 w-4" />
+                            <span>Categories ({categories.length})</span>
+                        </Button>
+                        <Button size="comfortable" asChild className="gap-1.5">
+                            <Link href="/admin/rent-cars/create">
+                                <Plus className="h-4 w-4" />
+                                <span>Add Car</span>
+                            </Link>
+                        </Button>
+                    </div>
                 </DashboardPageHeader>
 
                 <Card variant="panel" className="overflow-hidden">
@@ -385,6 +400,7 @@ export default function AdminRentCars({ cars, homeCars = [] }: AdminRentCarsProp
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <RentCarCategoryManager open={categoryManagerOpen} onOpenChange={setCategoryManagerOpen} categories={categories} />
         </AppLayout>
     );
 }

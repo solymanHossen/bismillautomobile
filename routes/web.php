@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProfitLossController;
 use App\Http\Controllers\Admin\RentBookingController;
+use App\Http\Controllers\Admin\RentCarCategoryController;
 use App\Http\Controllers\Admin\RentCarController;
 use App\Http\Controllers\Admin\ReviewModerationController;
 use App\Http\Controllers\Admin\RoleController;
@@ -38,6 +39,7 @@ use App\Models\Product;
 use App\Models\ProductOrder;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
+use App\Models\RentCarCategory;
 use App\Models\RentCarRoute;
 use App\Models\RolePermission;
 use App\Models\User;
@@ -119,6 +121,10 @@ Route::get('/rent-car', function () {
             ->get()
             ->map
             ->toFrontendArray()
+            ->values(),
+        'categories' => RentCarCategory::query()
+            ->ordered()
+            ->pluck('name')
             ->values(),
         'routes' => RentCarRoute::active()
             ->with('rentCar')
@@ -464,6 +470,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::patch('rent-cars/{rentCar}/move', [RentCarController::class, 'move'])->name('rent-cars.move');
         Route::patch('rent-cars/{rentCar}/home-slot', [RentCarController::class, 'updateHomeSlot'])->name('rent-cars.home-slot');
         Route::delete('rent-cars/{rentCar}', [RentCarController::class, 'destroy'])->name('rent-cars.destroy');
+
+        Route::post('rent-car-categories', [RentCarCategoryController::class, 'store'])->name('rent-car-categories.store');
+        Route::put('rent-car-categories/{rentCarCategory}', [RentCarCategoryController::class, 'update'])->name('rent-car-categories.update');
+        Route::delete('rent-car-categories/{rentCarCategory}', [RentCarCategoryController::class, 'destroy'])->name('rent-car-categories.destroy');
 
         Route::get('rent-bookings', [RentBookingController::class, 'index'])->name('rent-bookings.index');
         Route::get('rent-routes', [RentBookingController::class, 'routesIndex'])->name('rent-routes.index');

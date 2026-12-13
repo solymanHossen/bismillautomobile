@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\RentCar;
+use App\Models\RentCarCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -36,6 +37,7 @@ class RentCarController extends Controller
                     'homeSlot' => $car->home_slot,
                 ])
                 ->values(),
+            'categories' => RentCarCategory::listForAdmin(),
         ]);
     }
 
@@ -43,6 +45,7 @@ class RentCarController extends Controller
     {
         return Inertia::render('admin/rent-car-form', [
             'car' => null,
+            'categories' => RentCarCategory::listForAdmin(),
         ]);
     }
 
@@ -50,6 +53,7 @@ class RentCarController extends Controller
     {
         return Inertia::render('admin/rent-car-form', [
             'car' => $rentCar->toFrontendArray(),
+            'categories' => RentCarCategory::listForAdmin(),
         ]);
     }
 
@@ -274,7 +278,7 @@ class RentCarController extends Controller
                 'alpha_dash',
                 Rule::unique('rent_cars', 'slug')->ignore($ignoreId),
             ],
-            'category' => ['required', Rule::in(['Private Car', 'Noah Microbus', 'HiAce Van', 'SUV'])],
+            'category' => ['required', 'string', 'max:60', Rule::exists('rent_car_categories', 'name')],
             'seat_group' => ['required', Rule::in(['4', '7-8', '11-14'])],
             'bengali' => ['nullable', 'string', 'max:150'],
             'passengers' => ['required', 'string', 'max:100'],

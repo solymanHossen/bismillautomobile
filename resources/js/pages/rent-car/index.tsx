@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 export interface RentalVehicle {
     id: number | string;
     slug?: string;
-    category: 'Private Car' | 'Noah Microbus' | 'HiAce Van' | 'SUV';
+    category: string;
     seatGroup: '4' | '7-8' | '11-14';
     bengali: string;
     models: string;
@@ -114,22 +114,35 @@ export interface RentCarRouteItem {
     isActive: boolean;
 }
 
-type VehicleCategoryFilter = 'all' | RentalVehicle['category'];
+type VehicleCategoryFilter = string;
 
-const VALID_CATEGORIES: VehicleCategoryFilter[] = ['all', 'Private Car', 'Noah Microbus', 'HiAce Van', 'SUV'];
-
-function resolveInitialCategory(): VehicleCategoryFilter {
+function resolveInitialCategory(validCategories: string[]): VehicleCategoryFilter {
     if (typeof window === 'undefined') return 'all';
     const param = new URLSearchParams(window.location.search).get('category');
-    if (param && VALID_CATEGORIES.includes(param as VehicleCategoryFilter)) {
-        return param as VehicleCategoryFilter;
+    if (param && validCategories.includes(param)) {
+        return param;
     }
     return 'all';
 }
 
-export default function RentCarIndex({ cars = RENTAL_VEHICLES, routes = [] }: { cars?: RentalVehicle[]; routes?: RentCarRouteItem[] }) {
+export default function RentCarIndex({
+    cars = RENTAL_VEHICLES,
+    categories,
+    routes = [],
+}: {
+    cars?: RentalVehicle[];
+    categories?: string[];
+    routes?: RentCarRouteItem[];
+}) {
+    const categoryTabs = useMemo(() => {
+        const carCategorySet = new Set(cars.map((car) => car.category));
+        const orderedFromDb = (categories ?? []).filter((name) => carCategorySet.has(name));
+        const remainingFromCars = Array.from(carCategorySet).filter((name) => !orderedFromDb.includes(name));
+        return ['all', ...orderedFromDb, ...remainingFromCars];
+    }, [cars, categories]);
+
     const [searchQuery, setSearchQuery] = useState('');
-    const [category, setCategory] = useState<VehicleCategoryFilter>(resolveInitialCategory);
+    const [category, setCategory] = useState<VehicleCategoryFilter>(() => resolveInitialCategory(categoryTabs));
 
     const [bookingTarget, setBookingTarget] = useState<RentalVehicle | null>(null);
     const [selectedRouteId, setSelectedRouteId] = useState<string>('custom');
@@ -287,7 +300,7 @@ export default function RentCarIndex({ cars = RENTAL_VEHICLES, routes = [] }: { 
                                     />
                                 </div>
 
-                                {(['all', 'Private Car', 'Noah Microbus', 'HiAce Van', 'SUV'] as const).map((tab) => (
+                                {categoryTabs.map((tab) => (
                                     <Button
                                         key={tab}
                                         size="sm"

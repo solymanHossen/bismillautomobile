@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Product;
 use App\Models\ProductOrder;
 use App\Models\RentCarBooking;
+use App\Models\RentCarCategory;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Services\AdminSidebarCounts;
@@ -69,6 +70,7 @@ class HandleInertiaRequests extends Middleware
                 'posInvoice' => fn () => $request->session()->get('posInvoice'),
             ],
             'siteSettings' => fn () => SiteSettings::getFooterConfig(),
+            'rentCarCategories' => fn () => RentCarCategory::query()->ordered()->pluck('name')->values()->all(),
             'adminNotifications' => fn () => $this->buildAdminNotifications($user, $permissions),
             'sidebarCounts' => fn () => app(AdminSidebarCounts::class)->forUser($user, $permissions),
         ]);
