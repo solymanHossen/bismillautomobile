@@ -17,6 +17,22 @@ class SiteSettings
         'footer_specialties' => "Dent & Chassis\nOven Bake Paint\nEngine Diagnostics\nGearbox Rebuild\nWash & Detailing",
         'footer_copyright' => 'Bismillah Automobile & Sky Net Rent A Car. All rights reserved.',
         'youtube_channel_url' => 'https://www.youtube.com',
+        'brand_logo' => '/images/main-logo.jpg',
+        'brand_logo_alt' => 'বিসমিল্লাহ অটোমোবাইল এন্ড সার্ভিসিং সেন্টার',
+        'hero_eyebrow' => 'Automotive care, Gazipur',
+        'hero_title_line1' => 'Expert care.',
+        'hero_title_highlight' => 'Every mile.',
+        'hero_description' => 'From everyday servicing to your next journey. Vehicle care, auto parts and car rentals in Porabari Bazar, Gazipur.',
+        'hero_primary_cta_label' => 'Book a service',
+        'hero_secondary_cta_label' => 'Explore rentals',
+        'hero_location_label' => 'Porabari Bazar, Gazipur',
+        'hero_image' => '/images/hero-car-care-v3-960.webp',
+        'hero_image_alt' => 'Technician washing a crimson sedan at a bright modern workshop, with a service bay, parts shelves and passenger van in the background',
+        'hero_badge_1_title' => 'Workshop & servicing',
+        'hero_badge_1_subtitle' => 'Care for your vehicle',
+        'hero_badge_2_title' => 'Sky Net Rent A Car',
+        'hero_badge_2_subtitle' => 'A ride for your journey',
+        'hero_services_heading' => 'What can we help with?',
     ];
 
     /**
@@ -136,6 +152,8 @@ class SiteSettings
         }
 
         return [
+            'brandLogo' => self::getNonEmptySetting('brand_logo'),
+            'brandLogoAlt' => self::getNonEmptySetting('brand_logo_alt'),
             'description' => (string) SystemSetting::getValue('footer_description', self::DEFAULTS['footer_description']),
             'location' => (string) SystemSetting::getValue('footer_location', self::DEFAULTS['footer_location']),
             'proprietors' => (string) SystemSetting::getValue('footer_proprietors', self::DEFAULTS['footer_proprietors']),
@@ -148,6 +166,36 @@ class SiteSettings
             'youtubeChannelUrl' => (string) SystemSetting::getValue('youtube_channel_url', self::DEFAULTS['youtube_channel_url']),
             'socialLinks' => array_values($socialLinks),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getHeroConfig(): array
+    {
+        return [
+            'eyebrow' => self::getNonEmptySetting('hero_eyebrow'),
+            'titleLine1' => self::getNonEmptySetting('hero_title_line1'),
+            'titleHighlight' => self::getNonEmptySetting('hero_title_highlight'),
+            'description' => self::getNonEmptySetting('hero_description'),
+            'primaryCtaLabel' => self::getNonEmptySetting('hero_primary_cta_label'),
+            'secondaryCtaLabel' => self::getNonEmptySetting('hero_secondary_cta_label'),
+            'locationLabel' => self::getNonEmptySetting('hero_location_label'),
+            'image' => self::getNonEmptySetting('hero_image'),
+            'imageAlt' => self::getNonEmptySetting('hero_image_alt'),
+            'badge1Title' => self::getNonEmptySetting('hero_badge_1_title'),
+            'badge1Subtitle' => self::getNonEmptySetting('hero_badge_1_subtitle'),
+            'badge2Title' => self::getNonEmptySetting('hero_badge_2_title'),
+            'badge2Subtitle' => self::getNonEmptySetting('hero_badge_2_subtitle'),
+            'servicesHeading' => self::getNonEmptySetting('hero_services_heading'),
+        ];
+    }
+
+    private static function getNonEmptySetting(string $key): string
+    {
+        $val = trim((string) SystemSetting::getValue($key, self::DEFAULTS[$key]));
+
+        return $val !== '' ? $val : self::DEFAULTS[$key];
     }
 
     /**
@@ -213,6 +261,7 @@ class SiteSettings
         }
 
         return [
+            'hero' => self::getHeroConfig(),
             'faqs' => array_values($faqs),
             'reviews' => array_values($reviews),
             'youtubeChannelUrl' => (string) SystemSetting::getValue('youtube_channel_url', self::DEFAULTS['youtube_channel_url']),
@@ -248,6 +297,32 @@ class SiteSettings
         }
         if (isset($data['youtube_videos']) && is_array($data['youtube_videos'])) {
             SystemSetting::setValue('landing_youtube_videos', json_encode(array_values($data['youtube_videos']), JSON_UNESCAPED_UNICODE));
+        }
+
+        $optionalBrandingAndHeroKeys = [
+            'brand_logo',
+            'brand_logo_alt',
+            'hero_eyebrow',
+            'hero_title_line1',
+            'hero_title_highlight',
+            'hero_description',
+            'hero_primary_cta_label',
+            'hero_secondary_cta_label',
+            'hero_location_label',
+            'hero_image',
+            'hero_image_alt',
+            'hero_badge_1_title',
+            'hero_badge_1_subtitle',
+            'hero_badge_2_title',
+            'hero_badge_2_subtitle',
+            'hero_services_heading',
+        ];
+
+        foreach ($optionalBrandingAndHeroKeys as $key) {
+            if (array_key_exists($key, $data)) {
+                $value = trim((string) ($data[$key] ?? ''));
+                SystemSetting::setValue($key, $value !== '' ? $value : self::DEFAULTS[$key]);
+            }
         }
     }
 }

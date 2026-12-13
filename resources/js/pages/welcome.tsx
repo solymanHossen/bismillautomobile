@@ -4,7 +4,7 @@ import { FaqSection, type FaqItem } from '@/components/landing/faq-section';
 import { FleetRental } from '@/components/landing/fleet-rental';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
-import { Hero } from '@/components/landing/hero';
+import { Hero, type HeroContent } from '@/components/landing/hero';
 import { ProductsCarousel } from '@/components/landing/products-carousel';
 import { openQuickBooking } from '@/components/landing/quick-booking-modal';
 import { SpareParts } from '@/components/landing/spare-parts';
@@ -18,6 +18,7 @@ interface WelcomeProps {
     products?: AutoProduct[];
     rentCars?: RentalVehicle[];
     landingContent?: {
+        hero?: HeroContent;
         faqs: FaqItem[];
         reviews: ReviewItem[];
         youtubeChannelUrl: string;
@@ -44,7 +45,7 @@ export default function Welcome({ services = WORKSHOP_SERVICES, products, rentCa
                 <Header onSelectBookingMode={handleSelectBookingMode} />
 
                 <main>
-                    <Hero onSelectBookingMode={handleSelectBookingMode} services={services} />
+                    <Hero onSelectBookingMode={handleSelectBookingMode} services={services} hero={landingContent?.hero} />
                     <ProductsCarousel products={products} />
                     <FleetRental onSelectBookingMode={handleSelectBookingMode} cars={rentCars} />
                     <SpareParts products={products} />

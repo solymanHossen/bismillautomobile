@@ -5,10 +5,46 @@ import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
 import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
 import { Car, ChevronRight, MapPin, Wrench } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+export interface HeroContent {
+    eyebrow: string;
+    titleLine1: string;
+    titleHighlight: string;
+    description: string;
+    primaryCtaLabel: string;
+    secondaryCtaLabel: string;
+    locationLabel: string;
+    image: string;
+    imageAlt: string;
+    badge1Title: string;
+    badge1Subtitle: string;
+    badge2Title: string;
+    badge2Subtitle: string;
+    servicesHeading: string;
+}
+
+export const DEFAULT_HERO_CONTENT: HeroContent = {
+    eyebrow: 'Automotive care, Gazipur',
+    titleLine1: 'Expert care.',
+    titleHighlight: 'Every mile.',
+    description: 'From everyday servicing to your next journey. Vehicle care, auto parts and car rentals in Porabari Bazar, Gazipur.',
+    primaryCtaLabel: 'Book a service',
+    secondaryCtaLabel: 'Explore rentals',
+    locationLabel: 'Porabari Bazar, Gazipur',
+    image: '/images/hero-car-care-v3-960.webp',
+    imageAlt: 'Technician washing a crimson sedan at a bright modern workshop, with a service bay, parts shelves and passenger van in the background',
+    badge1Title: 'Workshop & servicing',
+    badge1Subtitle: 'Care for your vehicle',
+    badge2Title: 'Sky Net Rent A Car',
+    badge2Subtitle: 'A ride for your journey',
+    servicesHeading: 'What can we help with?',
+};
 
 interface HeroProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
     services?: ServiceDetail[];
+    hero?: Partial<HeroContent>;
 }
 
 function formatServiceSubtitle(subtitle: string): string {
@@ -55,7 +91,21 @@ function getHeroGridColumnsClass(count: number): string {
     return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 }
 
-export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: HeroProps) {
+export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES, hero }: HeroProps) {
+    const content = {
+        ...DEFAULT_HERO_CONTENT,
+        ...Object.fromEntries(Object.entries(hero ?? {}).filter(([, value]) => typeof value === 'string' && value.trim() !== '')),
+    } as HeroContent;
+
+    const [imageFailed, setImageFailed] = useState(false);
+
+    useEffect(() => {
+        setImageFailed(false);
+    }, [content.image]);
+
+    const resolvedImage = imageFailed ? DEFAULT_HERO_CONTENT.image : content.image;
+    const isDefaultHeroImage = resolvedImage === DEFAULT_HERO_CONTENT.image;
+
     return (
         <section
             id="hero"
@@ -66,18 +116,18 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                 <div className="grid min-w-0 items-center gap-8 sm:gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 xl:gap-14">
                     <div className="min-w-0 lg:py-5">
                         <p className="text-primary mb-4 flex items-center gap-2 text-sm font-extrabold tracking-[0.08em] uppercase sm:mb-6">
-                            Automotive care, Gazipur
+                            {content.eyebrow}
                         </p>
                         <h1
                             id="hero-heading"
                             className="text-foreground text-[clamp(2.75rem,7.5vw,5rem)] leading-[1.02] font-black tracking-[-0.055em] text-balance"
                         >
-                            Expert care.
+                            {content.titleLine1}
                             <br />
-                            <span className="text-primary">Every mile.</span>
+                            <span className="text-primary">{content.titleHighlight}</span>
                         </h1>
                         <p className="text-muted-foreground mt-5 max-w-[29rem] text-base leading-7 sm:mt-6 sm:text-lg sm:leading-8">
-                            From everyday servicing to your next journey. Vehicle care, auto parts and car rentals in Porabari Bazar, Gazipur.
+                            {content.description}
                         </p>
                         <div className="mt-6 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:mt-8 sm:flex sm:flex-wrap">
                             <Button
@@ -87,7 +137,7 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                                 className="h-12 gap-2.5 rounded-xl px-5 text-base font-bold shadow-sm sm:h-13 sm:px-6"
                             >
                                 <Wrench className="size-4" aria-hidden="true" />
-                                Book a service
+                                {content.primaryCtaLabel}
                             </Button>
                             <Button
                                 size="lg"
@@ -97,7 +147,7 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                             >
                                 <Link href="/rent-car">
                                     <Car className="text-primary size-4" aria-hidden="true" />
-                                    Explore rentals
+                                    {content.secondaryCtaLabel}
                                 </Link>
                             </Button>
                         </div>
@@ -106,20 +156,33 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-offset-4 sm:mt-5"
                         >
                             <MapPin className="text-primary size-4 shrink-0" aria-hidden="true" />
-                            Porabari Bazar, Gazipur
+                            {content.locationLabel}
                         </a>
                     </div>
                     <figure className="relative isolate min-w-0 overflow-hidden rounded-3xl border-0 bg-[#171b23] text-white shadow-[0_18px_48px_-24px_rgba(15,23,42,0.22)] sm:rounded-[2rem]">
                         <div className="relative aspect-[4/3]">
                             <img
-                                src="/images/hero-car-care-v3-960.webp"
-                                srcSet="/images/hero-car-care-v3-640.webp 640w, /images/hero-car-care-v3-960.webp 960w, /images/hero-car-care-v3-1536.webp 1536w"
-                                sizes="(min-width: 1280px) 610px, (min-width: 1024px) 50vw, (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
-                                alt="Technician washing a crimson sedan at a bright modern workshop, with a service bay, parts shelves and passenger van in the background"
+                                src={resolvedImage}
+                                srcSet={
+                                    isDefaultHeroImage
+                                        ? '/images/hero-car-care-v3-640.webp 640w, /images/hero-car-care-v3-960.webp 960w, /images/hero-car-care-v3-1536.webp 1536w'
+                                        : undefined
+                                }
+                                sizes={
+                                    isDefaultHeroImage
+                                        ? '(min-width: 1280px) 610px, (min-width: 1024px) 50vw, (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)'
+                                        : undefined
+                                }
+                                alt={content.imageAlt}
                                 width={1536}
                                 height={1024}
                                 fetchPriority="high"
                                 decoding="async"
+                                onError={() => {
+                                    if (!imageFailed && resolvedImage !== DEFAULT_HERO_CONTENT.image) {
+                                        setImageFailed(true);
+                                    }
+                                }}
                                 className="absolute inset-0 size-full object-cover object-[60%_center]"
                             />
                             <div
@@ -131,15 +194,15 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                             <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
                                 <Wrench className="mt-0.5 size-4 shrink-0 text-white/75 sm:size-5" aria-hidden="true" />
                                 <div className="min-w-0">
-                                    <p className="text-sm leading-5 font-bold sm:text-base">Workshop &amp; servicing</p>
-                                    <p className="mt-1 hidden text-sm text-white/75 sm:block">Care for your vehicle</p>
+                                    <p className="text-sm leading-5 font-bold sm:text-base">{content.badge1Title}</p>
+                                    <p className="mt-1 hidden text-sm text-white/75 sm:block">{content.badge1Subtitle}</p>
                                 </div>
                             </div>
                             <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
                                 <Car className="mt-0.5 size-4 shrink-0 text-white/75 sm:size-5" aria-hidden="true" />
                                 <div className="min-w-0">
-                                    <p className="text-sm leading-5 font-bold sm:text-base">Sky Net Rent A Car</p>
-                                    <p className="mt-1 hidden text-sm text-white/75 sm:block">A ride for your journey</p>
+                                    <p className="text-sm leading-5 font-bold sm:text-base">{content.badge2Title}</p>
+                                    <p className="mt-1 hidden text-sm text-white/75 sm:block">{content.badge2Subtitle}</p>
                                 </div>
                             </div>
                         </figcaption>
@@ -153,7 +216,7 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                             <Carousel opts={{ align: 'start', dragFree: true }} className="w-full">
                                 <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
                                     <h2 id="hero-services-heading" className="text-foreground text-lg font-extrabold tracking-tight sm:text-xl">
-                                        What can we help with?
+                                        {content.servicesHeading}
                                     </h2>
                                     <div className="flex items-center gap-3">
                                         <div className="flex items-center gap-1.5">
@@ -180,7 +243,7 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES }: Hero
                             <>
                                 <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
                                     <h2 id="hero-services-heading" className="text-foreground text-lg font-extrabold tracking-tight sm:text-xl">
-                                        What can we help with?
+                                        {content.servicesHeading}
                                     </h2>
                                     <Link
                                         href="/services"

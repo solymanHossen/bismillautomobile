@@ -22,12 +22,18 @@
                                 <tr>
                                     <td valign="middle" align="center">
                                         @php
-                                            $logoPath = public_path('images/main-logo.jpg');
+                                            $configuredLogo = \App\Services\SiteSettings::getFooterConfig()['brandLogo'] ?? '/images/main-logo.jpg';
+                                            $logoPath = str_starts_with($configuredLogo, '/storage/')
+                                                ? storage_path('app/public/'.substr($configuredLogo, strlen('/storage/')))
+                                                : public_path(ltrim($configuredLogo, '/'));
+                                            if (! file_exists($logoPath)) {
+                                                $logoPath = public_path('images/main-logo.jpg');
+                                            }
                                             $logoSrc = (isset($message) && file_exists($logoPath))
                                                 ? $message->embed($logoPath)
-                                                : asset('images/main-logo.jpg');
+                                                : asset(ltrim($configuredLogo, '/'));
                                         @endphp
-                                        <img src="{{ $logoSrc }}" alt="Bismillah Automobile" width="158" height="120" style="display:block;height:auto;width:158px;max-width:100%;border:0;">
+                                        <img src="{{ $logoSrc }}" alt="{{ \App\Services\SiteSettings::getFooterConfig()['brandLogoAlt'] ?? 'Bismillah Automobile' }}" width="158" height="120" style="display:block;height:auto;width:158px;max-width:100%;border:0;">
                                     </td>
                                 </tr>
                             </table>

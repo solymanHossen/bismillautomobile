@@ -7,7 +7,15 @@
 
         <title inertia>{{ config('app.name', 'Bismillah Automobile') }}</title>
 
-        <link rel="icon" type="image/x-icon" href="/favicon.ico?v=main-logo">
+        @php
+            $brandLogo = \App\Services\SiteSettings::getFooterConfig()['brandLogo'] ?? '/images/main-logo.jpg';
+            $isCustomLogo = is_string($brandLogo) && $brandLogo !== '/images/main-logo.jpg';
+        @endphp
+        @if ($isCustomLogo)
+            <link rel="icon" href="{{ $brandLogo }}">
+        @else
+            <link rel="icon" type="image/x-icon" href="/favicon.ico?v=main-logo">
+        @endif
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
