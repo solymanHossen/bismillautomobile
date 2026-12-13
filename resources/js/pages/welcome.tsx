@@ -11,10 +11,12 @@ import { SpareParts } from '@/components/landing/spare-parts';
 import { YoutubeShowcase, type YoutubeVideoItem } from '@/components/landing/youtube-showcase';
 import { type AutoProduct } from '@/data/products';
 import { WORKSHOP_SERVICES, type ServiceDetail } from '@/data/services';
+import { type RentalVehicle } from '@/pages/rent-car/index';
 
 interface WelcomeProps {
     services?: ServiceDetail[];
     products?: AutoProduct[];
+    rentCars?: RentalVehicle[];
     landingContent?: {
         faqs: FaqItem[];
         reviews: ReviewItem[];
@@ -23,7 +25,7 @@ interface WelcomeProps {
     };
 }
 
-export default function Welcome({ services = WORKSHOP_SERVICES, products, landingContent }: WelcomeProps) {
+export default function Welcome({ services = WORKSHOP_SERVICES, products, rentCars, landingContent }: WelcomeProps) {
     const handleSelectBookingMode = (mode: 'workshop' | 'rental', preset?: string) => {
         openQuickBooking(mode, preset);
     };
@@ -44,7 +46,7 @@ export default function Welcome({ services = WORKSHOP_SERVICES, products, landin
                 <main>
                     <Hero onSelectBookingMode={handleSelectBookingMode} services={services} />
                     <ProductsCarousel products={products} />
-                    <FleetRental onSelectBookingMode={handleSelectBookingMode} />
+                    <FleetRental onSelectBookingMode={handleSelectBookingMode} cars={rentCars} />
                     <SpareParts products={products} />
                     <CustomerReviews reviews={landingContent?.reviews} />
                     <YoutubeShowcase

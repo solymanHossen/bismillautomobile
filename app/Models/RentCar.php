@@ -6,6 +6,7 @@ use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class RentCar extends Model
 {
@@ -19,7 +20,7 @@ class RentCar extends Model
     /** @return list<string> */
     public function auditWatchFields(): array
     {
-        return ['models', 'category', 'is_active'];
+        return ['models', 'category', 'is_active', 'home_slot'];
     }
 
     protected $fillable = [
@@ -30,6 +31,7 @@ class RentCar extends Model
         'bengali',
         'passengers',
         'luggage',
+        'ac_label',
         'image',
         'description',
         'suitable',
@@ -39,6 +41,7 @@ class RentCar extends Model
         'tax_token_expiry',
         'insurance_expiry',
         'sort_order',
+        'home_slot',
         'is_active',
     ];
 
@@ -49,6 +52,7 @@ class RentCar extends Model
             'tax_token_expiry' => 'date:Y-m-d',
             'insurance_expiry' => 'date:Y-m-d',
             'sort_order' => 'integer',
+            'home_slot' => 'integer',
             'is_active' => 'boolean',
         ];
     }
@@ -74,6 +78,54 @@ class RentCar extends Model
     }
 
     /**
+     * Resolve the active rental cars to feature on the home page:
+     * pinned slots (1..$limit) appear in their exact slot positions,
+     * and any remaining slots are filled with the latest added active cars.
+     *
+     * @return Collection<int, self>
+     */
+    public static function homeFeatured(int $limit = 3): Collection
+    {
+        $pinnedBySlot = static::query()
+            ->active()
+            ->whereIn('home_slot', range(1, $limit))
+            ->orderBy('home_slot')
+            ->orderByDesc('id')
+            ->get()
+            ->keyBy('home_slot');
+
+        $pinnedIds = $pinnedBySlot->pluck('id')->all();
+
+        $latestFillers = static::query()
+            ->active()
+            ->when($pinnedIds !== [], fn (Builder $query) => $query->whereNotIn('id', $pinnedIds))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->values();
+
+        $resolved = collect();
+        $fillerIndex = 0;
+
+        for ($slot = 1; $slot <= $limit; $slot++) {
+            if ($pinnedBySlot->has($slot)) {
+                $resolved->push($pinnedBySlot->get($slot));
+            } elseif ($latestFillers->has($fillerIndex)) {
+                $resolved->push($latestFillers->get($fillerIndex));
+                $fillerIndex++;
+            }
+        }
+
+        return $resolved->values();
+    }
+
+    public function defaultAcLabel(): string
+    {
+        return $this->category === 'Private Car' ? 'Ice-Cold AC' : 'Dual AC';
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toFrontendArray(): array
@@ -92,6 +144,8 @@ class RentCar extends Model
             'bengali' => $this->bengali ?? '',
             'passengers' => $this->passengers,
             'luggage' => $this->luggage,
+            'ac' => $this->ac_label ?: $this->defaultAcLabel(),
+            'acLabel' => $this->ac_label ?? '',
             'image' => $this->image ?: '/images/stock/photo-1549399542-7e3f8b79c341.webp',
             'desc' => $this->description,
             'suitable' => $this->suitable ?? '',
@@ -102,6 +156,7 @@ class RentCar extends Model
             'insuranceExpiry' => $this->insurance_expiry?->format('Y-m-d') ?? '',
             'expiringSoon' => $expiringSoon,
             'sortOrder' => $this->sort_order,
+            'homeSlot' => $this->home_slot,
             'isActive' => $this->is_active,
         ];
     }

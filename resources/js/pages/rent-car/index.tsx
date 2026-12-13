@@ -23,6 +23,8 @@ export interface RentalVehicle {
     models: string;
     passengers: string;
     luggage: string;
+    ac?: string;
+    acLabel?: string;
     image: string;
     desc: string;
     suitable: string;
@@ -33,6 +35,7 @@ export interface RentalVehicle {
     insuranceExpiry?: string | null;
     expiringSoon?: boolean;
     sortOrder?: number;
+    homeSlot?: number | null;
     isActive?: boolean;
 }
 
@@ -374,7 +377,7 @@ export default function RentCarIndex({ cars = RENTAL_VEHICLES, routes = [] }: { 
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         <Snowflake className="text-primary h-3.5 w-3.5" />
-                                                        <span>Dual AC • Highway Inspected</span>
+                                                        <span>{car.ac || 'Dual AC'} • Highway Inspected</span>
                                                     </div>
                                                 </div>
                                             </CardContent>

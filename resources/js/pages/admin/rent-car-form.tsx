@@ -32,6 +32,7 @@ const carSchema = z.object({
     bengali: z.string().max(150).optional(),
     passengers: z.string().min(2, 'Passenger capacity is required').max(100),
     luggage: z.string().min(2, 'Luggage info is required').max(100),
+    acLabel: z.string().max(60).optional(),
     image: z.string().max(500).optional(),
     description: z.string().min(10, 'Description must be at least 10 characters').max(1000),
     suitable: z.string().max(255).optional(),
@@ -40,6 +41,7 @@ const carSchema = z.object({
     fitnessExpiry: z.string().max(20).optional(),
     taxTokenExpiry: z.string().max(20).optional(),
     insuranceExpiry: z.string().max(20).optional(),
+    homeSlot: z.enum(['auto', '1', '2', '3']),
     isActive: z.boolean(),
 });
 
@@ -76,6 +78,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             bengali: car?.bengali ?? '',
             passengers: car?.passengers ?? '4 Passengers + Chauffeur',
             luggage: car?.luggage ?? '3 Luggage Suitcases',
+            acLabel: car?.acLabel ?? '',
             image: car?.image ?? '/images/stock/photo-1549399542-7e3f8b79c341.webp',
             description: car?.desc ?? '',
             suitable: car?.suitable ?? '',
@@ -84,6 +87,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             fitnessExpiry: car?.fitnessExpiry ?? '',
             taxTokenExpiry: car?.taxTokenExpiry ?? '',
             insuranceExpiry: car?.insuranceExpiry ?? '',
+            homeSlot: car?.homeSlot ? (String(car.homeSlot) as '1' | '2' | '3') : 'auto',
             isActive: car?.isActive ?? true,
         },
     });
@@ -101,6 +105,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             bengali: values.bengali || null,
             passengers: values.passengers,
             luggage: values.luggage,
+            ac_label: values.acLabel?.trim() || '',
             image: values.image || null,
             description: values.description,
             suitable: values.suitable || null,
@@ -109,6 +114,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             fitness_expiry: values.fitnessExpiry || null,
             tax_token_expiry: values.taxTokenExpiry || null,
             insurance_expiry: values.insuranceExpiry || null,
+            home_slot: values.homeSlot === 'auto' ? '' : Number(values.homeSlot),
             is_active: values.isActive ? 1 : 0,
         };
 
@@ -277,7 +283,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                         )}
                                     />
 
-                                    <div className="grid gap-5 sm:grid-cols-2">
+                                    <div className="grid gap-5 sm:grid-cols-3">
                                         <FormField
                                             control={form.control}
                                             name="passengers"
@@ -285,7 +291,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                 <FormItem>
                                                     <FormLabel className="text-sm leading-6 font-semibold">Passengers Label</FormLabel>
                                                     <FormControl>
-                                                        <Input density="comfortable" placeholder="4 Passengers + Chauffeur" {...field} />
+                                                        <Input density="comfortable" placeholder="4 Seats" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -299,7 +305,27 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                 <FormItem>
                                                     <FormLabel className="text-sm leading-6 font-semibold">Luggage Label</FormLabel>
                                                     <FormControl>
-                                                        <Input density="comfortable" placeholder="3 Luggage Suitcases" {...field} />
+                                                        <Input density="comfortable" placeholder="3 Bags" {...field} />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+
+                                        <FormField
+                                            control={form.control}
+                                            name="acLabel"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">AC Badge (Optional)</FormLabel>
+                                                    <FormControl>
+                                                        <Input
+                                                            density="comfortable"
+                                                            placeholder={
+                                                                form.watch('category') === 'Private Car' ? 'Ice-Cold AC' : 'Dual AC'
+                                                            }
+                                                            {...field}
+                                                        />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -460,6 +486,33 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                 <CardContent className="space-y-4 p-6 pt-0">
                                     <FormField
                                         control={form.control}
+                                        name="homeSlot"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel className="text-sm leading-6 font-semibold">Homepage 3-Card Slot</FormLabel>
+                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger density="comfortable">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                        <SelectItem value="auto">Auto (Latest Added)</SelectItem>
+                                                        <SelectItem value="1">Pin to Home Card #1</SelectItem>
+                                                        <SelectItem value="2">Pin to Home Card #2</SelectItem>
+                                                        <SelectItem value="3">Pin to Home Card #3</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                <p className="text-muted-foreground text-xs leading-5">
+                                                    Leave on Auto to feature the latest added cars, or pin this vehicle to slot #1, #2, or #3.
+                                                </p>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+
+                                    <FormField
+                                        control={form.control}
                                         name="isActive"
                                         render={({ field }) => (
                                             <FormItem className="border-border flex flex-row items-center gap-3 space-y-0 rounded-xl border p-3.5">
@@ -467,7 +520,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                     <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                                                 </FormControl>
                                                 <FormLabel className="cursor-pointer text-sm leading-6 font-semibold">
-                                                    Active &amp; visible on Rent Car page
+                                                    Active &amp; visible on website
                                                 </FormLabel>
                                             </FormItem>
                                         )}

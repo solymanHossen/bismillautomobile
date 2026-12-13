@@ -64,6 +64,10 @@ Route::get('/', function () {
             ->map
             ->toFrontendArray()
             ->values(),
+        'rentCars' => RentCar::homeFeatured(3)
+            ->map
+            ->toFrontendArray()
+            ->values(),
         'landingContent' => SiteSettings::getLandingContent(),
         'flash' => [
             'success' => session('success'),
@@ -458,6 +462,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::put('rent-cars/{rentCar}', [RentCarController::class, 'update'])->name('rent-cars.update');
         Route::patch('rent-cars/{rentCar}/toggle', [RentCarController::class, 'toggle'])->name('rent-cars.toggle');
         Route::patch('rent-cars/{rentCar}/move', [RentCarController::class, 'move'])->name('rent-cars.move');
+        Route::patch('rent-cars/{rentCar}/home-slot', [RentCarController::class, 'updateHomeSlot'])->name('rent-cars.home-slot');
         Route::delete('rent-cars/{rentCar}', [RentCarController::class, 'destroy'])->name('rent-cars.destroy');
 
         Route::get('rent-bookings', [RentBookingController::class, 'index'])->name('rent-bookings.index');
