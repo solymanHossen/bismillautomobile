@@ -57,21 +57,21 @@ function HeroServiceCard({ item }: { item: ServiceDetail }) {
     return (
         <Link
             href={`/services/${item.slug}`}
-            className="group bg-card hover:bg-primary/[0.03] focus-visible:ring-ring flex h-full min-h-[88px] items-center gap-3.5 rounded-2xl border-0 p-4 shadow-xs transition-all duration-200 outline-none hover:shadow-sm focus-visible:ring-2 focus-visible:ring-offset-2"
+            className="group bg-card hover:bg-primary/[0.03] focus-visible:ring-ring flex h-full min-h-[88px] w-full min-w-0 items-center gap-3 overflow-hidden rounded-2xl border-0 p-3.5 shadow-xs transition-all duration-200 outline-none hover:shadow-sm focus-visible:ring-2 focus-visible:ring-offset-2 xl:p-4"
         >
-            <span className="bg-primary/7 text-primary group-hover:bg-primary/12 flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors">
+            <span className="bg-primary/7 text-primary group-hover:bg-primary/12 flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors xl:size-12">
                 <ServiceIcon service={item} />
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 overflow-hidden">
                 <p
                     title={item.title}
-                    className="text-foreground group-hover:text-primary line-clamp-1 text-[15px] leading-6 font-extrabold tracking-tight transition-colors"
+                    className="text-foreground group-hover:text-primary line-clamp-1 text-[14.5px] leading-5 font-extrabold tracking-tight transition-colors xl:text-[15px]"
                 >
                     {item.title}
                 </p>
                 <p
                     title={formattedSubtitle}
-                    className="text-muted-foreground mt-0.5 line-clamp-2 text-[13px] leading-[1.35] break-words"
+                    className="text-muted-foreground mt-0.5 line-clamp-2 text-[12.5px] leading-[1.35] [overflow-wrap:anywhere] xl:text-[13px]"
                 >
                     {formattedSubtitle}
                 </p>
@@ -212,8 +212,8 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES, hero }
             {services.length > 0 && (
                 <div className="bg-muted/35">
                     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-                        {services.length > 6 ? (
-                            <Carousel opts={{ align: 'start', dragFree: true }} className="w-full">
+                        {services.length > 4 ? (
+                            <Carousel opts={{ align: 'start', containScroll: 'trimSnaps' }} className="w-full">
                                 <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
                                     <h2 id="hero-services-heading" className="text-foreground text-lg font-extrabold tracking-tight sm:text-xl">
                                         {content.servicesHeading}
@@ -233,7 +233,7 @@ export function Hero({ onSelectBookingMode, services = WORKSHOP_SERVICES, hero }
                                 </div>
                                 <CarouselContent className="-ml-3.5 items-stretch py-1">
                                     {services.map((item) => (
-                                        <CarouselItem key={item.slug} className="basis-[86%] pl-3.5 sm:basis-1/2 lg:basis-1/3">
+                                        <CarouselItem key={item.slug} className="basis-[86%] pl-3.5 sm:basis-1/2 md:basis-1/3 lg:basis-1/4">
                                             <HeroServiceCard item={item} />
                                         </CarouselItem>
                                     ))}
