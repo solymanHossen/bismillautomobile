@@ -1,5 +1,11 @@
 import { RentCarCategoryManager, type RentCarCategoryItem } from '@/components/admin/rent-car-category-manager';
-import { SortableDragHandle, useSortableList } from '@/components/admin/sortable-data-list';
+import {
+    SortableDroppedBadge,
+    SortableFloatingOverlayCard,
+    SortableRankHandle,
+    SortableToolbarStatus,
+    useOptimisticReorder,
+} from '@/components/admin/sortable-data-list';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sortable, SortableContent, SortableItem, SortableOverlay } from '@/components/ui/sortable';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type RentalVehicle } from '@/pages/rent-car/index';
@@ -41,21 +48,24 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
     const [carSearch, setCarSearch] = useState('');
     const [deleteTarget, setDeleteTarget] = useState<RentalVehicle | null>(null);
     const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+    const [isSavingOrder, setIsSavingOrder] = useState(false);
 
     const isSearchFiltered = Boolean(carSearch.trim());
 
     const {
-        items: orderedCars,
-        setItems: setOrderedCars,
-        draggingId,
-        containerRef,
-        startDrag,
-        startRowDrag,
-        moveItemVisible,
-    } = useSortableList({
+        orderedItems: orderedCars,
+        setOrderedItems: setOrderedCars,
+        activeDragId,
+        setActiveDragId,
+        overDragId,
+        setOverDragId,
+        recentlyDroppedId,
+        commitVisibleReorder,
+        moveVisibleByIndex,
+    } = useOptimisticReorder({
         items: cars,
-        disabled: isSearchFiltered,
-        onReorder: (ids) => {
+        onSaveOrder: (ids) => {
+            setIsSavingOrder(true);
             router.patch(
                 '/admin/rent-cars/reorder',
                 { ids },
@@ -63,6 +73,7 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
                     preserveScroll: true,
                     preserveState: true,
                     onError: () => setOrderedCars(cars),
+                    onFinish: () => setIsSavingOrder(false),
                 },
             );
         },
@@ -91,6 +102,18 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
             (c) => c.models.toLowerCase().includes(q) || c.category.toLowerCase().includes(q) || c.bengali.toLowerCase().includes(q),
         );
     }, [orderedCars, carSearch]);
+
+    const dragFromRank = useMemo(() => {
+        if (activeDragId === null) return undefined;
+        const idx = filteredCars.findIndex((c) => c.id === activeDragId);
+        return idx >= 0 ? idx + 1 : undefined;
+    }, [activeDragId, filteredCars]);
+
+    const dragToRank = useMemo(() => {
+        if (overDragId === null) return dragFromRank;
+        const idx = filteredCars.findIndex((c) => c.id === overDragId);
+        return idx >= 0 ? idx + 1 : dragFromRank;
+    }, [overDragId, filteredCars, dragFromRank]);
 
     const activeCount = cars.filter((c) => c.isActive !== false).length;
 
@@ -224,14 +247,23 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
                 <Card variant="panel" className="overflow-hidden">
                     <CardContent className="p-0">
                         <DataListToolbar>
-                            <div className="relative w-full sm:max-w-xs">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                <Input
-                                    density="comfortable"
-                                    value={carSearch}
-                                    onChange={(e) => setCarSearch(e.target.value)}
-                                    placeholder="Search cars or category..."
-                                    className="pl-9"
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                    <Input
+                                        density="comfortable"
+                                        value={carSearch}
+                                        onChange={(e) => setCarSearch(e.target.value)}
+                                        placeholder="Search cars or category..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <SortableToolbarStatus
+                                    isDragging={activeDragId !== null}
+                                    isSaving={isSavingOrder}
+                                    disabled={isSearchFiltered}
+                                    fromRank={dragFromRank}
+                                    toRank={dragToRank}
                                 />
                             </div>
                         </DataListToolbar>
@@ -239,184 +271,221 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
                         {filteredCars.length === 0 ? (
                             <DataListEmpty>No rental cars found.</DataListEmpty>
                         ) : (
-                            <DataList ref={containerRef}>
-                                {filteredCars.map((car, index) => {
-                                    const homePreview = homePreviewById.get(Number(car.id));
-                                    const isDragging = draggingId !== null && draggingId === String(car.id);
-                                    return (
-                                        <DataListRow
-                                            key={car.slug}
-                                            data-sortable-id={car.id !== undefined ? String(car.id) : undefined}
-                                            onPointerDown={(e) => startRowDrag(car.id, e)}
-                                            className={cn(
-                                                'flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between',
-                                                !isSearchFiltered && 'cursor-grab active:cursor-grabbing',
-                                                isDragging && 'bg-card ring-primary/35 relative z-10 shadow-lg ring-2',
-                                            )}
-                                        >
-                                            <div className="flex min-w-0 items-start gap-2.5">
-                                                <SortableDragHandle
-                                                    label={car.models}
-                                                    disabled={isSearchFiltered}
-                                                    isDragging={isDragging}
-                                                    onPointerDown={(e) => startDrag(car.id, e)}
-                                                    onKeyMove={(dir) => {
-                                                        if (dir === 'up') moveItemVisible(filteredCars, index, index - 1);
-                                                        else if (dir === 'down') moveItemVisible(filteredCars, index, index + 1);
-                                                        else if (dir === 'top') moveItemVisible(filteredCars, index, 0);
-                                                        else if (dir === 'bottom')
-                                                            moveItemVisible(filteredCars, index, filteredCars.length - 1);
-                                                    }}
-                                                />
-                                                <div className="border-border bg-muted h-14 w-18 shrink-0 overflow-hidden rounded-xl border">
-                                                    <img
-                                                        src={car.image}
-                                                        alt={car.models}
-                                                        draggable={false}
-                                                        className="h-full w-full object-cover select-none"
-                                                    />
-                                                </div>
-                                                <div className="min-w-0 space-y-1">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="text-foreground text-base font-bold">{car.models}</span>
-                                                        <span className="text-muted-foreground text-sm">({car.category})</span>
-                                                        <Badge
-                                                            variant={car.isActive ? 'soft' : 'secondary'}
-                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
-                                                        >
-                                                            {car.isActive ? 'Active' : 'Hidden'}
-                                                        </Badge>
-                                                        {homePreview ? (
-                                                            <Badge
-                                                                variant={homePreview.isPinned ? 'default' : 'outline'}
-                                                                className="gap-1 rounded-lg px-2.5 py-1 text-xs leading-snug font-semibold"
-                                                            >
-                                                                <Home className="h-3 w-3" />
-                                                                <span>
-                                                                    Home #{homePreview.slot}
-                                                                    {homePreview.isPinned ? '' : ' (Latest)'}
-                                                                </span>
-                                                            </Badge>
-                                                        ) : car.homeSlot ? (
-                                                            <Badge
-                                                                variant="outline"
-                                                                className="text-muted-foreground rounded-lg px-2.5 py-1 text-xs leading-snug font-semibold"
-                                                            >
-                                                                Home #{car.homeSlot} (Hidden)
-                                                            </Badge>
-                                                        ) : null}
-                                                        {car.expiringSoon && (
-                                                            <Badge
-                                                                variant="destructive"
-                                                                className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
-                                                            >
-                                                                Doc Expiring Soon
-                                                            </Badge>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-muted-foreground line-clamp-1 text-sm">{car.desc}</p>
-                                                    <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                                                        <span>{car.passengers}</span>
-                                                        <span>•</span>
-                                                        <span>{car.luggage}</span>
-                                                        {car.ac && (
-                                                            <>
-                                                                <span>•</span>
-                                                                <span>{car.ac}</span>
-                                                            </>
-                                                        )}
-                                                        {car.driverName && (
-                                                            <>
-                                                                <span>•</span>
-                                                                <span>Driver: {car.driverName}</span>
-                                                            </>
-                                                        )}
-                                                        {car.bengali && (
-                                                            <>
-                                                                <span>•</span>
-                                                                <span>{car.bengali}</span>
-                                                            </>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
+                            <Sortable
+                                value={filteredCars}
+                                getItemValue={(car) => car.id}
+                                onDragStart={(id) => setActiveDragId(id)}
+                                onDragOver={(id) => setOverDragId(id)}
+                                onDragEnd={() => {
+                                    setActiveDragId(null);
+                                    setOverDragId(null);
+                                }}
+                                onMove={({ items: reordered, activeIndex }) => {
+                                    commitVisibleReorder(reordered, filteredCars[activeIndex]?.id);
+                                }}
+                            >
+                                <SortableContent asChild>
+                                    <DataList>
+                                        {filteredCars.map((car, index) => {
+                                            const homePreview = homePreviewById.get(Number(car.id));
+                                            const isRecentlyDropped =
+                                                recentlyDroppedId !== null && recentlyDroppedId === String(car.id);
 
-                                            <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                                <Select
-                                                    value={car.homeSlot ? String(car.homeSlot) : 'auto'}
-                                                    onValueChange={(value) => handleHomeSlotChange(car.id, value)}
+                                            return (
+                                                <SortableItem
+                                                    key={car.slug}
+                                                    value={car.id}
+                                                    asHandle={!isSearchFiltered}
+                                                    disabled={isSearchFiltered}
+                                                    asChild
                                                 >
-                                                    <SelectTrigger
-                                                        aria-label={`Homepage slot for ${car.models}`}
-                                                        className="bg-background h-11 w-[148px] rounded-xl text-sm font-semibold"
+                                                    <DataListRow
+                                                        className={cn(
+                                                            'group/row relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between',
+                                                            'data-[dragging]:border-primary/45 data-[dragging]:bg-primary/[0.045] data-[dragging]:ring-primary/35 data-[dragging]:rounded-2xl data-[dragging]:opacity-35 data-[dragging]:ring-2 data-[dragging]:ring-inset',
+                                                            isRecentlyDropped && 'bg-primary/[0.045] ring-primary/25 ring-1 ring-inset',
+                                                        )}
                                                     >
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent className="border-border rounded-xl shadow-lg">
-                                                        <SelectItem value="auto">Home: Auto</SelectItem>
-                                                        <SelectItem value="1">Home Card #1</SelectItem>
-                                                        <SelectItem value="2">Home Card #2</SelectItem>
-                                                        <SelectItem value="3">Home Card #3</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                                <Button
-                                                    aria-label="Move up"
-                                                    variant="outline"
-                                                    size="icon-lg"
-                                                    disabled={index === 0 || isSearchFiltered}
-                                                    onClick={() => moveItemVisible(filteredCars, index, index - 1)}
-                                                >
-                                                    <ArrowUp className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    aria-label="Move down"
-                                                    variant="outline"
-                                                    size="icon-lg"
-                                                    disabled={index === filteredCars.length - 1 || isSearchFiltered}
-                                                    onClick={() => moveItemVisible(filteredCars, index, index + 1)}
-                                                >
-                                                    <ArrowDown className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="comfortable"
-                                                    onClick={() => router.patch(`/admin/rent-cars/${car.id}/toggle`, {}, { preserveScroll: true })}
-                                                    className="gap-1.5"
-                                                >
-                                                    {car.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                                                    <span>{car.isActive ? 'Hide' : 'Show'}</span>
-                                                </Button>
-                                                {car.isActive && (
-                                                    <Button variant="outline" size="comfortable" asChild className="gap-1.5">
-                                                        <a
-                                                            href={`/rent-car?category=${encodeURIComponent(car.category)}`}
-                                                            target="_blank"
-                                                            rel="noreferrer"
-                                                        >
-                                                            <ExternalLink className="h-3.5 w-3.5" />
-                                                            <span>View</span>
-                                                        </a>
-                                                    </Button>
-                                                )}
-                                                <Button variant="secondary" size="comfortable" asChild className="gap-1.5">
-                                                    <Link href={`/admin/rent-cars/${car.id}/edit`}>
-                                                        <Pencil className="h-3.5 w-3.5" />
-                                                        <span>Edit</span>
-                                                    </Link>
-                                                </Button>
-                                                <Button
-                                                    aria-label="Delete item"
-                                                    variant="destructive"
-                                                    size="icon-lg"
-                                                    onClick={() => setDeleteTarget(car)}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                        </DataListRow>
-                                    );
-                                })}
-                            </DataList>
+                                                        <div className="flex min-w-0 items-start gap-3">
+                                                            <SortableRankHandle
+                                                                label={car.models}
+                                                                rank={index + 1}
+                                                                total={filteredCars.length}
+                                                                currentIndex={index}
+                                                                disabled={isSearchFiltered}
+                                                                onMoveAction={(targetIdx) =>
+                                                                    moveVisibleByIndex(filteredCars, index, targetIdx)
+                                                                }
+                                                            />
+                                                            <div className="border-border bg-muted h-14 w-18 shrink-0 overflow-hidden rounded-xl border">
+                                                                <img
+                                                                    src={car.image}
+                                                                    alt={car.models}
+                                                                    draggable={false}
+                                                                    className="h-full w-full object-cover select-none"
+                                                                />
+                                                            </div>
+                                                            <div className="min-w-0 space-y-1">
+                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                    <span className="text-foreground text-base font-bold">{car.models}</span>
+                                                                    <span className="text-muted-foreground text-sm">({car.category})</span>
+                                                                    <Badge
+                                                                        variant={car.isActive ? 'soft' : 'secondary'}
+                                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                                    >
+                                                                        {car.isActive ? 'Active' : 'Hidden'}
+                                                                    </Badge>
+                                                                    {homePreview ? (
+                                                                        <Badge
+                                                                            variant={homePreview.isPinned ? 'default' : 'outline'}
+                                                                            className="gap-1 rounded-lg px-2.5 py-1 text-xs leading-snug font-semibold"
+                                                                        >
+                                                                            <Home className="h-3 w-3" />
+                                                                            <span>
+                                                                                Home #{homePreview.slot}
+                                                                                {homePreview.isPinned ? '' : ' (Latest)'}
+                                                                            </span>
+                                                                        </Badge>
+                                                                    ) : car.homeSlot ? (
+                                                                        <Badge
+                                                                            variant="outline"
+                                                                            className="text-muted-foreground rounded-lg px-2.5 py-1 text-xs leading-snug font-semibold"
+                                                                        >
+                                                                            Home #{car.homeSlot} (Hidden)
+                                                                        </Badge>
+                                                                    ) : null}
+                                                                    {car.expiringSoon && (
+                                                                        <Badge
+                                                                            variant="destructive"
+                                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                                        >
+                                                                            Doc Expiring Soon
+                                                                        </Badge>
+                                                                    )}
+                                                                    <SortableDroppedBadge visible={isRecentlyDropped} />
+                                                                </div>
+                                                                <p className="text-muted-foreground line-clamp-1 text-sm">{car.desc}</p>
+                                                                <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                                                                    <span>{car.passengers}</span>
+                                                                    <span>•</span>
+                                                                    <span>{car.luggage}</span>
+                                                                    {car.ac && (
+                                                                        <>
+                                                                            <span>•</span>
+                                                                            <span>{car.ac}</span>
+                                                                        </>
+                                                                    )}
+                                                                    {car.driverName && (
+                                                                        <>
+                                                                            <span>•</span>
+                                                                            <span>Driver: {car.driverName}</span>
+                                                                        </>
+                                                                    )}
+                                                                    {car.bengali && (
+                                                                        <>
+                                                                            <span>•</span>
+                                                                            <span>{car.bengali}</span>
+                                                                        </>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                                            <Select
+                                                                value={car.homeSlot ? String(car.homeSlot) : 'auto'}
+                                                                onValueChange={(value) => handleHomeSlotChange(car.id, value)}
+                                                            >
+                                                                <SelectTrigger
+                                                                    aria-label={`Homepage slot for ${car.models}`}
+                                                                    className="bg-background h-11 w-[148px] rounded-xl text-sm font-semibold"
+                                                                >
+                                                                    <SelectValue />
+                                                                </SelectTrigger>
+                                                                <SelectContent className="border-border rounded-xl shadow-lg">
+                                                                    <SelectItem value="auto">Home: Auto</SelectItem>
+                                                                    <SelectItem value="1">Home Card #1</SelectItem>
+                                                                    <SelectItem value="2">Home Card #2</SelectItem>
+                                                                    <SelectItem value="3">Home Card #3</SelectItem>
+                                                                </SelectContent>
+                                                            </Select>
+                                                            <Button
+                                                                aria-label="Move up"
+                                                                variant="outline"
+                                                                size="icon-lg"
+                                                                disabled={index === 0 || isSearchFiltered}
+                                                                onClick={() => moveVisibleByIndex(filteredCars, index, index - 1)}
+                                                            >
+                                                                <ArrowUp className="h-4 w-4" />
+                                                            </Button>
+                                                            <Button
+                                                                aria-label="Move down"
+                                                                variant="outline"
+                                                                size="icon-lg"
+                                                                disabled={index === filteredCars.length - 1 || isSearchFiltered}
+                                                                onClick={() => moveVisibleByIndex(filteredCars, index, index + 1)}
+                                                            >
+                                                                <ArrowDown className="h-4 w-4" />
+                                                            </Button>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="comfortable"
+                                                                onClick={() =>
+                                                                    router.patch(`/admin/rent-cars/${car.id}/toggle`, {}, { preserveScroll: true })
+                                                                }
+                                                                className="gap-1.5"
+                                                            >
+                                                                {car.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                                                <span>{car.isActive ? 'Hide' : 'Show'}</span>
+                                                            </Button>
+                                                            {car.isActive && (
+                                                                <Button variant="outline" size="comfortable" asChild className="gap-1.5">
+                                                                    <a
+                                                                        href={`/rent-car?category=${encodeURIComponent(car.category)}`}
+                                                                        target="_blank"
+                                                                        rel="noreferrer"
+                                                                    >
+                                                                        <ExternalLink className="h-3.5 w-3.5" />
+                                                                        <span>View</span>
+                                                                    </a>
+                                                                </Button>
+                                                            )}
+                                                            <Button variant="secondary" size="comfortable" asChild className="gap-1.5">
+                                                                <Link href={`/admin/rent-cars/${car.id}/edit`}>
+                                                                    <Pencil className="h-3.5 w-3.5" />
+                                                                    <span>Edit</span>
+                                                                </Link>
+                                                            </Button>
+                                                            <Button
+                                                                aria-label="Delete item"
+                                                                variant="destructive"
+                                                                size="icon-lg"
+                                                                onClick={() => setDeleteTarget(car)}
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </DataListRow>
+                                                </SortableItem>
+                                            );
+                                        })}
+                                    </DataList>
+                                </SortableContent>
+
+                                <SortableOverlay<RentalVehicle>>
+                                    {({ item, fromIndex, toIndex }) =>
+                                        item ? (
+                                            <SortableFloatingOverlayCard
+                                                image={item.image}
+                                                title={item.models}
+                                                subtitle={`${item.category} • ${item.passengers} • ${item.luggage}`}
+                                                fromIndex={fromIndex}
+                                                toIndex={toIndex}
+                                            />
+                                        ) : null
+                                    }
+                                </SortableOverlay>
+                            </Sortable>
                         )}
                     </CardContent>
                 </Card>

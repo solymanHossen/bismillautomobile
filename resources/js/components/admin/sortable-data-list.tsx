@@ -1,333 +1,327 @@
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { arrayMove, SortableItemHandle } from '@/components/ui/sortable';
 import { cn } from '@/lib/utils';
-import { GripVertical } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { type UniqueIdentifier } from '@dnd-kit/core';
+import { ArrowDown, ArrowRight, ArrowUp, CheckCircle2, ChevronsDown, ChevronsUp, GripVertical, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-function arrayMove<T>(list: T[], fromIndex: number, toIndex: number): T[] {
-    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= list.length || toIndex >= list.length) {
-        return list;
-    }
-    const next = list.slice();
-    const [moved] = next.splice(fromIndex, 1);
-    next.splice(toIndex, 0, moved);
-    return next;
-}
-
-interface UseSortableListOptions<T extends { id?: number | string }> {
+interface UseOptimisticReorderOptions<T extends { id?: number | string }> {
     items: T[];
-    disabled?: boolean;
-    onReorder: (orderedIds: number[]) => void;
+    onSaveOrder: (orderedIds: number[]) => void;
 }
 
-export function useSortableList<T extends { id?: number | string }>({ items, disabled = false, onReorder }: UseSortableListOptions<T>) {
-    const [localItems, setLocalItems] = useState<T[]>(items);
-    const [draggingId, setDraggingId] = useState<string | null>(null);
+export function useOptimisticReorder<T extends { id?: number | string }>({
+    items,
+    onSaveOrder,
+}: UseOptimisticReorderOptions<T>) {
+    const [orderedItems, setOrderedItems] = useState<T[]>(items);
+    const [activeDragId, setActiveDragId] = useState<UniqueIdentifier | null>(null);
+    const [overDragId, setOverDragId] = useState<UniqueIdentifier | null>(null);
+    const [recentlyDroppedId, setRecentlyDroppedId] = useState<string | null>(null);
 
-    const containerRef = useRef<HTMLDivElement | null>(null);
-    const localItemsRef = useRef<T[]>(items);
-    const activeIdRef = useRef<string | null>(null);
-    const pointerYRef = useRef<number>(0);
-    const startIdsRef = useRef<number[]>([]);
-    const onReorderRef = useRef(onReorder);
+    const orderedRef = useRef<T[]>(items);
+    const onSaveRef = useRef(onSaveOrder);
+    const dropTimerRef = useRef<number | null>(null);
 
-    onReorderRef.current = onReorder;
-    localItemsRef.current = localItems;
+    orderedRef.current = orderedItems;
+    onSaveRef.current = onSaveOrder;
 
     useEffect(() => {
-        if (!activeIdRef.current) {
-            setLocalItems(items);
-            localItemsRef.current = items;
+        if (activeDragId === null) {
+            setOrderedItems(items);
+            orderedRef.current = items;
         }
-    }, [items]);
+    }, [items, activeDragId]);
 
-    const evaluatePosition = useCallback((clientY: number) => {
-        const container = containerRef.current;
-        const activeId = activeIdRef.current;
-        if (!container || !activeId) return;
-
-        const rows = Array.from(container.querySelectorAll<HTMLElement>('[data-sortable-id]'));
-        const currentDomIndex = rows.findIndex((row) => row.dataset.sortableId === activeId);
-        if (currentDomIndex === -1) return;
-
-        const currentRect = rows[currentDomIndex].getBoundingClientRect();
-        const currentCenter = currentRect.top + currentRect.height / 2;
-
-        let targetDomIndex = currentDomIndex;
-
-        if (clientY > currentCenter) {
-            for (let i = currentDomIndex + 1; i < rows.length; i++) {
-                const rect = rows[i].getBoundingClientRect();
-                if (clientY > rect.top + rect.height / 2) {
-                    targetDomIndex = i;
-                } else {
-                    break;
-                }
+    useEffect(() => {
+        return () => {
+            if (dropTimerRef.current !== null) {
+                window.clearTimeout(dropTimerRef.current);
             }
-        } else if (clientY < currentCenter) {
-            for (let i = currentDomIndex - 1; i >= 0; i--) {
-                const rect = rows[i].getBoundingClientRect();
-                if (clientY < rect.top + rect.height / 2) {
-                    targetDomIndex = i;
-                } else {
-                    break;
-                }
-            }
-        }
-
-        if (targetDomIndex === currentDomIndex) return;
-
-        const targetRowId = rows[targetDomIndex]?.dataset.sortableId;
-        if (!targetRowId) return;
-
-        setLocalItems((prev) => {
-            const fromIndex = prev.findIndex((item) => String(item.id) === activeId);
-            const toIndex = prev.findIndex((item) => String(item.id) === targetRowId);
-            if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
-                return prev;
-            }
-            const next = arrayMove(prev, fromIndex, toIndex);
-            localItemsRef.current = next;
-            return next;
-        });
+        };
     }, []);
 
-    useEffect(() => {
-        if (!draggingId) return;
+    const triggerDropFlash = useCallback((id: number | string | undefined) => {
+        if (id === undefined) return;
+        setRecentlyDroppedId(String(id));
+        if (dropTimerRef.current !== null) {
+            window.clearTimeout(dropTimerRef.current);
+        }
+        dropTimerRef.current = window.setTimeout(() => {
+            setRecentlyDroppedId(null);
+        }, 850);
+    }, []);
 
-        let rafId = 0;
-        const EDGE_ZONE = 96;
-        const MAX_SCROLL_STEP = 16;
+    /**
+     * Commit a new order of the currently visible subset while preserving
+     * non-visible items (e.g. when a type tab filter is active) in their positions.
+     */
+    const commitVisibleReorder = useCallback(
+        (reorderedVisible: T[], movedItemId?: number | string) => {
+            const visibleIdSet = new Set(reorderedVisible.map((item) => String(item.id)));
+            let subIdx = 0;
 
-        const handlePointerMove = (event: PointerEvent) => {
-            pointerYRef.current = event.clientY;
-            evaluatePosition(event.clientY);
-        };
+            const merged = orderedRef.current.map((existing) => {
+                if (visibleIdSet.has(String(existing.id))) {
+                    return reorderedVisible[subIdx++] ?? existing;
+                }
+                return existing;
+            });
 
-        const finishDrag = () => {
-            if (!activeIdRef.current) return;
-            activeIdRef.current = null;
-            setDraggingId(null);
-            document.body.style.userSelect = '';
-            document.body.style.cursor = '';
+            orderedRef.current = merged;
+            setOrderedItems(merged);
+            triggerDropFlash(movedItemId);
 
-            const finalIds = localItemsRef.current
+            const nextIds = merged
                 .map((item) => Number(item.id))
                 .filter((id) => !Number.isNaN(id) && id > 0);
 
-            const before = startIdsRef.current;
-            const changed =
-                finalIds.length === before.length && finalIds.some((id, index) => id !== before[index]);
-
-            if (changed) {
-                onReorderRef.current(finalIds);
-            }
-        };
-
-        const autoScrollLoop = () => {
-            if (!activeIdRef.current) return;
-            const y = pointerYRef.current;
-            const viewportHeight = window.innerHeight;
-
-            if (y < EDGE_ZONE) {
-                const intensity = Math.min(1, (EDGE_ZONE - y) / EDGE_ZONE);
-                const step = -Math.max(2, Math.round(intensity * MAX_SCROLL_STEP));
-                window.scrollBy(0, step);
-                evaluatePosition(y);
-            } else if (y > viewportHeight - EDGE_ZONE) {
-                const intensity = Math.min(1, (y - (viewportHeight - EDGE_ZONE)) / EDGE_ZONE);
-                const step = Math.max(2, Math.round(intensity * MAX_SCROLL_STEP));
-                window.scrollBy(0, step);
-                evaluatePosition(y);
-            }
-
-            rafId = window.requestAnimationFrame(autoScrollLoop);
-        };
-
-        window.addEventListener('pointermove', handlePointerMove, { passive: true });
-        window.addEventListener('pointerup', finishDrag);
-        window.addEventListener('pointercancel', finishDrag);
-        rafId = window.requestAnimationFrame(autoScrollLoop);
-
-        return () => {
-            window.removeEventListener('pointermove', handlePointerMove);
-            window.removeEventListener('pointerup', finishDrag);
-            window.removeEventListener('pointercancel', finishDrag);
-            window.cancelAnimationFrame(rafId);
-            document.body.style.userSelect = '';
-            document.body.style.cursor = '';
-        };
-    }, [draggingId, evaluatePosition]);
-
-    const startDrag = useCallback(
-        (itemId: number | string | undefined, event: ReactPointerEvent<HTMLButtonElement>) => {
-            if (disabled || itemId === undefined) return;
-            if (event.pointerType === 'mouse' && event.button !== 0) return;
-
-            event.preventDefault();
-            event.stopPropagation();
-
-            const idStr = String(itemId);
-            activeIdRef.current = idStr;
-            pointerYRef.current = event.clientY;
-            startIdsRef.current = localItemsRef.current
-                .map((item) => Number(item.id))
-                .filter((id) => !Number.isNaN(id) && id > 0);
-
-            document.body.style.userSelect = 'none';
-            document.body.style.cursor = 'grabbing';
-            setDraggingId(idStr);
+            onSaveRef.current(nextIds);
         },
-        [disabled],
+        [triggerDropFlash],
     );
 
-    const startRowDrag = useCallback(
-        (itemId: number | string | undefined, event: ReactPointerEvent<HTMLElement>) => {
-            if (disabled || itemId === undefined) return;
-            if (event.pointerType !== 'mouse' || event.button !== 0) return;
-
-            const target = event.target as HTMLElement | null;
+    const moveVisibleByIndex = useCallback(
+        (visibleList: T[], fromIndex: number, toIndex: number) => {
             if (
-                !target ||
-                target.closest(
-                    'button, a, input, select, textarea, label, [role="button"], [role="combobox"], [data-radix-collection-item], [data-no-drag]',
-                )
+                fromIndex === toIndex ||
+                fromIndex < 0 ||
+                toIndex < 0 ||
+                fromIndex >= visibleList.length ||
+                toIndex >= visibleList.length
             ) {
                 return;
             }
-
-            const idStr = String(itemId);
-            const startX = event.clientX;
-            const startY = event.clientY;
-
-            const cleanupPending = () => {
-                window.removeEventListener('pointermove', onPendingMove);
-                window.removeEventListener('pointerup', cleanupPending);
-                window.removeEventListener('pointercancel', cleanupPending);
-            };
-
-            const onPendingMove = (moveEvent: PointerEvent) => {
-                const dy = Math.abs(moveEvent.clientY - startY);
-                const dx = Math.abs(moveEvent.clientX - startX);
-                if (dx > 8 && dx > dy) {
-                    cleanupPending();
-                    return;
-                }
-                if (dy >= 5) {
-                    cleanupPending();
-                    window.getSelection()?.removeAllRanges();
-                    activeIdRef.current = idStr;
-                    pointerYRef.current = moveEvent.clientY;
-                    startIdsRef.current = localItemsRef.current
-                        .map((item) => Number(item.id))
-                        .filter((id) => !Number.isNaN(id) && id > 0);
-                    document.body.style.userSelect = 'none';
-                    document.body.style.cursor = 'grabbing';
-                    setDraggingId(idStr);
-                }
-            };
-
-            window.addEventListener('pointermove', onPendingMove, { passive: true });
-            window.addEventListener('pointerup', cleanupPending);
-            window.addEventListener('pointercancel', cleanupPending);
+            const movedItem = visibleList[fromIndex];
+            const reorderedVisible = arrayMove(visibleList, fromIndex, toIndex);
+            commitVisibleReorder(reorderedVisible, movedItem?.id);
         },
-        [disabled],
-    );
-
-    const moveItemVisible = useCallback(
-        (visibleItems: T[], visibleIndex: number, targetVisibleIndex: number) => {
-            if (
-                disabled ||
-                visibleIndex === targetVisibleIndex ||
-                visibleIndex < 0 ||
-                targetVisibleIndex < 0 ||
-                visibleIndex >= visibleItems.length ||
-                targetVisibleIndex >= visibleItems.length
-            ) {
-                return;
-            }
-
-            const sourceId = visibleItems[visibleIndex]?.id;
-            const targetId = visibleItems[targetVisibleIndex]?.id;
-            if (sourceId === undefined || targetId === undefined) return;
-
-            const prev = localItemsRef.current;
-            const fromIndex = prev.findIndex((item) => String(item.id) === String(sourceId));
-            const toIndex = prev.findIndex((item) => String(item.id) === String(targetId));
-            if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return;
-
-            const next = arrayMove(prev, fromIndex, toIndex);
-            localItemsRef.current = next;
-            setLocalItems(next);
-
-            const nextIds = next
-                .map((item) => Number(item.id))
-                .filter((id) => !Number.isNaN(id) && id > 0);
-            onReorderRef.current(nextIds);
-        },
-        [disabled],
+        [commitVisibleReorder],
     );
 
     return {
-        items: localItems,
-        setItems: setLocalItems,
-        draggingId,
-        containerRef,
-        startDrag,
-        startRowDrag,
-        moveItemVisible,
+        orderedItems,
+        setOrderedItems,
+        activeDragId,
+        setActiveDragId,
+        overDragId,
+        setOverDragId,
+        recentlyDroppedId,
+        commitVisibleReorder,
+        moveVisibleByIndex,
     };
 }
 
-interface SortableDragHandleProps {
-    label: string;
+interface SortableToolbarStatusProps {
+    isDragging: boolean;
+    isSaving?: boolean;
     disabled?: boolean;
-    disabledTitle?: string;
-    isDragging?: boolean;
-    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
-    onKeyMove?: (direction: 'up' | 'down' | 'top' | 'bottom') => void;
-    className?: string;
+    fromRank?: number;
+    toRank?: number;
 }
 
-export function SortableDragHandle({
-    label,
+export function SortableToolbarStatus({
+    isDragging,
+    isSaving = false,
     disabled = false,
-    disabledTitle = 'Clear search filter to drag and reorder',
-    isDragging = false,
-    onPointerDown,
-    onKeyMove,
-    className,
-}: SortableDragHandleProps) {
-    const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-        if (disabled || !onKeyMove) return;
-        if (event.key === 'ArrowUp') {
-            event.preventDefault();
-            onKeyMove('up');
-        } else if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            onKeyMove('down');
-        } else if (event.key === 'Home') {
-            event.preventDefault();
-            onKeyMove('top');
-        } else if (event.key === 'End') {
-            event.preventDefault();
-            onKeyMove('bottom');
-        }
-    };
+    fromRank,
+    toRank,
+}: SortableToolbarStatusProps) {
+    if (disabled) {
+        return (
+            <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
+                <GripVertical className="h-3.5 w-3.5 opacity-50" />
+                <span>Clear search to reorder</span>
+            </span>
+        );
+    }
+
+    if (isDragging && fromRank !== undefined && toRank !== undefined && fromRank > 0 && toRank > 0) {
+        return (
+            <span className="bg-primary/10 text-primary border-primary/25 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold">
+                <GripVertical className="h-3.5 w-3.5" />
+                <span>
+                    Moving #{fromRank} → Position #{toRank}
+                </span>
+            </span>
+        );
+    }
+
+    if (isSaving) {
+        return (
+            <span className="bg-muted text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
+                <Loader2 className="text-primary h-3.5 w-3.5 animate-spin" />
+                <span>Saving order...</span>
+            </span>
+        );
+    }
 
     return (
-        <button
-            type="button"
-            disabled={disabled}
-            aria-label={`Drag to reorder ${label}`}
-            title={disabled ? disabledTitle : 'Drag up or down to reorder (or use Arrow/Home/End keys)'}
-            onPointerDown={onPointerDown}
-            onKeyDown={handleKeyDown}
-            className={cn(
-                'text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex h-11 w-8 shrink-0 touch-none items-center justify-center self-center rounded-xl transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-35',
-                isDragging ? 'bg-primary/10 text-primary cursor-grabbing' : 'cursor-grab active:cursor-grabbing',
-                className,
-            )}
-        >
-            <GripVertical className="h-4.5 w-4.5" />
-        </button>
+        <span className="text-muted-foreground bg-muted/55 border-border/70 hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold sm:inline-flex">
+            <GripVertical className="text-primary h-3.5 w-3.5" />
+            <span>Drag handle or row to reorder</span>
+        </span>
+    );
+}
+
+interface SortableRankHandleProps {
+    label: string;
+    rank: number;
+    total: number;
+    currentIndex: number;
+    disabled?: boolean;
+    disabledTitle?: string;
+    onMoveAction?: (targetIndex: number) => void;
+    useSortableHandle?: boolean;
+}
+
+export function SortableRankHandle({
+    label,
+    rank,
+    total,
+    currentIndex,
+    disabled = false,
+    disabledTitle = 'Clear search filter to drag and reorder',
+    onMoveAction,
+    useSortableHandle = true,
+}: SortableRankHandleProps) {
+    const formattedRank = String(rank).padStart(2, '0');
+
+    return (
+        <div className="flex shrink-0 items-center self-center" data-no-dnd>
+            <div
+                className={cn(
+                    'border-border/80 bg-muted/45 group-hover/row:border-primary/30 group-hover/row:bg-primary/[0.05] flex h-11 items-center overflow-hidden rounded-xl border transition-all duration-150',
+                    disabled && 'opacity-45',
+                )}
+            >
+                {useSortableHandle ? (
+                    <SortableItemHandle
+                        disabled={disabled}
+                        aria-label={`Drag to reorder ${label}`}
+                        title={disabled ? disabledTitle : 'Hold and drag up or down to reorder'}
+                        className="text-muted-foreground hover:text-primary focus-visible:ring-ring flex h-full w-8 items-center justify-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                    >
+                        <GripVertical className="h-4 w-4" />
+                    </SortableItemHandle>
+                ) : (
+                    <span className="text-primary-foreground flex h-full w-8 items-center justify-center">
+                        <GripVertical className="h-4 w-4" />
+                    </span>
+                )}
+
+                {onMoveAction && !disabled && total > 1 ? (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                title="Click for quick position jump"
+                                aria-label={`Position ${rank} of ${total}. Click for quick move options`}
+                                className="border-border/70 text-foreground/80 hover:bg-primary/10 hover:text-primary focus-visible:ring-ring flex h-full min-w-[2.15rem] cursor-pointer items-center justify-center border-l px-2 font-mono text-xs font-extrabold tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                            >
+                                {formattedRank}
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="border-border w-48 rounded-xl p-1.5 shadow-lg">
+                            <DropdownMenuItem
+                                disabled={currentIndex === 0}
+                                onClick={() => onMoveAction(0)}
+                                className="cursor-pointer gap-2 rounded-lg text-xs font-semibold"
+                            >
+                                <ChevronsUp className="text-primary h-3.5 w-3.5" />
+                                <span>Move to Top (#01)</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                disabled={currentIndex === 0}
+                                onClick={() => onMoveAction(currentIndex - 1)}
+                                className="cursor-pointer gap-2 rounded-lg text-xs font-semibold"
+                            >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                                <span>Move Up 1 Step</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                disabled={currentIndex === total - 1}
+                                onClick={() => onMoveAction(currentIndex + 1)}
+                                className="cursor-pointer gap-2 rounded-lg text-xs font-semibold"
+                            >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                                <span>Move Down 1 Step</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                disabled={currentIndex === total - 1}
+                                onClick={() => onMoveAction(total - 1)}
+                                className="cursor-pointer gap-2 rounded-lg text-xs font-semibold"
+                            >
+                                <ChevronsDown className="text-primary h-3.5 w-3.5" />
+                                <span>Move to Bottom (#{String(total).padStart(2, '0')})</span>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                ) : (
+                    <span className="border-border/70 text-muted-foreground flex h-full min-w-[2.15rem] items-center justify-center border-l px-2 font-mono text-xs font-extrabold tabular-nums">
+                        {formattedRank}
+                    </span>
+                )}
+            </div>
+        </div>
+    );
+}
+
+interface SortableFloatingOverlayCardProps {
+    image: string;
+    title: string;
+    subtitle: string;
+    fromIndex: number;
+    toIndex: number;
+}
+
+export function SortableFloatingOverlayCard({
+    image,
+    title,
+    subtitle,
+    fromIndex,
+    toIndex,
+}: SortableFloatingOverlayCardProps) {
+    const fromRank = fromIndex + 1;
+    const toRank = (toIndex >= 0 ? toIndex : fromIndex) + 1;
+
+    return (
+        <div className="border-primary/50 bg-card/98 ring-primary/15 flex cursor-grabbing items-center justify-between gap-4 rounded-2xl border p-4 shadow-[0_26px_56px_-12px_rgba(15,23,42,0.32)] ring-4 backdrop-blur-md">
+            <div className="flex min-w-0 items-center gap-3">
+                <div className="bg-primary text-primary-foreground flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-2.5 font-mono text-xs font-extrabold shadow-sm">
+                    <GripVertical className="h-4 w-4" />
+                    <span>{String(toRank).padStart(2, '0')}</span>
+                </div>
+                <div className="border-border bg-muted h-13 w-16 shrink-0 overflow-hidden rounded-xl border">
+                    <img src={image} alt={title} draggable={false} className="h-full w-full object-cover select-none" />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                    <p className="text-foreground truncate text-base font-extrabold">{title}</p>
+                    <p className="text-muted-foreground truncate text-xs font-medium">{subtitle}</p>
+                </div>
+            </div>
+
+            <div className="bg-primary/10 text-primary border-primary/25 hidden shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-extrabold sm:inline-flex">
+                {fromRank !== toRank ? (
+                    <>
+                        <span>#{fromRank}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                        <span>#{toRank}</span>
+                    </>
+                ) : (
+                    <span>Position #{toRank}</span>
+                )}
+            </div>
+        </div>
+    );
+}
+
+export function SortableDroppedBadge({ visible }: { visible: boolean }) {
+    if (!visible) return null;
+    return (
+        <span className="bg-primary/10 text-primary animate-in fade-in zoom-in-95 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold duration-150">
+            <CheckCircle2 className="h-3 w-3" />
+            <span>Position updated</span>
+        </span>
     );
 }
