@@ -195,9 +195,45 @@ class RentCarController extends Controller
         }
 
         $swapWith = $ordered->get($targetIndex);
-        $currentOrder = $rentCar->sort_order;
-        $rentCar->update(['sort_order' => $swapWith->sort_order]);
-        $swapWith->update(['sort_order' => $currentOrder]);
+        $ordered[$index] = $swapWith;
+        $ordered[$targetIndex] = $rentCar;
+
+        DB::transaction(function () use ($ordered): void {
+            foreach ($ordered as $position => $item) {
+                RentCar::query()->whereKey($item->id)->update(['sort_order' => $position + 1]);
+            }
+        });
+
+        return back()->with('success', 'Rent Car order updated.');
+    }
+
+    public function reorder(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:rent_cars,id'],
+        ]);
+
+        DB::transaction(function () use ($validated): void {
+            $submittedIds = array_values(array_map('intval', $validated['ids']));
+            $allIds = RentCar::query()->ordered()->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+            $submittedSet = array_flip($submittedIds);
+            $finalIds = [];
+            $subIndex = 0;
+
+            foreach ($allIds as $existingId) {
+                if (isset($submittedSet[$existingId])) {
+                    $finalIds[] = $submittedIds[$subIndex++];
+                } else {
+                    $finalIds[] = $existingId;
+                }
+            }
+
+            foreach ($finalIds as $position => $id) {
+                RentCar::query()->whereKey($id)->update(['sort_order' => $position + 1]);
+            }
+        });
 
         return back()->with('success', 'Rent Car order updated.');
     }

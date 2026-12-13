@@ -465,6 +465,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('rent-cars', [RentCarController::class, 'index'])->name('rent-cars.index');
         Route::get('rent-cars/create', [RentCarController::class, 'create'])->name('rent-cars.create');
         Route::post('rent-cars', [RentCarController::class, 'store'])->name('rent-cars.store');
+        Route::patch('rent-cars/reorder', [RentCarController::class, 'reorder'])->name('rent-cars.reorder');
         Route::get('rent-cars/{rentCar}/edit', [RentCarController::class, 'edit'])->name('rent-cars.edit');
         Route::put('rent-cars/{rentCar}', [RentCarController::class, 'update'])->name('rent-cars.update');
         Route::patch('rent-cars/{rentCar}/toggle', [RentCarController::class, 'toggle'])->name('rent-cars.toggle');
@@ -493,6 +494,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('stock', [ProductController::class, 'stockIndex'])->name('stock.index');
         Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('products', [ProductController::class, 'store'])->name('products.store');
+        Route::patch('products/reorder', [ProductController::class, 'reorder'])->name('products.reorder');
         Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::patch('products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');

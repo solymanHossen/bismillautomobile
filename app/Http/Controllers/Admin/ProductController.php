@@ -272,9 +272,45 @@ class ProductController extends Controller
         }
 
         $swapWith = $ordered->get($targetIndex);
-        $currentOrder = $product->sort_order;
-        $product->update(['sort_order' => $swapWith->sort_order]);
-        $swapWith->update(['sort_order' => $currentOrder]);
+        $ordered[$index] = $swapWith;
+        $ordered[$targetIndex] = $product;
+
+        DB::transaction(function () use ($ordered): void {
+            foreach ($ordered as $position => $item) {
+                Product::query()->whereKey($item->id)->update(['sort_order' => $position + 1]);
+            }
+        });
+
+        return back()->with('success', 'Product order updated.');
+    }
+
+    public function reorder(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:products,id'],
+        ]);
+
+        DB::transaction(function () use ($validated): void {
+            $submittedIds = array_values(array_map('intval', $validated['ids']));
+            $allIds = Product::query()->ordered()->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+            $submittedSet = array_flip($submittedIds);
+            $finalIds = [];
+            $subIndex = 0;
+
+            foreach ($allIds as $existingId) {
+                if (isset($submittedSet[$existingId])) {
+                    $finalIds[] = $submittedIds[$subIndex++];
+                } else {
+                    $finalIds[] = $existingId;
+                }
+            }
+
+            foreach ($finalIds as $position => $id) {
+                Product::query()->whereKey($id)->update(['sort_order' => $position + 1]);
+            }
+        });
 
         return back()->with('success', 'Product order updated.');
     }

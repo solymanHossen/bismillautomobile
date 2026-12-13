@@ -1,4 +1,5 @@
 import { ProductCategoryManager, type ProductCategoryItem } from '@/components/admin/product-category-manager';
+import { SortableDragHandle, useSortableList } from '@/components/admin/sortable-data-list';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
+import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, FolderCog, Pencil, Plus, Search, Trash2 } from 'lucide-react';
@@ -31,9 +33,35 @@ export default function AdminProducts({ products, categories = [] }: AdminProduc
     const [deleteTarget, setDeleteTarget] = useState<AutoProduct | null>(null);
     const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
+    const isSearchFiltered = Boolean(productSearch.trim());
+
+    const {
+        items: orderedProducts,
+        setItems: setOrderedProducts,
+        draggingId,
+        containerRef,
+        startDrag,
+        startRowDrag,
+        moveItemVisible,
+    } = useSortableList({
+        items: products,
+        disabled: isSearchFiltered,
+        onReorder: (ids) => {
+            router.patch(
+                '/admin/products/reorder',
+                { ids },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onError: () => setOrderedProducts(products),
+                },
+            );
+        },
+    });
+
     const searchedProducts = useMemo(() => {
         const q = productSearch.trim().toLowerCase();
-        return products.filter((p) => {
+        return orderedProducts.filter((p) => {
             const matchesSearch =
                 !q ||
                 p.name.toLowerCase().includes(q) ||
@@ -42,7 +70,7 @@ export default function AdminProducts({ products, categories = [] }: AdminProduc
                 p.sku.toLowerCase().includes(q);
             return matchesSearch;
         });
-    }, [products, productSearch]);
+    }, [orderedProducts, productSearch]);
     const typeCounts = useMemo(() => countItemsBy(searchedProducts, (p) => p.itemType ?? 'part'), [searchedProducts]);
     const filteredProducts = searchedProducts.filter((p) => typeFilter === 'all' || (p.itemType ?? 'part') === typeFilter);
 
@@ -119,104 +147,126 @@ export default function AdminProducts({ products, categories = [] }: AdminProduc
                         {filteredProducts.length === 0 ? (
                             <DataListEmpty>No products found.</DataListEmpty>
                         ) : (
-                            <DataList>
-                                {filteredProducts.map((product, index) => (
-                                    <DataListRow key={product.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                                        <div className="flex min-w-0 items-start gap-3.5">
-                                            <div className="border-border bg-muted h-14 w-16 shrink-0 overflow-hidden rounded-xl border">
-                                                <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
-                                            </div>
-                                            <div className="min-w-0 space-y-1">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-foreground text-base font-bold">{product.name}</span>
-                                                    <Badge
-                                                        variant="outline"
-                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
-                                                    >
-                                                        {product.itemType === 'car' ? `Car (${product.condition ?? 'used'})` : 'Part'}
-                                                    </Badge>
-                                                    <Badge
-                                                        variant={product.isActive ? 'soft' : 'secondary'}
-                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
-                                                    >
-                                                        {product.isActive ? product.stockStatus : 'Hidden'}
-                                                    </Badge>
-                                                </div>
-                                                <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                                                    <span className="text-primary font-mono font-bold">{product.price}</span>
-                                                    <span>•</span>
-                                                    <span>{product.category}</span>
-                                                    <span>•</span>
-                                                    <span>{product.brand}</span>
-                                                    <span>•</span>
-                                                    <span className="font-mono">{product.sku}</span>
-                                                    <span>•</span>
-                                                    <span>Qty: {product.stockQty ?? 0}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                            <Button
-                                                aria-label="Move up"
-                                                variant="outline"
-                                                size="icon-lg"
-                                                disabled={index === 0 || Boolean(productSearch) || typeFilter !== 'all'}
-                                                onClick={() =>
-                                                    router.patch(`/admin/products/${product.id}/move`, { direction: 'up' }, { preserveScroll: true })
-                                                }
-                                            >
-                                                <ArrowUp className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                                aria-label="Move down"
-                                                variant="outline"
-                                                size="icon-lg"
-                                                disabled={index === filteredProducts.length - 1 || Boolean(productSearch) || typeFilter !== 'all'}
-                                                onClick={() =>
-                                                    router.patch(
-                                                        `/admin/products/${product.id}/move`,
-                                                        { direction: 'down' },
-                                                        { preserveScroll: true },
-                                                    )
-                                                }
-                                            >
-                                                <ArrowDown className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="comfortable"
-                                                onClick={() => router.patch(`/admin/products/${product.id}/toggle`, {}, { preserveScroll: true })}
-                                                className="gap-1.5"
-                                            >
-                                                {product.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                                                <span>{product.isActive ? 'Hide' : 'Show'}</span>
-                                            </Button>
-                                            {product.isActive && (
-                                                <Button variant="outline" size="comfortable" asChild className="gap-1.5">
-                                                    <a href={`/products/${product.slug}`} target="_blank" rel="noreferrer">
-                                                        <ExternalLink className="h-3.5 w-3.5" />
-                                                        <span>View</span>
-                                                    </a>
-                                                </Button>
+                            <DataList ref={containerRef}>
+                                {filteredProducts.map((product, index) => {
+                                    const isDragging = draggingId !== null && draggingId === String(product.id);
+                                    return (
+                                        <DataListRow
+                                            key={product.slug}
+                                            data-sortable-id={product.id !== undefined ? String(product.id) : undefined}
+                                            onPointerDown={(e) => startRowDrag(product.id, e)}
+                                            className={cn(
+                                                'flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between',
+                                                !isSearchFiltered && 'cursor-grab active:cursor-grabbing',
+                                                isDragging && 'bg-card ring-primary/35 relative z-10 shadow-lg ring-2',
                                             )}
-                                            <Button variant="secondary" size="comfortable" asChild className="gap-1.5">
-                                                <Link href={`/admin/products/${product.id}/edit`}>
-                                                    <Pencil className="h-3.5 w-3.5" />
-                                                    <span>Edit</span>
-                                                </Link>
-                                            </Button>
-                                            <Button
-                                                aria-label="Delete item"
-                                                variant="destructive"
-                                                size="icon-lg"
-                                                onClick={() => setDeleteTarget(product)}
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </DataListRow>
-                                ))}
+                                        >
+                                            <div className="flex min-w-0 items-start gap-2.5">
+                                                <SortableDragHandle
+                                                    label={product.name}
+                                                    disabled={isSearchFiltered}
+                                                    isDragging={isDragging}
+                                                    onPointerDown={(e) => startDrag(product.id, e)}
+                                                    onKeyMove={(dir) => {
+                                                        if (dir === 'up') moveItemVisible(filteredProducts, index, index - 1);
+                                                        else if (dir === 'down') moveItemVisible(filteredProducts, index, index + 1);
+                                                        else if (dir === 'top') moveItemVisible(filteredProducts, index, 0);
+                                                        else if (dir === 'bottom')
+                                                            moveItemVisible(filteredProducts, index, filteredProducts.length - 1);
+                                                    }}
+                                                />
+                                                <div className="border-border bg-muted h-14 w-16 shrink-0 overflow-hidden rounded-xl border">
+                                                    <img
+                                                        src={product.image}
+                                                        alt={product.name}
+                                                        draggable={false}
+                                                        className="h-full w-full object-cover select-none"
+                                                    />
+                                                </div>
+                                                <div className="min-w-0 space-y-1">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="text-foreground text-base font-bold">{product.name}</span>
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                        >
+                                                            {product.itemType === 'car' ? `Car (${product.condition ?? 'used'})` : 'Part'}
+                                                        </Badge>
+                                                        <Badge
+                                                            variant={product.isActive ? 'soft' : 'secondary'}
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                        >
+                                                            {product.isActive ? product.stockStatus : 'Hidden'}
+                                                        </Badge>
+                                                    </div>
+                                                    <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                                                        <span className="text-primary font-mono font-bold">{product.price}</span>
+                                                        <span>•</span>
+                                                        <span>{product.category}</span>
+                                                        <span>•</span>
+                                                        <span>{product.brand}</span>
+                                                        <span>•</span>
+                                                        <span className="font-mono">{product.sku}</span>
+                                                        <span>•</span>
+                                                        <span>Qty: {product.stockQty ?? 0}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                                <Button
+                                                    aria-label="Move up"
+                                                    variant="outline"
+                                                    size="icon-lg"
+                                                    disabled={index === 0 || isSearchFiltered}
+                                                    onClick={() => moveItemVisible(filteredProducts, index, index - 1)}
+                                                >
+                                                    <ArrowUp className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    aria-label="Move down"
+                                                    variant="outline"
+                                                    size="icon-lg"
+                                                    disabled={index === filteredProducts.length - 1 || isSearchFiltered}
+                                                    onClick={() => moveItemVisible(filteredProducts, index, index + 1)}
+                                                >
+                                                    <ArrowDown className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="outline"
+                                                    size="comfortable"
+                                                    onClick={() => router.patch(`/admin/products/${product.id}/toggle`, {}, { preserveScroll: true })}
+                                                    className="gap-1.5"
+                                                >
+                                                    {product.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                                    <span>{product.isActive ? 'Hide' : 'Show'}</span>
+                                                </Button>
+                                                {product.isActive && (
+                                                    <Button variant="outline" size="comfortable" asChild className="gap-1.5">
+                                                        <a href={`/products/${product.slug}`} target="_blank" rel="noreferrer">
+                                                            <ExternalLink className="h-3.5 w-3.5" />
+                                                            <span>View</span>
+                                                        </a>
+                                                    </Button>
+                                                )}
+                                                <Button variant="secondary" size="comfortable" asChild className="gap-1.5">
+                                                    <Link href={`/admin/products/${product.id}/edit`}>
+                                                        <Pencil className="h-3.5 w-3.5" />
+                                                        <span>Edit</span>
+                                                    </Link>
+                                                </Button>
+                                                <Button
+                                                    aria-label="Delete item"
+                                                    variant="destructive"
+                                                    size="icon-lg"
+                                                    onClick={() => setDeleteTarget(product)}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </DataListRow>
+                                    );
+                                })}
                             </DataList>
                         )}
                     </CardContent>

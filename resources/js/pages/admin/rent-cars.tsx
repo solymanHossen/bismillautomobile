@@ -1,4 +1,5 @@
 import { RentCarCategoryManager, type RentCarCategoryItem } from '@/components/admin/rent-car-category-manager';
+import { SortableDragHandle, useSortableList } from '@/components/admin/sortable-data-list';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 import { type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
@@ -40,6 +42,32 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
     const [deleteTarget, setDeleteTarget] = useState<RentalVehicle | null>(null);
     const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
+    const isSearchFiltered = Boolean(carSearch.trim());
+
+    const {
+        items: orderedCars,
+        setItems: setOrderedCars,
+        draggingId,
+        containerRef,
+        startDrag,
+        startRowDrag,
+        moveItemVisible,
+    } = useSortableList({
+        items: cars,
+        disabled: isSearchFiltered,
+        onReorder: (ids) => {
+            router.patch(
+                '/admin/rent-cars/reorder',
+                { ids },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onError: () => setOrderedCars(cars),
+                },
+            );
+        },
+    });
+
     const homePreviewById = useMemo(() => {
         const map = new Map<number, HomeCarPreview>();
         for (const item of homeCars) {
@@ -58,9 +86,11 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
 
     const filteredCars = useMemo(() => {
         const q = carSearch.trim().toLowerCase();
-        if (!q) return cars;
-        return cars.filter((c) => c.models.toLowerCase().includes(q) || c.category.toLowerCase().includes(q) || c.bengali.toLowerCase().includes(q));
-    }, [cars, carSearch]);
+        if (!q) return orderedCars;
+        return orderedCars.filter(
+            (c) => c.models.toLowerCase().includes(q) || c.category.toLowerCase().includes(q) || c.bengali.toLowerCase().includes(q),
+        );
+    }, [orderedCars, carSearch]);
 
     const activeCount = cars.filter((c) => c.isActive !== false).length;
 
@@ -209,14 +239,42 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
                         {filteredCars.length === 0 ? (
                             <DataListEmpty>No rental cars found.</DataListEmpty>
                         ) : (
-                            <DataList>
+                            <DataList ref={containerRef}>
                                 {filteredCars.map((car, index) => {
                                     const homePreview = homePreviewById.get(Number(car.id));
+                                    const isDragging = draggingId !== null && draggingId === String(car.id);
                                     return (
-                                        <DataListRow key={car.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                                            <div className="flex min-w-0 items-start gap-3.5">
+                                        <DataListRow
+                                            key={car.slug}
+                                            data-sortable-id={car.id !== undefined ? String(car.id) : undefined}
+                                            onPointerDown={(e) => startRowDrag(car.id, e)}
+                                            className={cn(
+                                                'flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between',
+                                                !isSearchFiltered && 'cursor-grab active:cursor-grabbing',
+                                                isDragging && 'bg-card ring-primary/35 relative z-10 shadow-lg ring-2',
+                                            )}
+                                        >
+                                            <div className="flex min-w-0 items-start gap-2.5">
+                                                <SortableDragHandle
+                                                    label={car.models}
+                                                    disabled={isSearchFiltered}
+                                                    isDragging={isDragging}
+                                                    onPointerDown={(e) => startDrag(car.id, e)}
+                                                    onKeyMove={(dir) => {
+                                                        if (dir === 'up') moveItemVisible(filteredCars, index, index - 1);
+                                                        else if (dir === 'down') moveItemVisible(filteredCars, index, index + 1);
+                                                        else if (dir === 'top') moveItemVisible(filteredCars, index, 0);
+                                                        else if (dir === 'bottom')
+                                                            moveItemVisible(filteredCars, index, filteredCars.length - 1);
+                                                    }}
+                                                />
                                                 <div className="border-border bg-muted h-14 w-18 shrink-0 overflow-hidden rounded-xl border">
-                                                    <img src={car.image} alt={car.models} className="h-full w-full object-cover" />
+                                                    <img
+                                                        src={car.image}
+                                                        alt={car.models}
+                                                        draggable={false}
+                                                        className="h-full w-full object-cover select-none"
+                                                    />
                                                 </div>
                                                 <div className="min-w-0 space-y-1">
                                                     <div className="flex flex-wrap items-center gap-2">
@@ -305,10 +363,8 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
                                                     aria-label="Move up"
                                                     variant="outline"
                                                     size="icon-lg"
-                                                    disabled={index === 0 || Boolean(carSearch)}
-                                                    onClick={() =>
-                                                        router.patch(`/admin/rent-cars/${car.id}/move`, { direction: 'up' }, { preserveScroll: true })
-                                                    }
+                                                    disabled={index === 0 || isSearchFiltered}
+                                                    onClick={() => moveItemVisible(filteredCars, index, index - 1)}
                                                 >
                                                     <ArrowUp className="h-4 w-4" />
                                                 </Button>
@@ -316,14 +372,8 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
                                                     aria-label="Move down"
                                                     variant="outline"
                                                     size="icon-lg"
-                                                    disabled={index === filteredCars.length - 1 || Boolean(carSearch)}
-                                                    onClick={() =>
-                                                        router.patch(
-                                                            `/admin/rent-cars/${car.id}/move`,
-                                                            { direction: 'down' },
-                                                            { preserveScroll: true },
-                                                        )
-                                                    }
+                                                    disabled={index === filteredCars.length - 1 || isSearchFiltered}
+                                                    onClick={() => moveItemVisible(filteredCars, index, index + 1)}
                                                 >
                                                     <ArrowDown className="h-4 w-4" />
                                                 </Button>
