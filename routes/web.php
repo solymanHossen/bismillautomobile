@@ -11,9 +11,11 @@ use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\JobCardController;
 use App\Http\Controllers\Admin\PosController;
+use App\Http\Controllers\Admin\ProductCategoryController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProfitLossController;
 use App\Http\Controllers\Admin\RentBookingController;
+use App\Http\Controllers\Admin\RentCarCategoryController;
 use App\Http\Controllers\Admin\RentCarController;
 use App\Http\Controllers\Admin\ReviewModerationController;
 use App\Http\Controllers\Admin\RoleController;
@@ -38,6 +40,7 @@ use App\Models\Product;
 use App\Models\ProductOrder;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
+use App\Models\RentCarCategory;
 use App\Models\RentCarRoute;
 use App\Models\RolePermission;
 use App\Models\User;
@@ -61,6 +64,10 @@ Route::get('/', function () {
         'products' => Product::active()
             ->ordered()
             ->get()
+            ->map
+            ->toFrontendArray()
+            ->values(),
+        'rentCars' => RentCar::homeFeatured(3)
             ->map
             ->toFrontendArray()
             ->values(),
@@ -115,6 +122,10 @@ Route::get('/rent-car', function () {
             ->get()
             ->map
             ->toFrontendArray()
+            ->values(),
+        'categories' => RentCarCategory::query()
+            ->ordered()
+            ->pluck('name')
             ->values(),
         'routes' => RentCarRoute::active()
             ->with('rentCar')
@@ -454,11 +465,17 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('rent-cars', [RentCarController::class, 'index'])->name('rent-cars.index');
         Route::get('rent-cars/create', [RentCarController::class, 'create'])->name('rent-cars.create');
         Route::post('rent-cars', [RentCarController::class, 'store'])->name('rent-cars.store');
+        Route::patch('rent-cars/reorder', [RentCarController::class, 'reorder'])->name('rent-cars.reorder');
         Route::get('rent-cars/{rentCar}/edit', [RentCarController::class, 'edit'])->name('rent-cars.edit');
         Route::put('rent-cars/{rentCar}', [RentCarController::class, 'update'])->name('rent-cars.update');
         Route::patch('rent-cars/{rentCar}/toggle', [RentCarController::class, 'toggle'])->name('rent-cars.toggle');
         Route::patch('rent-cars/{rentCar}/move', [RentCarController::class, 'move'])->name('rent-cars.move');
+        Route::patch('rent-cars/{rentCar}/home-slot', [RentCarController::class, 'updateHomeSlot'])->name('rent-cars.home-slot');
         Route::delete('rent-cars/{rentCar}', [RentCarController::class, 'destroy'])->name('rent-cars.destroy');
+
+        Route::post('rent-car-categories', [RentCarCategoryController::class, 'store'])->name('rent-car-categories.store');
+        Route::put('rent-car-categories/{rentCarCategory}', [RentCarCategoryController::class, 'update'])->name('rent-car-categories.update');
+        Route::delete('rent-car-categories/{rentCarCategory}', [RentCarCategoryController::class, 'destroy'])->name('rent-car-categories.destroy');
 
         Route::get('rent-bookings', [RentBookingController::class, 'index'])->name('rent-bookings.index');
         Route::get('rent-routes', [RentBookingController::class, 'routesIndex'])->name('rent-routes.index');
@@ -477,12 +494,17 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('stock', [ProductController::class, 'stockIndex'])->name('stock.index');
         Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('products', [ProductController::class, 'store'])->name('products.store');
+        Route::patch('products/reorder', [ProductController::class, 'reorder'])->name('products.reorder');
         Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::patch('products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
         Route::patch('products/{product}/move', [ProductController::class, 'move'])->name('products.move');
         Route::patch('products/{product}/stock', [ProductController::class, 'adjustStock'])->name('products.stock');
         Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+
+        Route::post('product-categories', [ProductCategoryController::class, 'store'])->name('product-categories.store');
+        Route::put('product-categories/{productCategory}', [ProductCategoryController::class, 'update'])->name('product-categories.update');
+        Route::delete('product-categories/{productCategory}', [ProductCategoryController::class, 'destroy'])->name('product-categories.destroy');
 
         Route::post('products/orders', [ProductController::class, 'storeOrder'])->name('products.orders.store');
         Route::post('products/orders/bulk', [ProductController::class, 'bulkOrderAction'])->name('products.orders.bulk');

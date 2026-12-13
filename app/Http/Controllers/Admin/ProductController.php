@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\ProductOrder;
 use App\Models\StockMovement;
 use App\Services\AuditLogger;
 use App\Services\PaymentSettings;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -24,6 +26,7 @@ class ProductController extends Controller
     {
         return Inertia::render('admin/products', [
             'products' => Product::query()->ordered()->get()->map->toFrontendArray()->values(),
+            'categories' => ProductCategory::listForAdmin(),
         ]);
     }
 
@@ -131,6 +134,7 @@ class ProductController extends Controller
     {
         return Inertia::render('admin/product-form', [
             'product' => null,
+            'categories' => ProductCategory::listForAdmin(),
         ]);
     }
 
@@ -138,6 +142,7 @@ class ProductController extends Controller
     {
         return Inertia::render('admin/product-form', [
             'product' => $product->toFrontendArray(),
+            'categories' => ProductCategory::listForAdmin(),
         ]);
     }
 
@@ -268,9 +273,49 @@ class ProductController extends Controller
         }
 
         $swapWith = $ordered->get($targetIndex);
-        $currentOrder = $product->sort_order;
-        $product->update(['sort_order' => $swapWith->sort_order]);
-        $swapWith->update(['sort_order' => $currentOrder]);
+        $ordered[$index] = $swapWith;
+        $ordered[$targetIndex] = $product;
+
+        DB::transaction(function () use ($ordered): void {
+            foreach ($ordered as $position => $item) {
+                Product::query()->whereKey($item->id)->update(['sort_order' => $position + 1]);
+            }
+        });
+
+        return back()->with('success', 'Product order updated.');
+    }
+
+    public function reorder(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:products,id'],
+        ]);
+
+        DB::transaction(function () use ($validated): void {
+            $submittedIds = array_values(array_map('intval', $validated['ids']));
+            $allIds = Product::query()->ordered()->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+            $submittedSet = array_flip($submittedIds);
+            $finalIds = [];
+            $subIndex = 0;
+
+            foreach ($allIds as $existingId) {
+                if (isset($submittedSet[$existingId])) {
+                    $finalIds[] = $submittedIds[$subIndex++];
+                } else {
+                    $finalIds[] = $existingId;
+                }
+            }
+
+            foreach ($finalIds as $position => $id) {
+                Product::query()->whereKey($id)->update(['sort_order' => $position + 1]);
+            }
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
 
         return back()->with('success', 'Product order updated.');
     }
@@ -503,7 +548,7 @@ class ProductController extends Controller
             'slug' => ['required', 'string', 'max:180', 'alpha_dash', Rule::unique('products', 'slug')->ignore($ignoreId)],
             'item_type' => ['required', Rule::in(['part', 'car'])],
             'condition' => ['required', Rule::in(['new', 'reconditioned', 'used'])],
-            'category' => ['required', 'string', 'max:100'],
+            'category' => ['required', 'string', 'min:2', 'max:100', Rule::exists('product_categories', 'name')],
             'brand' => ['required', 'string', 'max:100'],
             'sku' => ['required', 'string', 'max:60', Rule::unique('products', 'sku')->ignore($ignoreId)],
             'price' => ['required', 'integer', 'min:0'],

@@ -1,3 +1,4 @@
+import { RentCarCategoryManager, type RentCarCategoryItem } from '@/components/admin/rent-car-category-manager';
 import { WebpImageUpload } from '@/components/admin/webp-image-upload';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Button } from '@/components/ui/button';
@@ -14,24 +15,33 @@ import { type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Loader2, Save } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeft, FolderCog, Loader2, Plus, Save } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
 interface RentCarFormProps {
     car: RentalVehicle | null;
+    categories?: RentCarCategoryItem[];
 }
+
+const FALLBACK_CATEGORIES: RentCarCategoryItem[] = [
+    { id: 1, name: 'Private Car', slug: 'private-car', sortOrder: 1, carsCount: 0, carModels: [] },
+    { id: 2, name: 'Noah Microbus', slug: 'noah-microbus', sortOrder: 2, carsCount: 0, carModels: [] },
+    { id: 3, name: 'HiAce Van', slug: 'hiace-van', sortOrder: 3, carsCount: 0, carModels: [] },
+    { id: 4, name: 'SUV', slug: 'suv', sortOrder: 4, carsCount: 0, carModels: [] },
+];
 
 const carSchema = z.object({
     models: z.string().min(2, 'Vehicle model name is required').max(120),
     slug: z.string().min(2, 'Slug is required').max(120),
-    category: z.enum(['Private Car', 'Noah Microbus', 'HiAce Van', 'SUV']),
+    category: z.string().min(2, 'Category is required').max(60),
     seatGroup: z.enum(['4', '7-8', '11-14']),
     bengali: z.string().max(150).optional(),
     passengers: z.string().min(2, 'Passenger capacity is required').max(100),
     luggage: z.string().min(2, 'Luggage info is required').max(100),
+    acLabel: z.string().max(60).optional(),
     image: z.string().max(500).optional(),
     description: z.string().min(10, 'Description must be at least 10 characters').max(1000),
     suitable: z.string().max(255).optional(),
@@ -40,6 +50,7 @@ const carSchema = z.object({
     fitnessExpiry: z.string().max(20).optional(),
     taxTokenExpiry: z.string().max(20).optional(),
     insuranceExpiry: z.string().max(20).optional(),
+    homeSlot: z.enum(['auto', '1', '2', '3']),
     isActive: z.boolean(),
 });
 
@@ -54,8 +65,9 @@ function toSlug(value: string): string {
         .replace(/-+/g, '-');
 }
 
-export default function AdminRentCarForm({ car }: RentCarFormProps) {
+export default function AdminRentCarForm({ car, categories }: RentCarFormProps) {
     const isEditing = Boolean(car?.id);
+    const activeCategories = categories && categories.length > 0 ? categories : FALLBACK_CATEGORIES;
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
@@ -65,17 +77,19 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
 
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
     const form = useForm<CarFormValues>({
         resolver: zodResolver(carSchema),
         defaultValues: {
             models: car?.models ?? '',
             slug: car?.slug ?? '',
-            category: car?.category ?? 'Private Car',
+            category: car?.category ?? activeCategories[0]?.name ?? 'Private Car',
             seatGroup: car?.seatGroup ?? '4',
             bengali: car?.bengali ?? '',
             passengers: car?.passengers ?? '4 Passengers + Chauffeur',
             luggage: car?.luggage ?? '3 Luggage Suitcases',
+            acLabel: car?.acLabel ?? '',
             image: car?.image ?? '/images/stock/photo-1549399542-7e3f8b79c341.webp',
             description: car?.desc ?? '',
             suitable: car?.suitable ?? '',
@@ -84,11 +98,21 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             fitnessExpiry: car?.fitnessExpiry ?? '',
             taxTokenExpiry: car?.taxTokenExpiry ?? '',
             insuranceExpiry: car?.insuranceExpiry ?? '',
+            homeSlot: car?.homeSlot ? (String(car.homeSlot) as '1' | '2' | '3') : 'auto',
             isActive: car?.isActive ?? true,
         },
     });
 
+    const watchedCategory = form.watch('category');
     const watchedSlug = toSlug(form.watch('slug') || form.watch('models') || 'new-car');
+
+    const categorySelectOptions = useMemo(() => {
+        const names = activeCategories.map((item) => item.name);
+        if (watchedCategory && !names.includes(watchedCategory)) {
+            return [watchedCategory, ...names];
+        }
+        return names;
+    }, [activeCategories, watchedCategory]);
 
     const onSubmit = (values: CarFormValues) => {
         setSubmitting(true);
@@ -101,6 +125,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             bengali: values.bengali || null,
             passengers: values.passengers,
             luggage: values.luggage,
+            ac_label: values.acLabel?.trim() || '',
             image: values.image || null,
             description: values.description,
             suitable: values.suitable || null,
@@ -109,6 +134,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
             fitness_expiry: values.fitnessExpiry || null,
             tax_token_expiry: values.taxTokenExpiry || null,
             insurance_expiry: values.insuranceExpiry || null,
+            home_slot: values.homeSlot === 'auto' ? '' : Number(values.homeSlot),
             is_active: values.isActive ? 1 : 0,
         };
 
@@ -220,20 +246,43 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                             name="category"
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel className="text-sm leading-6 font-semibold">Category</FormLabel>
-                                                    <Select onValueChange={field.onChange} value={field.value}>
-                                                        <FormControl>
-                                                            <SelectTrigger density="comfortable">
-                                                                <SelectValue />
-                                                            </SelectTrigger>
-                                                        </FormControl>
-                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                                            <SelectItem value="Private Car">Private Car</SelectItem>
-                                                            <SelectItem value="Noah Microbus">Noah Microbus</SelectItem>
-                                                            <SelectItem value="HiAce Van">HiAce Van</SelectItem>
-                                                            <SelectItem value="SUV">SUV</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <FormLabel className="text-sm leading-6 font-semibold">Category</FormLabel>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setCategoryManagerOpen(true)}
+                                                            className="text-primary hover:bg-primary/10 focus-visible:ring-ring inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-bold transition-colors outline-none focus-visible:ring-2"
+                                                        >
+                                                            <Plus className="h-3.5 w-3.5" />
+                                                            <span>New / Manage</span>
+                                                        </button>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <Select onValueChange={field.onChange} value={field.value}>
+                                                            <FormControl>
+                                                                <SelectTrigger density="comfortable" className="flex-1">
+                                                                    <SelectValue />
+                                                                </SelectTrigger>
+                                                            </FormControl>
+                                                            <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                                {categorySelectOptions.map((catName) => (
+                                                                    <SelectItem key={catName} value={catName}>
+                                                                        {catName}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            aria-label="Manage categories"
+                                                            title="Create or delete categories"
+                                                            onClick={() => setCategoryManagerOpen(true)}
+                                                            className="bg-card h-12 w-12 shrink-0 rounded-xl p-0 shadow-none"
+                                                        >
+                                                            <FolderCog className="h-4 w-4" />
+                                                        </Button>
+                                                    </div>
                                                     <FormMessage />
                                                 </FormItem>
                                             )}
@@ -277,7 +326,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                         )}
                                     />
 
-                                    <div className="grid gap-5 sm:grid-cols-2">
+                                    <div className="grid gap-5 sm:grid-cols-3">
                                         <FormField
                                             control={form.control}
                                             name="passengers"
@@ -285,7 +334,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                 <FormItem>
                                                     <FormLabel className="text-sm leading-6 font-semibold">Passengers Label</FormLabel>
                                                     <FormControl>
-                                                        <Input density="comfortable" placeholder="4 Passengers + Chauffeur" {...field} />
+                                                        <Input density="comfortable" placeholder="4 Seats" {...field} />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -299,7 +348,27 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                 <FormItem>
                                                     <FormLabel className="text-sm leading-6 font-semibold">Luggage Label</FormLabel>
                                                     <FormControl>
-                                                        <Input density="comfortable" placeholder="3 Luggage Suitcases" {...field} />
+                                                        <Input density="comfortable" placeholder="3 Bags" {...field} />
+                                                    </FormControl>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+
+                                        <FormField
+                                            control={form.control}
+                                            name="acLabel"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel className="text-sm leading-6 font-semibold">AC Badge (Optional)</FormLabel>
+                                                    <FormControl>
+                                                        <Input
+                                                            density="comfortable"
+                                                            placeholder={
+                                                                form.watch('category') === 'Private Car' ? 'Ice-Cold AC' : 'Dual AC'
+                                                            }
+                                                            {...field}
+                                                        />
                                                     </FormControl>
                                                     <FormMessage />
                                                 </FormItem>
@@ -460,6 +529,33 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                 <CardContent className="space-y-4 p-6 pt-0">
                                     <FormField
                                         control={form.control}
+                                        name="homeSlot"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel className="text-sm leading-6 font-semibold">Homepage 3-Card Slot</FormLabel>
+                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger density="comfortable">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                        <SelectItem value="auto">Auto (Latest Added)</SelectItem>
+                                                        <SelectItem value="1">Pin to Home Card #1</SelectItem>
+                                                        <SelectItem value="2">Pin to Home Card #2</SelectItem>
+                                                        <SelectItem value="3">Pin to Home Card #3</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                <p className="text-muted-foreground text-xs leading-5">
+                                                    Leave on Auto to feature the latest added cars, or pin this vehicle to slot #1, #2, or #3.
+                                                </p>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+
+                                    <FormField
+                                        control={form.control}
                                         name="isActive"
                                         render={({ field }) => (
                                             <FormItem className="border-border flex flex-row items-center gap-3 space-y-0 rounded-xl border p-3.5">
@@ -467,7 +563,7 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                                                     <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                                                 </FormControl>
                                                 <FormLabel className="cursor-pointer text-sm leading-6 font-semibold">
-                                                    Active &amp; visible on Rent Car page
+                                                    Active &amp; visible on website
                                                 </FormLabel>
                                             </FormItem>
                                         )}
@@ -488,6 +584,19 @@ export default function AdminRentCarForm({ car }: RentCarFormProps) {
                     </form>
                 </Form>
             </DashboardPage>
+
+            <RentCarCategoryManager
+                open={categoryManagerOpen}
+                onOpenChange={setCategoryManagerOpen}
+                categories={activeCategories}
+                selectedCategory={watchedCategory}
+                onSelectCategory={(nextCategory) =>
+                    form.setValue('category', nextCategory, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                    })
+                }
+            />
         </AppLayout>
     );
 }

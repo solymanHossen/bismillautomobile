@@ -1,15 +1,87 @@
 import { Button } from '@/components/ui/button';
+import { type RentalVehicle } from '@/pages/rent-car/index';
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowUpRight, Car, Luggage, Phone, Snowflake, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 interface FleetRentalProps {
     onSelectBookingMode: (mode: 'workshop' | 'rental', preset?: string) => void;
+    cars?: RentalVehicle[];
+}
+
+interface FleetCardItem {
+    id: string;
+    category: string;
+    models: string;
+    seats: string;
+    luggage: string;
+    ac: string;
+    image: string;
+    desc: string;
+    bookingPreset: string;
+}
+
+const DEFAULT_FLEET: FleetCardItem[] = [
+    {
+        id: 'private',
+        category: 'Private Car',
+        models: 'Toyota Allion, Premio, Corolla Axio',
+        seats: '4 Seats',
+        luggage: '3 Bags',
+        ac: 'Ice-Cold AC',
+        image: '/images/stock/photo-1549399542-7e3f8b79c341.webp',
+        desc: 'Executive air-conditioned sedans with plush interiors for city commuting, corporate delegations, and airport drops.',
+        bookingPreset: 'Private Car',
+    },
+    {
+        id: 'noah',
+        category: 'Noah Microbus',
+        models: 'Toyota Noah, Voxy Deluxe 7-8 Seater',
+        seats: '7–8 Seats',
+        luggage: '5 Bags',
+        ac: 'Dual AC',
+        image: '/images/stock/photo-1503376780353-7e6692767b70.webp',
+        desc: 'Spacious multi-purpose microbus with dual central AC and captain reclining seats for family vacations.',
+        bookingPreset: 'Noah Microbus',
+    },
+    {
+        id: 'hiace',
+        category: 'HiAce Van',
+        models: 'Toyota HiAce Super GL / Commuter',
+        seats: '11–14 Seats',
+        luggage: 'High Cargo',
+        ac: 'Dual AC',
+        image: '/images/stock/photo-1552519507-da3b142c6e3d.webp',
+        desc: 'Heavy-duty commercial commuter van built for factory groups, corporate shuttles, and long-distance tours.',
+        bookingPreset: 'HiAce Van',
+    },
+];
+
+function formatSeatsBadge(passengers: string): string {
+    const cleaned = passengers
+        .replace(/\s*\+\s*chauffeur\b/gi, '')
+        .replace(/(\d+)\s+to\s+(\d+)/gi, '$1–$2')
+        .replace(/\bpassengers\b/gi, 'Seats')
+        .replace(/\bpassenger\b/gi, 'Seat')
+        .trim();
+    return cleaned || passengers;
+}
+
+function formatLuggageBadge(luggage: string): string {
+    if (/high[-\s]*capacity\s+cargo/i.test(luggage)) {
+        return 'High Cargo';
+    }
+    const cleaned = luggage
+        .replace(/\b(large|luggage)\s+suitcases\b/gi, 'Bags')
+        .replace(/\bsuitcases\b/gi, 'Bags')
+        .replace(/\bsuitcase\b/gi, 'Bag')
+        .trim();
+    return cleaned || luggage;
 }
 
 function FleetImage({ src }: { src: string }) {
     const [failed, setFailed] = useState(false);
-    return failed ? (
+    return failed || !src ? (
         <div className="bg-muted text-muted-foreground flex size-full flex-col items-center justify-center gap-3 text-sm">
             <Car className="text-primary size-9" aria-hidden="true" />
             Image unavailable
@@ -28,43 +100,33 @@ function FleetImage({ src }: { src: string }) {
     );
 }
 
-export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
+export function FleetRental({ onSelectBookingMode, cars }: FleetRentalProps) {
     const { siteSettings } = usePage<{ [key: string]: unknown; siteSettings?: { rentalPhone?: string } }>().props;
     const rentalPhone = siteSettings?.rentalPhone || '01946-949100';
     const digits = rentalPhone.replace(/[^0-9]/g, '');
     const phoneHref = `tel:${digits.startsWith('880') ? '+' : digits.startsWith('0') ? '+88' : ''}${digits}`;
-    const fleet = [
-        {
-            id: 'private',
-            category: 'Private Car',
-            models: 'Toyota Allion, Premio, Corolla Axio',
-            seats: '4 Seats',
-            luggage: '3 Bags',
-            ac: 'Ice-Cold AC',
-            image: '/images/stock/photo-1549399542-7e3f8b79c341.webp',
-            desc: 'Executive air-conditioned sedans with plush interiors for city commuting, corporate delegations, and airport drops.',
-        },
-        {
-            id: 'noah',
-            category: 'Noah Microbus',
-            models: 'Toyota Noah, Voxy Deluxe 7-8 Seater',
-            seats: '7–8 Seats',
-            luggage: '5 Bags',
-            ac: 'Dual AC',
-            image: '/images/stock/photo-1503376780353-7e6692767b70.webp',
-            desc: 'Spacious multi-purpose microbus with dual central AC and captain reclining seats for family vacations.',
-        },
-        {
-            id: 'hiace',
-            category: 'HiAce Van',
-            models: 'Toyota HiAce Super GL / Commuter',
-            seats: '11–14 Seats',
-            luggage: 'High Cargo',
-            ac: 'Dual AC',
-            image: '/images/stock/photo-1552519507-da3b142c6e3d.webp',
-            desc: 'Heavy-duty commercial commuter van built for factory groups, corporate shuttles, and long-distance tours.',
-        },
-    ];
+
+    const fleet = useMemo<FleetCardItem[]>(() => {
+        if (cars === undefined) {
+            return DEFAULT_FLEET;
+        }
+
+        return cars.slice(0, 3).map((car) => ({
+            id: car.slug || String(car.id),
+            category: car.category,
+            models: car.models,
+            seats: formatSeatsBadge(car.passengers),
+            luggage: formatLuggageBadge(car.luggage),
+            ac: car.ac || (car.category === 'Private Car' ? 'Ice-Cold AC' : 'Dual AC'),
+            image: car.image,
+            desc: car.desc,
+            bookingPreset: car.models || car.category,
+        }));
+    }, [cars]);
+
+    if (fleet.length === 0) {
+        return null;
+    }
 
     return (
         <section
@@ -110,7 +172,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                         >
                             <Link
                                 href={`/rent-car?category=${encodeURIComponent(item.category)}`}
-                                aria-label={`Explore ${item.category}`}
+                                aria-label={`Explore ${item.models}`}
                                 className="group focus-visible:ring-primary relative block aspect-[16/10] overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset"
                             >
                                 <FleetImage key={item.image} src={item.image} />
@@ -162,7 +224,7 @@ export function FleetRental({ onSelectBookingMode }: FleetRentalProps) {
                                 </a>
                                 <Button
                                     type="button"
-                                    onClick={() => onSelectBookingMode('rental', item.category)}
+                                    onClick={() => onSelectBookingMode('rental', item.bookingPreset)}
                                     className="h-12 w-full gap-2 rounded-xl px-4 text-base font-bold shadow-none transition-colors motion-reduce:transition-none"
                                 >
                                     Book {item.category}

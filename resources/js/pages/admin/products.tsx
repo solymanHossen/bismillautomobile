@@ -1,3 +1,11 @@
+import { ProductCategoryManager, type ProductCategoryItem } from '@/components/admin/product-category-manager';
+import {
+    SortableDroppedBadge,
+    SortableFloatingOverlayCard,
+    SortableRankHandle,
+    SortableToolbarStatus,
+    useOptimisticReorder,
+} from '@/components/admin/sortable-data-list';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -6,16 +14,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Sortable, SortableContent, SortableItem, SortableOverlay } from '@/components/ui/sortable';
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
+import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, FolderCog, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface AdminProductsProps {
     products: AutoProduct[];
+    categories?: ProductCategoryItem[];
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -23,14 +34,32 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Products', href: '/admin/products' },
 ];
 
-export default function AdminProducts({ products }: AdminProductsProps) {
+export default function AdminProducts({ products, categories = [] }: AdminProductsProps) {
     const [productSearch, setProductSearch] = useState('');
     const [typeFilter, setTypeFilter] = useState<'all' | 'part' | 'car'>('all');
     const [deleteTarget, setDeleteTarget] = useState<AutoProduct | null>(null);
+    const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+
+    const isSearchFiltered = Boolean(productSearch.trim());
+
+    const {
+        orderedItems: orderedProducts,
+        activeDragId,
+        setActiveDragId,
+        overDragId,
+        setOverDragId,
+        recentlyDroppedId,
+        syncStatus,
+        commitVisibleReorder,
+        moveVisibleByIndex,
+    } = useOptimisticReorder({
+        items: products,
+        endpoint: '/admin/products/reorder',
+    });
 
     const searchedProducts = useMemo(() => {
         const q = productSearch.trim().toLowerCase();
-        return products.filter((p) => {
+        return orderedProducts.filter((p) => {
             const matchesSearch =
                 !q ||
                 p.name.toLowerCase().includes(q) ||
@@ -39,9 +68,21 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                 p.sku.toLowerCase().includes(q);
             return matchesSearch;
         });
-    }, [products, productSearch]);
+    }, [orderedProducts, productSearch]);
     const typeCounts = useMemo(() => countItemsBy(searchedProducts, (p) => p.itemType ?? 'part'), [searchedProducts]);
     const filteredProducts = searchedProducts.filter((p) => typeFilter === 'all' || (p.itemType ?? 'part') === typeFilter);
+
+    const dragFromRank = useMemo(() => {
+        if (activeDragId === null) return undefined;
+        const idx = filteredProducts.findIndex((p) => (p.id ?? p.slug) === activeDragId);
+        return idx >= 0 ? idx + 1 : undefined;
+    }, [activeDragId, filteredProducts]);
+
+    const dragToRank = useMemo(() => {
+        if (overDragId === null) return dragFromRank;
+        const idx = filteredProducts.findIndex((p) => (p.id ?? p.slug) === overDragId);
+        return idx >= 0 ? idx + 1 : dragFromRank;
+    }, [overDragId, filteredProducts, dragFromRank]);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -58,25 +99,46 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                         </DashboardPageDescription>
                     </div>
 
-                    <Button size="comfortable" asChild className="gap-1.5 self-start sm:self-center">
-                        <Link href="/admin/products/create">
-                            <Plus className="h-4 w-4" />
-                            <span>Add Product</span>
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="comfortable"
+                            onClick={() => setCategoryManagerOpen(true)}
+                            className="gap-1.5"
+                        >
+                            <FolderCog className="h-4 w-4" />
+                            <span>Categories ({categories.length})</span>
+                        </Button>
+                        <Button size="comfortable" asChild className="gap-1.5">
+                            <Link href="/admin/products/create">
+                                <Plus className="h-4 w-4" />
+                                <span>Add Product</span>
+                            </Link>
+                        </Button>
+                    </div>
                 </DashboardPageHeader>
                 <Card variant="panel" className="overflow-hidden">
                     <CardContent className="p-0">
                         <DataListToolbar>
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="relative w-full sm:max-w-xs">
-                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                    <Input
-                                        density="comfortable"
-                                        value={productSearch}
-                                        onChange={(e) => setProductSearch(e.target.value)}
-                                        placeholder="Search part, car, brand, SKU..."
-                                        className="pl-9"
+                            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                                    <div className="relative w-full sm:w-72">
+                                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                        <Input
+                                            density="comfortable"
+                                            value={productSearch}
+                                            onChange={(e) => setProductSearch(e.target.value)}
+                                            placeholder="Search part, car, brand, SKU..."
+                                            className="pl-9"
+                                        />
+                                    </div>
+                                    <SortableToolbarStatus
+                                        isDragging={activeDragId !== null}
+                                        syncStatus={syncStatus}
+                                        disabled={isSearchFiltered}
+                                        fromRank={dragFromRank}
+                                        toRank={dragToRank}
                                     />
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
@@ -104,103 +166,167 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                         {filteredProducts.length === 0 ? (
                             <DataListEmpty>No products found.</DataListEmpty>
                         ) : (
-                            <DataList>
-                                {filteredProducts.map((product, index) => (
-                                    <DataListRow key={product.slug} className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                                        <div className="flex min-w-0 items-start gap-3.5">
-                                            <div className="border-border bg-muted h-14 w-16 shrink-0 overflow-hidden rounded-xl border">
-                                                <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
-                                            </div>
-                                            <div className="min-w-0 space-y-1">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-foreground text-base font-bold">{product.name}</span>
-                                                    <Badge
-                                                        variant="outline"
-                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
-                                                    >
-                                                        {product.itemType === 'car' ? `Car (${product.condition ?? 'used'})` : 'Part'}
-                                                    </Badge>
-                                                    <Badge
-                                                        variant={product.isActive ? 'soft' : 'secondary'}
-                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
-                                                    >
-                                                        {product.isActive ? product.stockStatus : 'Hidden'}
-                                                    </Badge>
-                                                </div>
-                                                <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                                                    <span className="text-primary font-mono font-bold">{product.price}</span>
-                                                    <span>•</span>
-                                                    <span>{product.brand}</span>
-                                                    <span>•</span>
-                                                    <span className="font-mono">{product.sku}</span>
-                                                    <span>•</span>
-                                                    <span>Qty: {product.stockQty ?? 0}</span>
-                                                </div>
-                                            </div>
-                                        </div>
+                            <Sortable
+                                value={filteredProducts}
+                                getItemValue={(item) => item.id ?? item.slug}
+                                onDragStart={(id) => setActiveDragId(id)}
+                                onDragOver={(id) => setOverDragId(id)}
+                                onDragEnd={() => {
+                                    setActiveDragId(null);
+                                    setOverDragId(null);
+                                }}
+                                onMove={({ items: reordered, activeIndex }) => {
+                                    commitVisibleReorder(reordered, filteredProducts[activeIndex]?.id);
+                                }}
+                            >
+                                <SortableContent asChild>
+                                    <DataList>
+                                        {filteredProducts.map((product, index) => {
+                                            const itemKey = product.id ?? product.slug;
+                                            const isRecentlyDropped =
+                                                recentlyDroppedId !== null && recentlyDroppedId === String(product.id);
 
-                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                            <Button
-                                                aria-label="Move up"
-                                                variant="outline"
-                                                size="icon-lg"
-                                                disabled={index === 0 || Boolean(productSearch) || typeFilter !== 'all'}
-                                                onClick={() =>
-                                                    router.patch(`/admin/products/${product.id}/move`, { direction: 'up' }, { preserveScroll: true })
-                                                }
-                                            >
-                                                <ArrowUp className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                                aria-label="Move down"
-                                                variant="outline"
-                                                size="icon-lg"
-                                                disabled={index === filteredProducts.length - 1 || Boolean(productSearch) || typeFilter !== 'all'}
-                                                onClick={() =>
-                                                    router.patch(
-                                                        `/admin/products/${product.id}/move`,
-                                                        { direction: 'down' },
-                                                        { preserveScroll: true },
-                                                    )
-                                                }
-                                            >
-                                                <ArrowDown className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="comfortable"
-                                                onClick={() => router.patch(`/admin/products/${product.id}/toggle`, {}, { preserveScroll: true })}
-                                                className="gap-1.5"
-                                            >
-                                                {product.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                                                <span>{product.isActive ? 'Hide' : 'Show'}</span>
-                                            </Button>
-                                            {product.isActive && (
-                                                <Button variant="outline" size="comfortable" asChild className="gap-1.5">
-                                                    <a href={`/products/${product.slug}`} target="_blank" rel="noreferrer">
-                                                        <ExternalLink className="h-3.5 w-3.5" />
-                                                        <span>View</span>
-                                                    </a>
-                                                </Button>
-                                            )}
-                                            <Button variant="secondary" size="comfortable" asChild className="gap-1.5">
-                                                <Link href={`/admin/products/${product.id}/edit`}>
-                                                    <Pencil className="h-3.5 w-3.5" />
-                                                    <span>Edit</span>
-                                                </Link>
-                                            </Button>
-                                            <Button
-                                                aria-label="Delete item"
-                                                variant="destructive"
-                                                size="icon-lg"
-                                                onClick={() => setDeleteTarget(product)}
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </DataListRow>
-                                ))}
-                            </DataList>
+                                            return (
+                                                <SortableItem
+                                                    key={product.slug}
+                                                    value={itemKey}
+                                                    dragOnRow={!isSearchFiltered}
+                                                    disabled={isSearchFiltered}
+                                                    asChild
+                                                >
+                                                    <DataListRow
+                                                        className={cn(
+                                                            'group/row relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between',
+                                                            'data-[dragging]:border-primary/45 data-[dragging]:bg-primary/[0.045] data-[dragging]:ring-primary/35 data-[dragging]:rounded-2xl data-[dragging]:opacity-35 data-[dragging]:ring-2 data-[dragging]:ring-inset',
+                                                            isRecentlyDropped && 'bg-primary/[0.045] ring-primary/25 ring-1 ring-inset',
+                                                        )}
+                                                    >
+                                                        <div className="flex min-w-0 items-start gap-3">
+                                                            <SortableRankHandle
+                                                                label={product.name}
+                                                                rank={index + 1}
+                                                                total={filteredProducts.length}
+                                                                currentIndex={index}
+                                                                disabled={isSearchFiltered}
+                                                                onMoveAction={(targetIdx) =>
+                                                                    moveVisibleByIndex(filteredProducts, index, targetIdx)
+                                                                }
+                                                            />
+                                                            <div className="border-border bg-muted h-14 w-16 shrink-0 overflow-hidden rounded-xl border">
+                                                                <img
+                                                                    src={product.image}
+                                                                    alt={product.name}
+                                                                    draggable={false}
+                                                                    className="h-full w-full object-cover select-none"
+                                                                />
+                                                            </div>
+                                                            <div className="min-w-0 space-y-1">
+                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                    <span className="text-foreground text-base font-bold">{product.name}</span>
+                                                                    <Badge
+                                                                        variant="outline"
+                                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                                    >
+                                                                        {product.itemType === 'car'
+                                                                            ? `Car (${product.condition ?? 'used'})`
+                                                                            : 'Part'}
+                                                                    </Badge>
+                                                                    <Badge
+                                                                        variant={product.isActive ? 'soft' : 'secondary'}
+                                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold"
+                                                                    >
+                                                                        {product.isActive ? product.stockStatus : 'Hidden'}
+                                                                    </Badge>
+                                                                    <SortableDroppedBadge visible={isRecentlyDropped} />
+                                                                </div>
+                                                                <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                                                                    <span className="text-primary font-mono font-bold">{product.price}</span>
+                                                                    <span>•</span>
+                                                                    <span>{product.category}</span>
+                                                                    <span>•</span>
+                                                                    <span>{product.brand}</span>
+                                                                    <span>•</span>
+                                                                    <span className="font-mono">{product.sku}</span>
+                                                                    <span>•</span>
+                                                                    <span>Qty: {product.stockQty ?? 0}</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                                            <Button
+                                                                aria-label="Move up"
+                                                                variant="outline"
+                                                                size="icon-lg"
+                                                                disabled={index === 0 || isSearchFiltered}
+                                                                onClick={() => moveVisibleByIndex(filteredProducts, index, index - 1)}
+                                                            >
+                                                                <ArrowUp className="h-4 w-4" />
+                                                            </Button>
+                                                            <Button
+                                                                aria-label="Move down"
+                                                                variant="outline"
+                                                                size="icon-lg"
+                                                                disabled={index === filteredProducts.length - 1 || isSearchFiltered}
+                                                                onClick={() => moveVisibleByIndex(filteredProducts, index, index + 1)}
+                                                            >
+                                                                <ArrowDown className="h-4 w-4" />
+                                                            </Button>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="comfortable"
+                                                                onClick={() =>
+                                                                    router.patch(`/admin/products/${product.id}/toggle`, {}, { preserveScroll: true })
+                                                                }
+                                                                className="gap-1.5"
+                                                            >
+                                                                {product.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                                                <span>{product.isActive ? 'Hide' : 'Show'}</span>
+                                                            </Button>
+                                                            {product.isActive && (
+                                                                <Button variant="outline" size="comfortable" asChild className="gap-1.5">
+                                                                    <a href={`/products/${product.slug}`} target="_blank" rel="noreferrer">
+                                                                        <ExternalLink className="h-3.5 w-3.5" />
+                                                                        <span>View</span>
+                                                                    </a>
+                                                                </Button>
+                                                            )}
+                                                            <Button variant="secondary" size="comfortable" asChild className="gap-1.5">
+                                                                <Link href={`/admin/products/${product.id}/edit`}>
+                                                                    <Pencil className="h-3.5 w-3.5" />
+                                                                    <span>Edit</span>
+                                                                </Link>
+                                                            </Button>
+                                                            <Button
+                                                                aria-label="Delete item"
+                                                                variant="destructive"
+                                                                size="icon-lg"
+                                                                onClick={() => setDeleteTarget(product)}
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </DataListRow>
+                                                </SortableItem>
+                                            );
+                                        })}
+                                    </DataList>
+                                </SortableContent>
+
+                                <SortableOverlay<AutoProduct>>
+                                    {({ item, fromIndex, toIndex }) =>
+                                        item ? (
+                                            <SortableFloatingOverlayCard
+                                                image={item.image}
+                                                title={item.name}
+                                                subtitle={`${item.price} • ${item.category} • ${item.brand}`}
+                                                fromIndex={fromIndex}
+                                                toIndex={toIndex}
+                                            />
+                                        ) : null
+                                    }
+                                </SortableOverlay>
+                            </Sortable>
                         )}
                     </CardContent>
                 </Card>
@@ -234,6 +360,7 @@ export default function AdminProducts({ products }: AdminProductsProps) {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <ProductCategoryManager open={categoryManagerOpen} onOpenChange={setCategoryManagerOpen} categories={categories} />
         </AppLayout>
     );
 }
