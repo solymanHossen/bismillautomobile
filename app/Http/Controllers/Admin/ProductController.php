@@ -9,6 +9,7 @@ use App\Models\ProductOrder;
 use App\Models\StockMovement;
 use App\Services\AuditLogger;
 use App\Services\PaymentSettings;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -284,7 +285,7 @@ class ProductController extends Controller
         return back()->with('success', 'Product order updated.');
     }
 
-    public function reorder(Request $request): RedirectResponse
+    public function reorder(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
@@ -311,6 +312,10 @@ class ProductController extends Controller
                 Product::query()->whereKey($id)->update(['sort_order' => $position + 1]);
             }
         });
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
 
         return back()->with('success', 'Product order updated.');
     }

@@ -2,42 +2,103 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { arrayMove, SortableItemHandle } from '@/components/ui/sortable';
 import { cn } from '@/lib/utils';
 import { type UniqueIdentifier } from '@dnd-kit/core';
-import { ArrowDown, ArrowRight, ArrowUp, CheckCircle2, ChevronsDown, ChevronsUp, GripVertical, Loader2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Check, CheckCircle2, ChevronsDown, ChevronsUp, GripVertical, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+
+function buildCsrfHeaders(): Headers {
+    const headers = new Headers({
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+    });
+
+    const xsrfCookie = document.cookie.split('; ').find((entry) => entry.startsWith('XSRF-TOKEN='));
+    if (xsrfCookie) {
+        headers.set('X-XSRF-TOKEN', decodeURIComponent(xsrfCookie.substring('XSRF-TOKEN='.length)));
+    } else {
+        const metaToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+        if (metaToken) {
+            headers.set('X-CSRF-TOKEN', metaToken);
+        }
+    }
+
+    return headers;
+}
+
+export type ReorderSyncStatus = 'idle' | 'saving' | 'saved';
 
 interface UseOptimisticReorderOptions<T extends { id?: number | string }> {
     items: T[];
-    onSaveOrder: (orderedIds: number[]) => void;
+    endpoint: string;
 }
 
 export function useOptimisticReorder<T extends { id?: number | string }>({
     items,
-    onSaveOrder,
+    endpoint,
 }: UseOptimisticReorderOptions<T>) {
     const [orderedItems, setOrderedItems] = useState<T[]>(items);
     const [activeDragId, setActiveDragId] = useState<UniqueIdentifier | null>(null);
     const [overDragId, setOverDragId] = useState<UniqueIdentifier | null>(null);
     const [recentlyDroppedId, setRecentlyDroppedId] = useState<string | null>(null);
+    const [syncStatus, setSyncStatus] = useState<ReorderSyncStatus>('idle');
 
     const orderedRef = useRef<T[]>(items);
-    const onSaveRef = useRef(onSaveOrder);
+    const lastConfirmedRef = useRef<T[]>(items);
+    const prevPropsRef = useRef<T[]>(items);
+    const mutationSeqRef = useRef<number>(0);
+    const inFlightCountRef = useRef<number>(0);
+    const abortControllerRef = useRef<AbortController | null>(null);
     const dropTimerRef = useRef<number | null>(null);
+    const savedBadgeTimerRef = useRef<number | null>(null);
 
     orderedRef.current = orderedItems;
-    onSaveRef.current = onSaveOrder;
 
+    // Reconcile ONLY when the server actually delivers a new `items` prop reference
+    // (e.g. item created, deleted, hidden/shown, or category renamed). Never runs on drag end!
     useEffect(() => {
-        if (activeDragId === null) {
-            setOrderedItems(items);
+        if (prevPropsRef.current === items) return;
+        prevPropsRef.current = items;
+
+        if (inFlightCountRef.current > 0) {
+            const freshById = new Map<string, T>();
+            for (const item of items) {
+                freshById.set(String(item.id), item);
+            }
+
+            const seen = new Set<string>();
+            const merged: T[] = [];
+
+            for (const current of orderedRef.current) {
+                const key = String(current.id);
+                const fresh = freshById.get(key);
+                if (fresh) {
+                    merged.push(fresh);
+                    seen.add(key);
+                }
+            }
+
+            for (const item of items) {
+                const key = String(item.id);
+                if (!seen.has(key)) {
+                    merged.push(item);
+                }
+            }
+
+            orderedRef.current = merged;
+            setOrderedItems(merged);
+        } else {
             orderedRef.current = items;
+            lastConfirmedRef.current = items;
+            setOrderedItems(items);
         }
-    }, [items, activeDragId]);
+    }, [items]);
 
     useEffect(() => {
         return () => {
-            if (dropTimerRef.current !== null) {
-                window.clearTimeout(dropTimerRef.current);
-            }
+            abortControllerRef.current?.abort();
+            if (dropTimerRef.current !== null) window.clearTimeout(dropTimerRef.current);
+            if (savedBadgeTimerRef.current !== null) window.clearTimeout(savedBadgeTimerRef.current);
         };
     }, []);
 
@@ -49,12 +110,75 @@ export function useOptimisticReorder<T extends { id?: number | string }>({
         }
         dropTimerRef.current = window.setTimeout(() => {
             setRecentlyDroppedId(null);
-        }, 850);
+        }, 900);
     }, []);
 
+    const persistOptimisticOrder = useCallback(
+        async (nextOrdered: T[]) => {
+            const ids = nextOrdered
+                .map((item) => Number(item.id))
+                .filter((id) => !Number.isNaN(id) && id > 0);
+
+            if (ids.length === 0) return;
+
+            // Cancel any superseded in-flight reorder request (latest-wins)
+            abortControllerRef.current?.abort();
+            const controller = new AbortController();
+            abortControllerRef.current = controller;
+
+            const seq = ++mutationSeqRef.current;
+            inFlightCountRef.current += 1;
+
+            if (savedBadgeTimerRef.current !== null) {
+                window.clearTimeout(savedBadgeTimerRef.current);
+                savedBadgeTimerRef.current = null;
+            }
+            setSyncStatus('saving');
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'PATCH',
+                    headers: buildCsrfHeaders(),
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    body: JSON.stringify({ ids }),
+                    signal: controller.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                if (seq === mutationSeqRef.current) {
+                    lastConfirmedRef.current = nextOrdered;
+                    setSyncStatus('saved');
+                    savedBadgeTimerRef.current = window.setTimeout(() => {
+                        setSyncStatus('idle');
+                    }, 1500);
+                }
+            } catch (error) {
+                if (error instanceof DOMException && error.name === 'AbortError') {
+                    return;
+                }
+
+                // Roll back to last server-confirmed snapshot if this was the latest mutation
+                if (seq === mutationSeqRef.current) {
+                    const fallback = lastConfirmedRef.current;
+                    orderedRef.current = fallback;
+                    setOrderedItems(fallback);
+                    setSyncStatus('idle');
+                    toast.error('Could not save the new order. Reverted changes.');
+                }
+            } finally {
+                inFlightCountRef.current = Math.max(0, inFlightCountRef.current - 1);
+            }
+        },
+        [endpoint],
+    );
+
     /**
-     * Commit a new order of the currently visible subset while preserving
-     * non-visible items (e.g. when a type tab filter is active) in their positions.
+     * Immediately (0ms) apply the new order optimistically in UI state,
+     * then silently persist to the database in the background.
      */
     const commitVisibleReorder = useCallback(
         (reorderedVisible: T[], movedItemId?: number | string) => {
@@ -71,14 +195,9 @@ export function useOptimisticReorder<T extends { id?: number | string }>({
             orderedRef.current = merged;
             setOrderedItems(merged);
             triggerDropFlash(movedItemId);
-
-            const nextIds = merged
-                .map((item) => Number(item.id))
-                .filter((id) => !Number.isNaN(id) && id > 0);
-
-            onSaveRef.current(nextIds);
+            void persistOptimisticOrder(merged);
         },
-        [triggerDropFlash],
+        [triggerDropFlash, persistOptimisticOrder],
     );
 
     const moveVisibleByIndex = useCallback(
@@ -101,12 +220,12 @@ export function useOptimisticReorder<T extends { id?: number | string }>({
 
     return {
         orderedItems,
-        setOrderedItems,
         activeDragId,
         setActiveDragId,
         overDragId,
         setOverDragId,
         recentlyDroppedId,
+        syncStatus,
         commitVisibleReorder,
         moveVisibleByIndex,
     };
@@ -114,7 +233,7 @@ export function useOptimisticReorder<T extends { id?: number | string }>({
 
 interface SortableToolbarStatusProps {
     isDragging: boolean;
-    isSaving?: boolean;
+    syncStatus?: ReorderSyncStatus;
     disabled?: boolean;
     fromRank?: number;
     toRank?: number;
@@ -122,7 +241,7 @@ interface SortableToolbarStatusProps {
 
 export function SortableToolbarStatus({
     isDragging,
-    isSaving = false,
+    syncStatus = 'idle',
     disabled = false,
     fromRank,
     toRank,
@@ -147,11 +266,20 @@ export function SortableToolbarStatus({
         );
     }
 
-    if (isSaving) {
+    if (syncStatus === 'saving') {
         return (
             <span className="bg-muted text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold">
                 <Loader2 className="text-primary h-3.5 w-3.5 animate-spin" />
-                <span>Saving order...</span>
+                <span>Syncing order...</span>
+            </span>
+        );
+    }
+
+    if (syncStatus === 'saved') {
+        return (
+            <span className="animate-in fade-in inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-xs font-bold text-emerald-700 duration-150 dark:text-emerald-400">
+                <Check className="h-3.5 w-3.5" />
+                <span>Order saved</span>
             </span>
         );
     }

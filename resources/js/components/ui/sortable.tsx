@@ -197,9 +197,6 @@ function Sortable<T>({
         (event: DragEndEvent) => {
             const { active, over } = event;
             document.body.style.cursor = '';
-            setActiveId(null);
-            setOverId(null);
-            onDragEnd?.();
 
             if (over && active.id !== over.id) {
                 const activeIndex = value.findIndex((item) => getItemValue(item) === active.id);
@@ -214,6 +211,10 @@ function Sortable<T>({
                     }
                 }
             }
+
+            setActiveId(null);
+            setOverId(null);
+            onDragEnd?.();
         },
         [value, getItemValue, onMove, onValueChange, onDragEnd],
     );

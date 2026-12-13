@@ -48,35 +48,22 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
     const [carSearch, setCarSearch] = useState('');
     const [deleteTarget, setDeleteTarget] = useState<RentalVehicle | null>(null);
     const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
-    const [isSavingOrder, setIsSavingOrder] = useState(false);
 
     const isSearchFiltered = Boolean(carSearch.trim());
 
     const {
         orderedItems: orderedCars,
-        setOrderedItems: setOrderedCars,
         activeDragId,
         setActiveDragId,
         overDragId,
         setOverDragId,
         recentlyDroppedId,
+        syncStatus,
         commitVisibleReorder,
         moveVisibleByIndex,
     } = useOptimisticReorder({
         items: cars,
-        onSaveOrder: (ids) => {
-            setIsSavingOrder(true);
-            router.patch(
-                '/admin/rent-cars/reorder',
-                { ids },
-                {
-                    preserveScroll: true,
-                    preserveState: true,
-                    onError: () => setOrderedCars(cars),
-                    onFinish: () => setIsSavingOrder(false),
-                },
-            );
-        },
+        endpoint: '/admin/rent-cars/reorder',
     });
 
     const homePreviewById = useMemo(() => {
@@ -260,7 +247,7 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
                                 </div>
                                 <SortableToolbarStatus
                                     isDragging={activeDragId !== null}
-                                    isSaving={isSavingOrder}
+                                    syncStatus={syncStatus}
                                     disabled={isSearchFiltered}
                                     fromRank={dragFromRank}
                                     toRank={dragToRank}

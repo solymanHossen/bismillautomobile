@@ -39,35 +39,22 @@ export default function AdminProducts({ products, categories = [] }: AdminProduc
     const [typeFilter, setTypeFilter] = useState<'all' | 'part' | 'car'>('all');
     const [deleteTarget, setDeleteTarget] = useState<AutoProduct | null>(null);
     const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
-    const [isSavingOrder, setIsSavingOrder] = useState(false);
 
     const isSearchFiltered = Boolean(productSearch.trim());
 
     const {
         orderedItems: orderedProducts,
-        setOrderedItems: setOrderedProducts,
         activeDragId,
         setActiveDragId,
         overDragId,
         setOverDragId,
         recentlyDroppedId,
+        syncStatus,
         commitVisibleReorder,
         moveVisibleByIndex,
     } = useOptimisticReorder({
         items: products,
-        onSaveOrder: (ids) => {
-            setIsSavingOrder(true);
-            router.patch(
-                '/admin/products/reorder',
-                { ids },
-                {
-                    preserveScroll: true,
-                    preserveState: true,
-                    onError: () => setOrderedProducts(products),
-                    onFinish: () => setIsSavingOrder(false),
-                },
-            );
-        },
+        endpoint: '/admin/products/reorder',
     });
 
     const searchedProducts = useMemo(() => {
@@ -148,7 +135,7 @@ export default function AdminProducts({ products, categories = [] }: AdminProduc
                                     </div>
                                     <SortableToolbarStatus
                                         isDragging={activeDragId !== null}
-                                        isSaving={isSavingOrder}
+                                        syncStatus={syncStatus}
                                         disabled={isSearchFiltered}
                                         fromRank={dragFromRank}
                                         toRank={dragToRank}
