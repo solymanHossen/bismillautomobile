@@ -63,7 +63,6 @@ export function RentCarCategoryManager({
                 onSuccess: () => {
                     setNewName('');
                     onSelectCategory?.(cleaned);
-                    toast.success(`Category "${cleaned}" added and selected.`);
                 },
                 onError: (errors) => {
                     const first = Object.values(errors)[0];
@@ -103,7 +102,6 @@ export function RentCarCategoryManager({
                         onSelectCategory?.(cleaned);
                     }
                     setEditingId(null);
-                    toast.success(`Category renamed to "${cleaned}".`);
                 },
                 onError: (errors) => {
                     const first = Object.values(errors)[0];
@@ -152,11 +150,6 @@ export function RentCarCategoryManager({
                 if (selectedCategory === cat.name && targetCategory) {
                     onSelectCategory?.(targetCategory.name);
                 }
-                toast.success(
-                    needsReassign && targetCategory
-                        ? `"${cat.name}" deleted and ${cat.carsCount} vehicle(s) moved to "${targetCategory.name}".`
-                        : `Category "${cat.name}" deleted.`,
-                );
             },
             onError: (errors) => {
                 const first = Object.values(errors)[0];
