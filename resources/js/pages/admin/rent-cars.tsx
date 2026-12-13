@@ -282,7 +282,7 @@ export default function AdminRentCars({ cars, homeCars = [], categories = [] }: 
                                                 <SortableItem
                                                     key={car.slug}
                                                     value={car.id}
-                                                    asHandle={!isSearchFiltered}
+                                                    dragOnRow={!isSearchFiltered}
                                                     disabled={isSearchFiltered}
                                                     asChild
                                                 >

@@ -308,12 +308,14 @@ function useSortableItemContext(consumerName: string) {
 export interface SortableItemProps extends React.ComponentPropsWithoutRef<'div'> {
     value: UniqueIdentifier;
     asHandle?: boolean;
+    /** Attach pointer drag listeners to the row container without setting role="button" (use when a SortableItemHandle is present). */
+    dragOnRow?: boolean;
     asChild?: boolean;
     disabled?: boolean;
 }
 
 const SortableItem = React.forwardRef<HTMLDivElement, SortableItemProps>(
-    ({ value, asHandle = false, asChild = false, disabled = false, className, style, ...props }, forwardedRef) => {
+    ({ value, asHandle = false, dragOnRow = false, asChild = false, disabled = false, className, style, ...props }, forwardedRef) => {
         const { flatCursor } = useSortableRootContext('SortableItem');
 
         const {
@@ -368,6 +370,8 @@ const SortableItem = React.forwardRef<HTMLDivElement, SortableItemProps>(
 
         const Comp = asChild ? Slot : 'div';
 
+        const rowInteractive = (asHandle || dragOnRow) && !disabled;
+
         return (
             <SortableItemContext.Provider value={itemContext}>
                 <Comp
@@ -377,10 +381,10 @@ const SortableItem = React.forwardRef<HTMLDivElement, SortableItemProps>(
                     data-disabled={disabled ? '' : undefined}
                     style={composedStyle}
                     {...(asHandle && !disabled ? attributes : {})}
-                    {...(asHandle && !disabled ? listeners : {})}
+                    {...(rowInteractive ? listeners : {})}
                     className={cn(
                         isDragging && 'z-10',
-                        asHandle && !disabled && (flatCursor ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'),
+                        rowInteractive && (flatCursor ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'),
                         className,
                     )}
                     {...props}

@@ -190,7 +190,7 @@ export default function AdminProducts({ products, categories = [] }: AdminProduc
                                                 <SortableItem
                                                     key={product.slug}
                                                     value={itemKey}
-                                                    asHandle={!isSearchFiltered}
+                                                    dragOnRow={!isSearchFiltered}
                                                     disabled={isSearchFiltered}
                                                     asChild
                                                 >
