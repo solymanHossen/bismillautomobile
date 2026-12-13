@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowUp, Globe, MapPin, MessageCircle, Phone, Youtube } from 'lucide-react';
+import { ArrowUp, ChevronRight, Globe, MapPin, MessageCircle, Phone, Youtube } from 'lucide-react';
 import { BrandLogo } from './brand-logo';
 
 interface SocialLinkItem {
@@ -24,20 +24,20 @@ interface FooterSettings {
 function socialBrandClasses(platform: string): string {
     switch (platform.toLowerCase()) {
         case 'facebook':
-            return 'bg-[#1877F2]/12 text-[#1877F2] hover:bg-[#1877F2] hover:text-white hover:shadow-[#1877F2]/30';
+            return 'hover:border-[#1877F2]/60 hover:bg-[#1877F2] hover:text-white hover:shadow-[0_6px_18px_-4px_rgba(24,119,242,0.55)]';
         case 'youtube':
-            return 'bg-[#FF0000]/12 text-[#FF0000] hover:bg-[#FF0000] hover:text-white hover:shadow-[#FF0000]/30';
+            return 'hover:border-[#FF0000]/60 hover:bg-[#FF0000] hover:text-white hover:shadow-[0_6px_18px_-4px_rgba(255,0,0,0.5)]';
         case 'instagram':
-            return 'bg-[#E4405F]/12 text-[#E4405F] hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] hover:text-white hover:shadow-[#E4405F]/30';
+            return 'hover:border-[#E4405F]/60 hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] hover:text-white hover:shadow-[0_6px_18px_-4px_rgba(228,64,95,0.5)]';
         case 'whatsapp':
-            return 'bg-[#25D366]/15 text-[#16A34A] hover:bg-[#25D366] hover:text-white hover:shadow-[#25D366]/30 dark:text-[#25D366]';
+            return 'hover:border-[#25D366]/60 hover:bg-[#25D366] hover:text-[#07150d] hover:shadow-[0_6px_18px_-4px_rgba(37,211,102,0.45)]';
         case 'linkedin':
-            return 'bg-[#0A66C2]/12 text-[#0A66C2] hover:bg-[#0A66C2] hover:text-white hover:shadow-[#0A66C2]/30';
+            return 'hover:border-[#0A66C2]/60 hover:bg-[#0A66C2] hover:text-white hover:shadow-[0_6px_18px_-4px_rgba(10,102,194,0.5)]';
         case 'tiktok':
         case 'x':
-            return 'bg-foreground/10 text-foreground hover:bg-foreground hover:text-background hover:shadow-foreground/20';
+            return 'hover:border-white/40 hover:bg-white hover:text-[#0b0d13] hover:shadow-[0_6px_18px_-4px_rgba(255,255,255,0.28)]';
         default:
-            return 'bg-primary/12 text-primary hover:bg-primary hover:text-primary-foreground hover:shadow-primary/30';
+            return 'hover:border-primary/60 hover:bg-primary hover:text-white hover:shadow-[0_6px_18px_-4px_rgba(217,35,46,0.5)]';
     }
 }
 
@@ -118,34 +118,45 @@ export function Footer() {
     const { siteSettings } = usePage<{ siteSettings?: FooterSettings }>().props;
     const settings = { ...DEFAULT_FOOTER_SETTINGS, ...siteSettings };
     const whatsappDigits = settings.whatsappNumber.replace(/[^0-9]/g, '') || '8801723955460';
+
     const explore = [
         { label: 'Workshop services', href: '/services' },
         { label: 'Rent a car', href: '/rent-car' },
         { label: 'Auto parts', href: '/products' },
         { label: 'About us', href: '/about' },
         { label: 'Contact', href: '/contact' },
-        { label: 'Privacy policy', href: '/privacy-policy' },
         { label: 'My account', href: '/my-account' },
     ];
-    const focus = 'focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4';
+
+    const focus = 'focus-visible:outline-2 focus-visible:outline-[#ef4444] focus-visible:outline-offset-2';
     const scrollToTop = () =>
         window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+
     return (
-        <footer aria-label="Site footer" className="bg-secondary/80 text-foreground border-primary/60 border-t-2 font-sans">
-            <div className="mx-auto max-w-7xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16 lg:px-8">
-                <div className="grid grid-cols-1 items-start gap-10 pb-10 sm:grid-cols-2 xl:grid-cols-12 xl:gap-10">
-                    <div className="border-border/90 border-b pb-8 sm:border-b-0 sm:pb-0 xl:col-span-4 xl:self-stretch xl:border-r xl:pr-8">
-                        <Link href="/" aria-label="Bismillah Automobile home" className={`inline-flex min-h-11 items-center rounded-lg ${focus}`}>
-                            <BrandLogo />
+        <footer
+            aria-label="Site footer"
+            className="border-primary/80 relative overflow-hidden border-t-2 bg-[#0b0d13] font-sans text-[#e2e8f0]"
+        >
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_12%_0%,rgba(217,35,46,0.11),transparent_70%),radial-gradient(ellipse_50%_60%_at_90%_100%,rgba(30,41,59,0.28),transparent_75%)]"
+            />
+            <div className="relative mx-auto max-w-7xl px-4 pt-9 pb-5 sm:px-6 sm:pt-11 sm:pb-6 lg:px-8">
+                <div className="grid grid-cols-1 gap-7 pb-6 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+                    <div className="sm:col-span-2 lg:col-span-4 lg:pr-4">
+                        <Link
+                            href="/"
+                            aria-label="Bismillah Automobile home"
+                            className={`inline-flex items-center overflow-hidden rounded-xl bg-white/[0.06] p-1 shadow-sm ring-1 ring-white/15 transition hover:ring-white/30 ${focus}`}
+                        >
+                            <BrandLogo className="[&_img]:h-12 [&_img]:w-auto [&_img]:rounded-lg" />
                         </Link>
-                        <p className="text-muted-foreground mt-5 max-w-sm text-base leading-7">{settings.description}</p>
-                        <p className="mt-4 flex items-start gap-2 text-sm leading-6 font-semibold">
-                            <MapPin className="text-primary mt-1 size-4 shrink-0" aria-hidden="true" />
-                            {settings.location}
-                        </p>
-                        {settings.proprietors && <p className="text-muted-foreground mt-2 text-sm leading-6">Proprietors: {settings.proprietors}</p>}
+                        <p className="mt-3.5 max-w-sm text-[13.5px] leading-relaxed text-[#9aa3b2]">{settings.description}</p>
+                        {settings.proprietors && (
+                            <p className="mt-2 text-xs font-medium text-[#7e8796]">Proprietors: {settings.proprietors}</p>
+                        )}
                         {settings.socialLinks && settings.socialLinks.length > 0 && (
-                            <div className="mt-5 flex flex-wrap gap-2">
+                            <div className="mt-4 flex flex-wrap gap-2">
                                 {settings.socialLinks.map((social, index) => (
                                     <a
                                         key={`${social.platform}-${index}`}
@@ -153,7 +164,7 @@ export function Footer() {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         aria-label={social.label}
-                                        className={`flex size-11 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none ${focus} ${socialBrandClasses(social.platform)}`}
+                                        className={`flex size-9 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#cbd5e1] transition-all duration-200 hover:-translate-y-0.5 motion-reduce:transition-none ${focus} ${socialBrandClasses(social.platform)}`}
                                     >
                                         <SocialPlatformIcon platform={social.platform} />
                                     </a>
@@ -161,99 +172,129 @@ export function Footer() {
                             </div>
                         )}
                     </div>
-                    <div className="border-border/90 grid grid-cols-2 gap-5 border-b pb-8 sm:border-b-0 sm:border-l sm:pb-0 sm:pl-8 xl:col-span-4 xl:border-l-0 xl:pl-0">
+
+                    <div className="grid grid-cols-2 gap-6 sm:col-span-2 lg:col-span-5 lg:gap-8">
                         <nav aria-labelledby="footer-explore-heading">
-                            <h2 id="footer-explore-heading" className="mb-3 text-sm font-extrabold">
-                                Explore
+                            <h2 id="footer-explore-heading" className="mb-3 text-[13px] font-bold tracking-wide text-white">
+                                Quick Links
                             </h2>
-                            <ul className="text-muted-foreground space-y-1 text-sm">
+                            <ul className="space-y-1.5 text-[13px]">
                                 {explore.map((item) => (
                                     <li key={item.href}>
                                         <Link
                                             href={item.href}
-                                            className={`hover:text-primary flex min-h-11 items-center rounded-lg leading-6 ${focus}`}
+                                            className={`group inline-flex items-center gap-1.5 rounded py-0.5 text-[#9aa3b2] transition-colors hover:text-white ${focus}`}
                                         >
-                                            {item.label}
+                                            <ChevronRight
+                                                className="size-3.5 shrink-0 text-[#e1303a] transition-transform duration-150 group-hover:translate-x-0.5"
+                                                aria-hidden="true"
+                                            />
+                                            <span>{item.label}</span>
                                         </Link>
                                     </li>
                                 ))}
                             </ul>
                         </nav>
+
                         <nav aria-labelledby="footer-specialties-heading">
-                            <h2 id="footer-specialties-heading" className="mb-3 text-sm font-extrabold">
-                                Specialties
+                            <h2 id="footer-specialties-heading" className="mb-3 text-[13px] font-bold tracking-wide text-white">
+                                Our Specialties
                             </h2>
-                            <ul className="text-muted-foreground space-y-1 text-sm">
+                            <ul className="space-y-1.5 text-[13px]">
                                 {settings.specialties.map((item, index) => (
                                     <li key={`${item}-${index}`}>
                                         <Link
                                             href="/services"
-                                            className={`hover:text-primary flex min-h-11 items-center rounded-lg leading-6 ${focus}`}
+                                            className={`group inline-flex items-center gap-1.5 rounded py-0.5 text-[#9aa3b2] transition-colors hover:text-white ${focus}`}
                                         >
-                                            {item}
+                                            <ChevronRight
+                                                className="size-3.5 shrink-0 text-[#e1303a] transition-transform duration-150 group-hover:translate-x-0.5"
+                                                aria-hidden="true"
+                                            />
+                                            <span>{item}</span>
                                         </Link>
                                     </li>
                                 ))}
                             </ul>
                         </nav>
                     </div>
-                    <div className="bg-card border-border/90 rounded-3xl border p-5 shadow-xs sm:col-span-2 sm:p-6 xl:col-span-4">
-                        <h2 className="text-lg font-extrabold">Talk to our team</h2>
-                        <p className="text-muted-foreground mt-2 mb-5 text-sm leading-6">Contact the workshop or plan your next journey.</p>
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-                            {[
-                                { label: 'Workshop', phone: settings.workshopPhone },
-                                { label: 'Car rental', phone: settings.rentalPhone },
-                            ].map((item) => (
-                                <a
-                                    key={item.label}
-                                    href={toTelHref(item.phone)}
-                                    className={`bg-muted/60 hover:bg-primary/7 flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl px-4 py-3 ${focus}`}
-                                >
-                                    <span className="text-muted-foreground text-sm">{item.label}</span>
-                                    <span className="flex items-center gap-2 text-sm font-bold tabular-nums">
-                                        <Phone className="text-primary size-4" aria-hidden="true" />
-                                        {item.phone}
-                                    </span>
-                                </a>
-                            ))}
+
+                    <div className="sm:col-span-2 lg:col-span-3">
+                        <h2 className="mb-3 text-[13px] font-bold tracking-wide text-white">Contact</h2>
+                        <div className="space-y-2 text-[13px]">
+                            <a
+                                href={toTelHref(settings.workshopPhone)}
+                                className={`flex items-center gap-2 rounded py-0.5 text-[#cbd5e1] transition-colors hover:text-white ${focus}`}
+                            >
+                                <Phone className="size-3.5 shrink-0 text-[#ef4444]" aria-hidden="true" />
+                                <span className="text-xs text-[#7e8796]">Workshop:</span>
+                                <span className="font-semibold tabular-nums">{settings.workshopPhone}</span>
+                            </a>
+                            <a
+                                href={toTelHref(settings.rentalPhone)}
+                                className={`flex items-center gap-2 rounded py-0.5 text-[#cbd5e1] transition-colors hover:text-white ${focus}`}
+                            >
+                                <Phone className="size-3.5 shrink-0 text-[#ef4444]" aria-hidden="true" />
+                                <span className="text-xs text-[#7e8796]">Rental:</span>
+                                <span className="font-semibold tabular-nums">{settings.rentalPhone}</span>
+                            </a>
                             <a
                                 href={`https://wa.me/${whatsappDigits}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className={`flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600/10 px-4 py-3 text-sm font-bold text-emerald-800 dark:text-emerald-300 ${focus}`}
+                                className={`flex items-center gap-2 rounded py-0.5 font-medium text-[#34d399] transition-colors hover:text-[#6ee7b7] ${focus}`}
                             >
-                                <MessageCircle className="size-4" aria-hidden="true" />
-                                Chat on WhatsApp
+                                <MessageCircle className="size-3.5 shrink-0 text-[#25D366]" aria-hidden="true" />
+                                <span>WhatsApp</span>
                             </a>
                             {settings.youtubeChannelUrl && (
                                 <a
                                     href={settings.youtubeChannelUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className={`bg-primary/7 text-primary flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold ${focus}`}
+                                    className={`flex items-center gap-2 rounded py-0.5 text-[#9aa3b2] transition-colors hover:text-white ${focus}`}
                                 >
-                                    <Youtube className="size-4" aria-hidden="true" />
-                                    Watch on YouTube
+                                    <Youtube className="size-3.5 shrink-0 text-[#ff3b30]" aria-hidden="true" />
+                                    <span>YouTube Channel</span>
                                 </a>
                             )}
+                            <p className="flex items-start gap-2 pt-0.5 text-[#9aa3b2]">
+                                <MapPin className="mt-0.5 size-3.5 shrink-0 text-[#ef4444]" aria-hidden="true" />
+                                <span className="leading-snug">{settings.location}</span>
+                            </p>
+                        </div>
+
+                        <div className="mt-3.5 rounded-xl border border-[#dc2626]/35 bg-[#dc2626]/[0.09] px-3.5 py-2.5">
+                            <p className="text-[10px] font-bold tracking-[0.12em] text-[#fca5a5]/85 uppercase">Working Hours</p>
+                            <p className="mt-0.5 text-[12.5px] font-semibold text-white">Open Daily: 8:00 AM – 9:00 PM</p>
+                            <p className="text-[11px] text-[#cbd5e1]/75">24/7 Rental &amp; Hotline Support</p>
                         </div>
                     </div>
                 </div>
-                <div className="text-muted-foreground border-border/90 flex flex-col items-start justify-between gap-4 border-t pt-6 pr-16 text-sm leading-6 sm:flex-row sm:items-center sm:pr-20">
+
+                <div className="flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-4 pr-16 text-xs text-[#7e8796] sm:flex-row sm:items-center sm:pr-20">
                     <p>
                         © {new Date().getFullYear()} {settings.copyright}
                     </p>
-                    <button
-                        type="button"
-                        onClick={scrollToTop}
-                        className={`hover:text-primary inline-flex min-h-11 shrink-0 items-center gap-3 rounded-lg text-sm font-semibold ${focus}`}
-                    >
-                        Back to top
-                        <span className="bg-card flex size-11 items-center justify-center rounded-full" aria-hidden="true">
-                            <ArrowUp className="size-4" />
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Link href="/privacy-policy" className={`rounded transition-colors hover:text-white ${focus}`}>
+                            Privacy Policy
+                        </Link>
+                        <span aria-hidden="true" className="text-white/20">
+                            ·
                         </span>
-                    </button>
+                        <Link href="/contact" className={`rounded transition-colors hover:text-white ${focus}`}>
+                            Contact
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={scrollToTop}
+                            className={`ml-1 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#cbd5e1] transition-colors hover:border-[#dc2626]/50 hover:bg-[#dc2626]/15 hover:text-white ${focus}`}
+                        >
+                            Back to top
+                            <ArrowUp className="size-3.5" aria-hidden="true" />
+                        </button>
+                    </div>
                 </div>
             </div>
         </footer>
