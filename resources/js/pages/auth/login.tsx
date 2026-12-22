@@ -42,7 +42,7 @@ export default function Login({ status, canResetPassword, isDev = false, redirec
         if (!bookingIntent) return null;
         return readBookingIntent();
     }, [bookingIntent]);
-    const isProductOrderIntent = pendingIntent?.kind === 'product_order';
+    const isProductOrderIntent = pendingIntent?.kind === 'product_order' || pendingIntent?.kind === 'cart_checkout';
     const pendingBookingLabel = pendingIntent?.label || (isProductOrderIntent ? 'your order' : 'your booking');
 
     const registerHref = useMemo(() => {

@@ -327,6 +327,7 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
 
         $productOrders = ($user || $phoneVariants !== [])
             ? ProductOrder::query()
+                ->with('items')
                 ->where(function ($q) use ($user, $phoneVariants, $applyPhoneMatch) {
                     if ($user) {
                         $q->where('user_id', $user->id);

@@ -12,6 +12,7 @@ use App\Models\RolePermission;
 use App\Models\User;
 use App\Services\AdminSidebarCounts;
 use App\Services\AuthenticationSettings;
+use App\Services\PaymentSettings;
 use App\Services\SiteSettings;
 use App\Services\Vault\VaultAccess;
 use Illuminate\Foundation\Inspiring;
@@ -74,6 +75,7 @@ class HandleInertiaRequests extends Middleware
                 'posInvoice' => fn () => $request->session()->get('posInvoice'),
             ],
             'siteSettings' => fn () => SiteSettings::getFooterConfig(),
+            'paymentConfig' => fn () => PaymentSettings::getPublicConfig(),
             'rentCarCategories' => fn () => RentCarCategory::query()->ordered()->pluck('name')->values()->all(),
             'adminNotifications' => fn () => $this->buildAdminNotifications($user, $permissions),
             'sidebarCounts' => fn () => app(AdminSidebarCounts::class)->forUser($user, $permissions),

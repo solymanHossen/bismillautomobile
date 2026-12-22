@@ -34,7 +34,7 @@ class ProductController extends Controller
     {
         request()->user()?->markNotificationCategorySeen('orders');
 
-        $orders = ProductOrder::query()->latest()->get();
+        $orders = ProductOrder::query()->with('items')->latest()->get();
         $paidRevenue = (int) $orders->where('payment_status', 'paid')->sum('total_amount');
         $pendingDue = (int) $orders
             ->where('payment_status', '!=', 'paid')
@@ -467,7 +467,7 @@ class ProductController extends Controller
                 'deliver' => 'delivered',
                 'cancel' => 'cancelled',
             };
-            $orders = ProductOrder::query()->with('product')->whereIn('id', $ids)->get();
+            $orders = ProductOrder::query()->with(['product', 'items.product'])->whereIn('id', $ids)->get();
             foreach ($orders as $order) {
                 $previousStatus = $order->order_status;
                 if ($previousStatus !== $newStatus) {
@@ -495,6 +495,35 @@ class ProductController extends Controller
 
     private function syncOrderStockOnStatusChange(ProductOrder $order, string $previousStatus, string $newStatus): void
     {
+        $order->loadMissing(['product', 'items.product']);
+
+        if ($order->items->isNotEmpty()) {
+            foreach ($order->items as $item) {
+                $product = $item->product;
+                if (! $product) {
+                    continue;
+                }
+
+                if ($previousStatus !== 'cancelled' && $newStatus === 'cancelled') {
+                    $product->adjustStock(
+                        delta: (int) $item->quantity,
+                        reason: "Order Cancelled ({$order->order_code})",
+                        referenceCode: $order->order_code,
+                        type: 'in',
+                    );
+                } elseif ($previousStatus === 'cancelled' && $newStatus !== 'cancelled' && $product->stock_qty > 0) {
+                    $product->adjustStock(
+                        delta: -min((int) $item->quantity, (int) $product->stock_qty),
+                        reason: "Order Re-activated ({$order->order_code})",
+                        referenceCode: $order->order_code,
+                        type: 'out',
+                    );
+                }
+            }
+
+            return;
+        }
+
         $product = $order->product;
         if (! $product) {
             return;

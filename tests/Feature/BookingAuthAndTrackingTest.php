@@ -350,4 +350,115 @@ class BookingAuthAndTrackingTest extends TestCase
 
         $this->assertSame('confirmed', $secondOrder->fresh()->order_status);
     }
+
+    public function test_multi_item_cart_checkout_creates_single_order_and_syncs_stock_for_all_items(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
+
+        $oil = Product::create([
+            'slug' => 'toyota-0w20-cart-test',
+            'sku' => 'SKU-CART-OIL',
+            'name' => 'Toyota Genuine 0W-20 Oil',
+            'category' => 'Engine Oil',
+            'brand' => 'Toyota',
+            'item_type' => 'part',
+            'price' => 4200,
+            'cost_price' => 3400,
+            'stock_qty' => 8,
+            'stock_status' => 'In Stock',
+            'short_desc' => 'Synthetic 0W-20 motor oil.',
+            'description' => 'Factory-sealed Toyota 0W-20 full synthetic motor oil.',
+            'is_active' => true,
+        ]);
+
+        $pads = Product::create([
+            'slug' => 'akebono-brake-pads-cart-test',
+            'sku' => 'SKU-CART-PADS',
+            'name' => 'Akebono Ceramic Brake Pads',
+            'category' => 'Braking System',
+            'brand' => 'Akebono',
+            'item_type' => 'part',
+            'price' => 3500,
+            'cost_price' => 2800,
+            'stock_qty' => 5,
+            'stock_status' => 'Limited Stock',
+            'short_desc' => 'Low-dust ceramic front brake pads.',
+            'description' => 'Genuine Japanese Akebono ceramic front brake pads.',
+            'is_active' => true,
+        ]);
+
+        // Atomic validation: if any cart item exceeds stock, no order or stock deduction happens
+        $this->actingAs($customer)
+            ->post('/products/orders', [
+                'items' => [
+                    ['product_id' => $oil->id, 'quantity' => 2],
+                    ['product_id' => $pads->id, 'quantity' => 99],
+                ],
+                'customer_name' => $customer->name,
+                'customer_phone' => '01755667788',
+                'delivery_address' => 'Porabari Bazar, Gazipur',
+                'payment_method' => 'cod',
+            ])
+            ->assertSessionHasErrors('items');
+
+        $this->assertDatabaseCount('product_orders', 0);
+        $this->assertDatabaseCount('product_order_items', 0);
+        $this->assertSame(8, $oil->fresh()->stock_qty);
+        $this->assertSame(5, $pads->fresh()->stock_qty);
+
+        // Multi-item cart checkout creates 1 ProductOrder + 2 ProductOrderItems and deducts both stocks
+        $this->actingAs($customer)
+            ->post('/products/orders', [
+                'items' => [
+                    ['product_id' => $oil->id, 'quantity' => 2],
+                    ['product_id' => $pads->id, 'quantity' => 1],
+                ],
+                'customer_name' => $customer->name,
+                'customer_phone' => '01755667788',
+                'delivery_address' => 'Porabari Bazar, Gazipur',
+                'payment_method' => 'cod',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('orderSuccess.itemCount', 2)
+            ->assertSessionHas('orderSuccess.quantity', 3)
+            ->assertSessionHas('orderSuccess.totalAmount', 11900);
+
+        $order = ProductOrder::with('items')->firstOrFail();
+        $this->assertCount(2, $order->items);
+        $this->assertSame(11900, (int) $order->total_amount);
+        $this->assertSame(6, $oil->fresh()->stock_qty);
+        $this->assertSame(4, $pads->fresh()->stock_qty);
+
+        // My Account Orders tab displays all items in the multi-item order
+        $this->actingAs($customer)
+            ->get("/my-account?tab=orders&highlight={$order->order_code}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('customer/account', false)
+                ->where('productOrders.0.orderCode', $order->order_code)
+                ->has('productOrders.0.items', 2)
+            );
+
+        // Customer cancelling the pending cart order restores stock for ALL items
+        $this->actingAs($customer)
+            ->patch("/my-account/orders/{$order->id}/cancel")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('cancelled', $order->fresh()->order_status);
+        $this->assertSame(8, $oil->fresh()->stock_qty);
+        $this->assertSame(5, $pads->fresh()->stock_qty);
+
+        // Admin re-activating the cancelled cart order re-deducts stock for ALL items
+        $this->actingAs($admin)
+            ->put("/admin/products/orders/{$order->id}", ['order_status' => 'confirmed'])
+            ->assertRedirect();
+
+        $this->assertSame('confirmed', $order->fresh()->order_status);
+        $this->assertSame(6, $oil->fresh()->stock_qty);
+        $this->assertSame(4, $pads->fresh()->stock_qty);
+    }
 }

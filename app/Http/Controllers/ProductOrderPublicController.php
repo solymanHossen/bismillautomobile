@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\ProductOrder;
+use App\Models\ProductOrderItem;
 use App\Notifications\OrderConfirmationMail;
 use App\Services\PaymentSettings;
 use Illuminate\Http\RedirectResponse;
@@ -20,9 +21,9 @@ class ProductOrderPublicController extends Controller
         $enabledMethods = PaymentSettings::enabledMethods();
         $paymentConfig = PaymentSettings::getPublicConfig();
 
-        $validated = $request->validate([
-            'product_id' => ['required', 'exists:products,id'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:100'],
+        $isMultiItemRequest = is_array($request->input('items')) && count($request->input('items')) > 0;
+
+        $rules = [
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_phone' => ['required', 'string', 'max:30'],
             'delivery_address' => ['required', 'string', 'max:255'],
@@ -40,34 +41,106 @@ class ProductOrderPublicController extends Controller
                 'max:80',
             ],
             'notes' => ['nullable', 'string', 'max:500'],
-        ], [
+        ];
+
+        if ($isMultiItemRequest) {
+            $rules['items'] = ['required', 'array', 'min:1', 'max:50'];
+            $rules['items.*.product_id'] = ['required', 'integer', 'exists:products,id'];
+            $rules['items.*.quantity'] = ['required', 'integer', 'min:1', 'max:100'];
+        } else {
+            $rules['product_id'] = ['required', 'integer', 'exists:products,id'];
+            $rules['quantity'] = ['required', 'integer', 'min:1', 'max:100'];
+        }
+
+        $validated = $request->validate($rules, [
+            'items.required' => 'Your cart is empty. Please add at least one product before placing an order.',
+            'items.min' => 'Your cart is empty. Please add at least one product before placing an order.',
             'payment_method.in' => 'The selected payment method is currently unavailable.',
             'payment_sender_number.required' => 'Please enter the sender mobile number used for payment.',
             'payment_trx_id.required' => 'Please enter the Transaction ID (TrxID) for your payment.',
         ]);
 
-        $product = Product::findOrFail($validated['product_id']);
-        $qty = (int) $validated['quantity'];
-
-        if ($product->stock_status === 'Out of Stock' || $product->stock_qty <= 0) {
-            return back()->withErrors([
-                'quantity' => 'This item is currently out of stock.',
-            ]);
+        // Normalize single or multi-item request into deduplicated [product_id => quantity]
+        /** @var array<int, int> $requestedQuantities */
+        $requestedQuantities = [];
+        if ($isMultiItemRequest) {
+            foreach ($validated['items'] as $entry) {
+                $pid = (int) $entry['product_id'];
+                $qty = (int) $entry['quantity'];
+                $requestedQuantities[$pid] = ($requestedQuantities[$pid] ?? 0) + $qty;
+            }
+        } else {
+            $requestedQuantities[(int) $validated['product_id']] = (int) $validated['quantity'];
         }
 
-        if ($qty > $product->stock_qty) {
-            return back()->withErrors([
-                'quantity' => "Only {$product->stock_qty} unit(s) available in stock.",
-            ]);
+        $productsById = Product::query()
+            ->whereIn('id', array_keys($requestedQuantities))
+            ->get()
+            ->keyBy('id');
+
+        /** @var list<array{product: Product, quantity: int, line_total: int}> $resolvedLines */
+        $resolvedLines = [];
+        $errorKey = $isMultiItemRequest ? 'items' : 'quantity';
+
+        foreach ($requestedQuantities as $productId => $qty) {
+            /** @var Product|null $product */
+            $product = $productsById->get($productId);
+
+            if (! $product || ! $product->is_active) {
+                return back()->withErrors([
+                    $errorKey => 'One of the selected items is no longer available.',
+                ]);
+            }
+
+            if ($product->stock_status === 'Out of Stock' || $product->stock_qty <= 0) {
+                return back()->withErrors([
+                    $errorKey => $isMultiItemRequest
+                        ? "{$product->name} is currently out of stock. Please remove it from your cart."
+                        : 'This item is currently out of stock.',
+                ]);
+            }
+
+            if ($qty > $product->stock_qty) {
+                return back()->withErrors([
+                    $errorKey => $isMultiItemRequest
+                        ? "Only {$product->stock_qty} unit(s) of {$product->name} available in stock."
+                        : "Only {$product->stock_qty} unit(s) available in stock.",
+                ]);
+            }
+
+            $resolvedLines[] = [
+                'product' => $product,
+                'quantity' => $qty,
+                'line_total' => (int) $product->price * $qty,
+            ];
         }
 
         $paymentMethod = (string) $validated['payment_method'];
         $isMobilePayment = in_array($paymentMethod, ['bkash', 'nagad'], true);
         $deliveryFee = (int) ($paymentConfig['deliveryFee'] ?? 0);
-        $totalAmount = ($product->price * $qty) + $deliveryFee;
+        $itemsSubtotal = array_sum(array_column($resolvedLines, 'line_total'));
+        $totalQty = array_sum(array_column($resolvedLines, 'quantity'));
+        $totalCost = array_sum(array_map(
+            fn (array $line): int => (int) $line['product']->cost_price * $line['quantity'],
+            $resolvedLines,
+        ));
+        $totalAmount = $itemsSubtotal + $deliveryFee;
         $paymentStatus = $isMobilePayment ? 'pending_verification' : 'unpaid';
 
         $orderCode = 'ORD-'.strtoupper(Str::random(6));
+        $lineCount = count($resolvedLines);
+        $firstLine = $resolvedLines[0];
+        $firstProduct = $firstLine['product'];
+
+        $summaryProductId = $lineCount === 1 ? $firstProduct->id : null;
+        $summaryProductName = $lineCount === 1
+            ? $firstProduct->name
+            : "{$firstProduct->name} + ".($lineCount - 1).' more '.Str::plural('item', $lineCount - 1);
+        $summaryProductSku = $lineCount === 1 ? $firstProduct->sku : "{$lineCount} ITEMS";
+        $summaryUnitPrice = $lineCount === 1 ? (int) $firstProduct->price : $itemsSubtotal;
+        $summaryCostPrice = $lineCount === 1
+            ? (int) $firstProduct->cost_price
+            : (int) round($totalCost / max(1, $totalQty));
 
         $user = $request->user();
         $userId = $user?->id;
@@ -78,18 +151,36 @@ class ProductOrderPublicController extends Controller
 
         $order = null;
 
-        DB::transaction(function () use (&$order, $userId, $product, $qty, $validated, $orderCode, $deliveryFee, $totalAmount, $paymentMethod, $paymentStatus, $isMobilePayment): void {
+        DB::transaction(function () use (
+            &$order,
+            $userId,
+            $resolvedLines,
+            $summaryProductId,
+            $summaryProductName,
+            $summaryProductSku,
+            $firstProduct,
+            $summaryUnitPrice,
+            $summaryCostPrice,
+            $totalQty,
+            $validated,
+            $orderCode,
+            $deliveryFee,
+            $totalAmount,
+            $paymentMethod,
+            $paymentStatus,
+            $isMobilePayment,
+        ): void {
             $order = ProductOrder::create([
                 'user_id' => $userId,
                 'order_code' => $orderCode,
-                'product_id' => $product->id,
-                'product_name' => $product->name,
-                'product_sku' => $product->sku,
-                'item_type' => $product->item_type,
-                'unit_price' => $product->price,
-                'cost_price' => (int) $product->cost_price,
+                'product_id' => $summaryProductId,
+                'product_name' => $summaryProductName,
+                'product_sku' => $summaryProductSku,
+                'item_type' => $firstProduct->item_type,
+                'unit_price' => $summaryUnitPrice,
+                'cost_price' => $summaryCostPrice,
                 'delivery_fee' => $deliveryFee,
-                'quantity' => $qty,
+                'quantity' => $totalQty,
                 'total_amount' => $totalAmount,
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'],
@@ -102,14 +193,36 @@ class ProductOrderPublicController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            $product->adjustStock(
-                delta: -$qty,
-                reason: "Online Order ({$validated['customer_name']})",
-                referenceCode: $orderCode,
-                actorName: $validated['customer_name'],
-                type: 'out',
-            );
+            foreach ($resolvedLines as $line) {
+                /** @var Product $product */
+                $product = Product::lockForUpdate()->findOrFail($line['product']->id);
+                $qty = $line['quantity'];
+
+                ProductOrderItem::create([
+                    'product_order_id' => $order->id,
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'product_sku' => $product->sku,
+                    'item_type' => $product->item_type,
+                    'unit_price' => (int) $product->price,
+                    'cost_price' => (int) $product->cost_price,
+                    'quantity' => $qty,
+                    'line_total' => (int) $product->price * $qty,
+                ]);
+
+                $product->adjustStock(
+                    delta: -$qty,
+                    reason: "Online Order ({$validated['customer_name']})",
+                    referenceCode: $orderCode,
+                    actorName: $validated['customer_name'],
+                    type: 'out',
+                );
+            }
         });
+
+        if ($order) {
+            $order->load('items');
+        }
 
         if ($order && filled($request->user()?->email)) {
             try {
@@ -123,8 +236,10 @@ class ProductOrderPublicController extends Controller
             ->with('success', "Order {$orderCode} received! Track live progress in My Account.")
             ->with('orderSuccess', [
                 'orderCode' => $orderCode,
-                'productName' => $product->name,
-                'quantity' => $qty,
+                'productName' => $summaryProductName,
+                'quantity' => $totalQty,
+                'itemCount' => $lineCount,
+                'items' => $order?->items->map->toFrontendArray()->values()->all() ?? [],
                 'deliveryFee' => $deliveryFee,
                 'totalAmount' => $totalAmount,
                 'orderStatus' => 'pending',
@@ -149,8 +264,25 @@ class ProductOrderPublicController extends Controller
 
         DB::transaction(function () use ($productOrder, $user): void {
             $productOrder->update(['order_status' => 'cancelled']);
+            $productOrder->load('items');
 
-            if ($productOrder->product_id) {
+            if ($productOrder->items->isNotEmpty()) {
+                foreach ($productOrder->items as $item) {
+                    if (! $item->product_id) {
+                        continue;
+                    }
+                    $product = Product::lockForUpdate()->find($item->product_id);
+                    if ($product) {
+                        $product->adjustStock(
+                            delta: (int) $item->quantity,
+                            reason: "Customer Cancelled Order ({$productOrder->order_code})",
+                            referenceCode: $productOrder->order_code,
+                            actorName: $user->name,
+                            type: 'in',
+                        );
+                    }
+                }
+            } elseif ($productOrder->product_id) {
                 $product = Product::lockForUpdate()->find($productOrder->product_id);
                 if ($product) {
                     $product->adjustStock(

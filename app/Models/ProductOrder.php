@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProductOrder extends Model
 {
@@ -71,11 +72,20 @@ class ProductOrder extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function items(): HasMany
+    {
+        return $this->hasMany(ProductOrderItem::class, 'product_order_id');
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function toFrontendArray(): array
     {
+        $items = $this->relationLoaded('items')
+            ? $this->items->map->toFrontendArray()->values()->all()
+            : [];
+
         return [
             'id' => $this->id,
             'orderCode' => $this->order_code,
@@ -96,6 +106,8 @@ class ProductOrder extends Model
             'paymentSenderNumber' => $this->payment_sender_number ?? '',
             'paymentTrxId' => $this->payment_trx_id ?? '',
             'notes' => $this->notes ?? '',
+            'items' => $items,
+            'itemCount' => count($items) > 0 ? count($items) : 1,
             'createdAt' => $this->created_at?->format('Y-m-d H:i'),
         ];
     }

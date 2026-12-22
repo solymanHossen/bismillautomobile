@@ -19,6 +19,10 @@ export type BookingIntentInput =
           kind: 'product_order';
           productSlug: string;
           label?: string;
+      }
+    | {
+          kind: 'cart_checkout';
+          label?: string;
       };
 
 export type PendingBookingIntent = BookingIntentInput & {

@@ -77,20 +77,22 @@
                 Order Receipt
             </td>
         </tr>
-        <tr>
-            <td valign="top" style="padding:14px 18px;border-bottom:1px solid #F3F4F6;">
-                <div style="font-size:14px;font-weight:800;color:#111827;">{{ $productName }}</div>
-                <div style="margin-top:3px;font-size:12px;color:#6B7280;">
-                    @if (! empty($productSku))
-                        SKU: <span style="font-family:monospace;font-weight:700;color:#374151;">{{ $productSku }}</span> &nbsp;&bull;&nbsp;
-                    @endif
-                    Qty: <strong style="color:#111827;">{{ $quantity }}</strong> &times; &#2547;{{ number_format($unitPrice) }}
-                </div>
-            </td>
-            <td valign="top" align="right" style="padding:14px 18px;border-bottom:1px solid #F3F4F6;font-family:monospace;font-size:14px;font-weight:800;color:#111827;white-space:nowrap;">
-                &#2547;{{ number_format($subtotal) }}
-            </td>
-        </tr>
+        @foreach ($items ?? [['name' => $productName, 'sku' => $productSku ?? null, 'unitPrice' => $unitPrice, 'quantity' => $quantity, 'lineTotal' => $subtotal]] as $lineItem)
+            <tr>
+                <td valign="top" style="padding:14px 18px;border-bottom:1px solid #F3F4F6;">
+                    <div style="font-size:14px;font-weight:800;color:#111827;">{{ $lineItem['name'] }}</div>
+                    <div style="margin-top:3px;font-size:12px;color:#6B7280;">
+                        @if (! empty($lineItem['sku']))
+                            SKU: <span style="font-family:monospace;font-weight:700;color:#374151;">{{ $lineItem['sku'] }}</span> &nbsp;&bull;&nbsp;
+                        @endif
+                        Qty: <strong style="color:#111827;">{{ $lineItem['quantity'] }}</strong> &times; &#2547;{{ number_format($lineItem['unitPrice']) }}
+                    </div>
+                </td>
+                <td valign="top" align="right" style="padding:14px 18px;border-bottom:1px solid #F3F4F6;font-family:monospace;font-size:14px;font-weight:800;color:#111827;white-space:nowrap;">
+                    &#2547;{{ number_format($lineItem['lineTotal']) }}
+                </td>
+            </tr>
+        @endforeach
         <tr>
             <td style="padding:10px 18px;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:600;color:#6B7280;">
                 Delivery Charge

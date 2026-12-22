@@ -1,5 +1,7 @@
 import { QuickBookingModal, openQuickBooking } from '@/components/landing/quick-booking-modal';
+import { CartDrawer } from '@/components/products/cart-drawer';
 import { clearBookingIntent, matchesCurrentPath, readBookingIntent, redirectToBookingAuth } from '@/lib/booking-draft';
+import { openCartDrawer, useCart } from '@/lib/cart-store';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,6 +30,7 @@ import {
     Phone,
     Settings,
     ShoppingBag,
+    ShoppingCart,
     Wrench,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -59,6 +62,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
     const workshopPhone = siteSettings?.workshopPhone || '01723-955460';
     const phoneHref = toTelHref(workshopPhone);
     const getInitials = useInitials();
+    const { totalUnits: cartCount } = useCart();
     const [scrolled, setScrolled] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const homeLinkRef = useRef<HTMLAnchorElement>(null);
@@ -196,6 +200,21 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                             <Phone className="text-primary h-4 w-4" />
                             <span className="tabular-nums">{workshopPhone}</span>
                         </a>
+
+                        <button
+                            type="button"
+                            onClick={() => openCartDrawer('cart')}
+                            aria-label={cartCount > 0 ? `Open shopping cart (${cartCount} items)` : 'Open shopping cart'}
+                            className="border-border/80 bg-card text-foreground hover:bg-muted/70 hover:text-primary focus-visible:ring-ring relative flex h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-bold shadow-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                        >
+                            <ShoppingCart className="text-primary h-4 w-4" aria-hidden="true" />
+                            <span>Cart</span>
+                            {cartCount > 0 && (
+                                <span className="bg-primary text-primary-foreground inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none font-extrabold tabular-nums">
+                                    {cartCount > 99 ? '99+' : cartCount}
+                                </span>
+                            )}
+                        </button>
 
                         {user ? (
                             <DropdownMenu>
@@ -337,6 +356,19 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+                        <button
+                            type="button"
+                            onClick={() => openCartDrawer('cart')}
+                            aria-label={cartCount > 0 ? `Open shopping cart (${cartCount} items)` : 'Open shopping cart'}
+                            className="border-border/80 bg-card text-foreground hover:bg-muted focus-visible:ring-ring relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                        >
+                            <ShoppingCart className="text-primary h-5 w-5" aria-hidden="true" />
+                            {cartCount > 0 && (
+                                <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none font-extrabold tabular-nums shadow-xs">
+                                    {cartCount > 99 ? '99+' : cartCount}
+                                </span>
+                            )}
+                        </button>
                         <a
                             href={phoneHref}
                             aria-label={`Call Bismillah Automobile on ${workshopPhone}`}
@@ -510,6 +542,7 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
                 </div>
             </header>
             <FloatingContactWidget onSelectBookingMode={onSelectBookingMode ?? ((mode, preset) => openQuickBooking(mode, preset))} />
+            <CartDrawer />
             <QuickBookingModal
                 open={quickBookingOpen}
                 onOpenChange={setQuickBookingOpen}

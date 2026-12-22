@@ -1,9 +1,11 @@
 import { Button } from '@/components/ui/button';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '@/components/ui/carousel';
 import { AUTO_PRODUCTS, type AutoProduct } from '@/data/products';
+import { addToCart, openCartDrawer, useCart } from '@/lib/cart-store';
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, PackageCheck } from 'lucide-react';
+import { ArrowUpRight, Check, PackageCheck, Plus, ShoppingCart } from 'lucide-react';
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import { toast } from 'sonner';
 
 interface ProductsCarouselProps {
     products?: AutoProduct[];
@@ -56,6 +58,7 @@ function ProductImage({ src, name }: { src: string; name: string }) {
 
 export function ProductsCarousel({ products }: ProductsCarouselProps) {
     const items = (products ?? AUTO_PRODUCTS).filter((product) => (product.itemType ?? 'part') === 'part');
+    const { getItemQuantity } = useCart();
     const [api, setApi] = useState<CarouselApi>();
     const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -142,18 +145,25 @@ export function ProductsCarousel({ products }: ProductsCarouselProps) {
                         {items.map((product, index) => {
                             const stock = STOCK_STYLES[product.stockStatus];
                             const titleId = `featured-part-${product.slug}`;
+                            const inCartQty = getItemQuantity(product.id);
+                            const canAddToCart = Boolean(product.id) && product.stockStatus !== 'Out of Stock';
+
                             return (
                                 <CarouselItem
                                     key={product.slug}
                                     aria-label={`${index + 1} of ${items.length}`}
                                     className="basis-[86%] pl-4 min-[480px]:basis-[68%] sm:basis-1/2 lg:basis-1/3 xl:basis-1/4"
                                 >
-                                    <Link
-                                        href={`/products/${product.slug}`}
+                                    <article
                                         aria-labelledby={titleId}
-                                        className="group bg-card focus-visible:ring-primary relative flex h-full flex-col overflow-hidden rounded-3xl border-0 text-left shadow-[0_4px_20px_-10px_rgba(15,23,42,0.13)] transition-shadow duration-200 outline-none hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.22)] focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none"
+                                        className="group bg-card relative flex h-full flex-col overflow-hidden rounded-3xl border-0 text-left shadow-[0_4px_20px_-10px_rgba(15,23,42,0.13)] transition-shadow duration-200 hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.22)] motion-reduce:transition-none"
                                     >
-                                        <div className="bg-muted relative aspect-[4/3] overflow-hidden">
+                                        <Link
+                                            href={`/products/${product.slug}`}
+                                            tabIndex={-1}
+                                            aria-hidden="true"
+                                            className="bg-muted relative block aspect-[4/3] overflow-hidden"
+                                        >
                                             <ProductImage key={product.image} src={product.image} name={product.name} />
                                             <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
                                                 <span
@@ -169,31 +179,79 @@ export function ProductsCarousel({ products }: ProductsCarouselProps) {
                                                     {product.stockStatus}
                                                 </span>
                                             </div>
-                                        </div>
+                                        </Link>
                                         <div className="flex flex-1 flex-col px-5 pt-5 pb-4">
                                             <p className="text-muted-foreground mb-2 text-xs leading-5 font-semibold tracking-[0.06em] uppercase">
                                                 {product.category}
                                             </p>
-                                            <h3
-                                                id={titleId}
-                                                title={product.name}
-                                                className="text-foreground group-hover:text-primary min-h-12 text-base leading-6 font-extrabold tracking-tight transition-colors motion-reduce:transition-none"
+                                            <Link
+                                                href={`/products/${product.slug}`}
+                                                className="focus-visible:ring-primary rounded-md outline-none focus-visible:ring-2"
                                             >
-                                                {product.name}
-                                            </h3>
+                                                <h3
+                                                    id={titleId}
+                                                    title={product.name}
+                                                    className="text-foreground group-hover:text-primary min-h-12 text-base leading-6 font-extrabold tracking-tight transition-colors motion-reduce:transition-none"
+                                                >
+                                                    {product.name}
+                                                </h3>
+                                            </Link>
                                         </div>
-                                        <div className="flex items-end justify-between gap-3 px-5 pb-5">
+                                        <div className="flex items-end justify-between gap-2 px-5 pb-5">
                                             <div className="min-w-0">
                                                 <p className="text-muted-foreground mb-1 text-xs font-medium">Price</p>
                                                 <p className="text-foreground text-xl leading-7 font-extrabold tracking-tight tabular-nums">
                                                     {product.price}
                                                 </p>
                                             </div>
-                                            <span className="bg-muted/70 text-foreground group-hover:bg-primary group-hover:text-primary-foreground flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors motion-reduce:transition-none">
-                                                View <ArrowUpRight className="size-4" aria-hidden="true" />
-                                            </span>
+                                            <div className="flex shrink-0 items-center gap-1.5">
+                                                {canAddToCart && (
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Add ${product.name} to cart`}
+                                                        onClick={() => {
+                                                            const res = addToCart(product, 1);
+                                                            if (!res.added) {
+                                                                toast.error(res.reason ?? 'Could not add item to cart.');
+                                                                return;
+                                                            }
+                                                            toast.success(`${product.name} added to cart`, {
+                                                                action: {
+                                                                    label: 'View Cart',
+                                                                    onClick: () => openCartDrawer('cart'),
+                                                                },
+                                                            });
+                                                        }}
+                                                        className={`focus-visible:ring-primary inline-flex h-10 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-bold transition-colors outline-none focus-visible:ring-2 ${
+                                                            inCartQty > 0
+                                                                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                                                : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                                                        }`}
+                                                    >
+                                                        {inCartQty > 0 ? (
+                                                            <>
+                                                                <Check className="size-3.5" aria-hidden="true" />
+                                                                <span className="tabular-nums">{inCartQty}</span>
+                                                                <Plus className="size-3" aria-hidden="true" />
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <ShoppingCart className="size-3.5" aria-hidden="true" />
+                                                                <span>Add</span>
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                )}
+                                                <Link
+                                                    href={`/products/${product.slug}`}
+                                                    aria-label={`View ${product.name}`}
+                                                    className="bg-muted/70 text-foreground hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary flex size-10 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 motion-reduce:transition-none"
+                                                >
+                                                    <ArrowUpRight className="size-4" aria-hidden="true" />
+                                                </Link>
+                                            </div>
                                         </div>
-                                    </Link>
+                                    </article>
                                 </CarouselItem>
                             );
                         })}
