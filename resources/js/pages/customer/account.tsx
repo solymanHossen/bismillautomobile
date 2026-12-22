@@ -250,7 +250,7 @@ export default function CustomerAccount({
     const [refreshing, setRefreshing] = useState(false);
 
     const [cancelTarget, setCancelTarget] = useState<{
-        type: 'booking' | 'rent_booking';
+        type: 'booking' | 'rent_booking' | 'product_order';
         id: number;
         referenceCode: string;
         title: string;
@@ -315,7 +315,9 @@ export default function CustomerAccount({
         const endpoint =
             cancelTarget.type === 'rent_booking'
                 ? `/my-account/rent-bookings/${cancelTarget.id}/cancel`
-                : `/my-account/bookings/${cancelTarget.id}/cancel`;
+                : cancelTarget.type === 'product_order'
+                  ? `/my-account/orders/${cancelTarget.id}/cancel`
+                  : `/my-account/bookings/${cancelTarget.id}/cancel`;
 
         router.patch(
             endpoint,
@@ -464,12 +466,15 @@ export default function CustomerAccount({
             return ['completed', 'delivered'].includes(current.toLowerCase());
         }).length;
 
+        const activeOrders = productOrders.filter((o) => !['delivered', 'cancelled'].includes(o.orderStatus.toLowerCase())).length;
+        const completedOrders = productOrders.filter((o) => o.orderStatus.toLowerCase() === 'delivered').length;
+
         return {
-            activeCount: activeRentals + activeServiceBookings + activeStandaloneJobs,
-            completedCount: completedRentals + completedServiceBookings,
-            totalBookings: rentBookings.length + serviceBookings.length + standaloneJobCards.length,
+            activeCount: activeRentals + activeServiceBookings + activeStandaloneJobs + activeOrders,
+            completedCount: completedRentals + completedServiceBookings + completedOrders,
+            totalBookings: rentBookings.length + serviceBookings.length + standaloneJobCards.length + productOrders.length,
         };
-    }, [rentBookings, serviceBookings, jobCardByBookingId, standaloneJobCards]);
+    }, [rentBookings, serviceBookings, jobCardByBookingId, standaloneJobCards, productOrders]);
 
     const totalActivity = productOrders.length + serviceBookings.length + rentBookings.length + standaloneJobCards.length;
 
@@ -1628,105 +1633,159 @@ export default function CustomerAccount({
                                                             </CardContent>
                                                         </Card>
                                                     ) : (
-                                                        <div className="grid gap-4 md:grid-cols-2">
-                                                            {productOrders.map((order) => (
-                                                                <Card
-                                                                    key={order.id}
-                                                                    className="border-border/70 bg-card hover:border-primary/40 rounded-2xl border shadow-xs transition-all hover:shadow-md"
-                                                                >
-                                                                    <CardContent className="space-y-3.5 p-5">
-                                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                            <span className="bg-muted text-foreground rounded-md px-2 py-0.5 font-mono text-xs font-bold">
-                                                                                {order.orderCode}
-                                                                            </span>
-                                                                            <div className="flex items-center gap-1.5">
-                                                                                <Badge variant="secondary" className="text-[11px] uppercase">
-                                                                                    {order.paymentMethod === 'cod'
-                                                                                        ? 'COD'
-                                                                                        : order.paymentMethod || 'COD'}
-                                                                                </Badge>
-                                                                                <StatusBadge status={order.orderStatus} />
-                                                                                <StatusBadge status={order.paymentStatus} />
-                                                                            </div>
-                                                                        </div>
+                                                        <div className="space-y-4">
+                                                            {productOrders.map((order) => {
+                                                                const isHighlighted =
+                                                                    Boolean(highlightRef) &&
+                                                                    highlightRef.toUpperCase() === order.orderCode.toUpperCase();
 
-                                                                        <div>
-                                                                            <h3 className="text-foreground text-base font-extrabold">
-                                                                                {order.productName}
-                                                                            </h3>
-                                                                            <p className="text-muted-foreground mt-0.5 text-xs">
-                                                                                SKU:{' '}
-                                                                                <span className="font-mono font-semibold">
-                                                                                    {order.productSku || 'N/A'}
-                                                                                </span>{' '}
-                                                                                · Qty:{' '}
-                                                                                <strong className="text-foreground">{order.quantity}</strong>
-                                                                                {order.paymentTrxId && (
-                                                                                    <>
-                                                                                        {' '}
-                                                                                        · TrxID:{' '}
-                                                                                        <span className="text-foreground font-mono font-semibold">
-                                                                                            {order.paymentTrxId}
-                                                                                        </span>
-                                                                                    </>
-                                                                                )}
-                                                                            </p>
-                                                                        </div>
-
-                                                                        {order.deliveryAddress && (
-                                                                            <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
-                                                                                <MapPin className="text-primary mt-0.5 h-3.5 w-3.5 shrink-0" />
-                                                                                <span>{order.deliveryAddress}</span>
-                                                                            </p>
-                                                                        )}
-
-                                                                        <Separator className="bg-border/60" />
-
-                                                                        <div className="flex items-center justify-between">
-                                                                            <div>
-                                                                                <p className="text-muted-foreground text-[11px] font-medium">
-                                                                                    Total Amount
-                                                                                </p>
-                                                                                <p className="text-primary text-lg font-black">
-                                                                                    ৳{order.totalAmount.toLocaleString()}
-                                                                                </p>
-                                                                            </div>
-                                                                            <div className="flex items-center gap-2">
-                                                                                {reviewedKeys.includes(`product_order:${order.id}`) ? (
-                                                                                    <Badge
-                                                                                        variant="secondary"
-                                                                                        className="gap-1 rounded-full text-[11px]"
-                                                                                    >
-                                                                                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                                                                        Reviewed
-                                                                                    </Badge>
-                                                                                ) : order.orderStatus !== 'cancelled' ? (
-                                                                                    <Button
+                                                                return (
+                                                                    <Card
+                                                                        key={order.id}
+                                                                        id={`track-${order.orderCode}`}
+                                                                        className={`bg-card rounded-2xl border shadow-xs transition-all hover:shadow-md ${
+                                                                            isHighlighted
+                                                                                ? 'border-primary ring-primary/15 ring-4'
+                                                                                : 'border-border/70 hover:border-primary/40'
+                                                                        }`}
+                                                                    >
+                                                                        <CardContent className="space-y-4 p-5">
+                                                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                                    <button
                                                                                         type="button"
-                                                                                        size="sm"
-                                                                                        variant="outline"
-                                                                                        onClick={() =>
-                                                                                            openReviewModal(
-                                                                                                'product_order',
-                                                                                                order.id,
-                                                                                                order.productName,
-                                                                                            )
-                                                                                        }
-                                                                                        className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                        onClick={() => copyRefCode(order.orderCode)}
+                                                                                        className="bg-muted hover:bg-muted/80 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-xs font-bold text-foreground transition-colors"
+                                                                                        title="Copy order code"
                                                                                     >
-                                                                                        <MessageSquarePlus className="text-primary h-3 w-3" />
-                                                                                        Leave Review
-                                                                                    </Button>
-                                                                                ) : null}
-                                                                                <span className="text-muted-foreground inline-flex items-center gap-1 text-xs font-medium">
-                                                                                    <Clock className="h-3.5 w-3.5" />
-                                                                                    {formatDate(order.createdAt)}
-                                                                                </span>
+                                                                                        <span>{order.orderCode}</span>
+                                                                                        {copiedCode === order.orderCode ? (
+                                                                                            <Check className="h-3 w-3 text-emerald-600" />
+                                                                                        ) : (
+                                                                                            <Copy className="text-muted-foreground h-3 w-3" />
+                                                                                        )}
+                                                                                    </button>
+                                                                                    {isHighlighted && (
+                                                                                        <Badge className="bg-primary text-primary-foreground rounded-full px-2.5 py-0.5 text-[10px] font-bold">
+                                                                                            Tracked Order
+                                                                                        </Badge>
+                                                                                    )}
+                                                                                </div>
+                                                                                <div className="flex items-center gap-1.5">
+                                                                                    <Badge variant="secondary" className="text-[11px] uppercase">
+                                                                                        {order.paymentMethod === 'cod'
+                                                                                            ? 'COD'
+                                                                                            : order.paymentMethod || 'COD'}
+                                                                                    </Badge>
+                                                                                    <StatusBadge status={order.orderStatus} />
+                                                                                    <StatusBadge status={order.paymentStatus} />
+                                                                                </div>
                                                                             </div>
-                                                                        </div>
-                                                                    </CardContent>
-                                                                </Card>
-                                                            ))}
+
+                                                                            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+                                                                                <div>
+                                                                                    <h3 className="text-foreground text-base font-extrabold sm:text-lg">
+                                                                                        {order.productName}
+                                                                                    </h3>
+                                                                                    <p className="text-muted-foreground mt-0.5 text-xs">
+                                                                                        SKU:{' '}
+                                                                                        <span className="font-mono font-semibold">
+                                                                                            {order.productSku || 'N/A'}
+                                                                                        </span>{' '}
+                                                                                        · Qty:{' '}
+                                                                                        <strong className="text-foreground">
+                                                                                            {order.quantity}
+                                                                                        </strong>
+                                                                                        {order.paymentTrxId && (
+                                                                                            <>
+                                                                                                {' '}
+                                                                                                · TrxID:{' '}
+                                                                                                <span className="text-foreground font-mono font-semibold">
+                                                                                                    {order.paymentTrxId}
+                                                                                                </span>
+                                                                                            </>
+                                                                                        )}
+                                                                                    </p>
+                                                                                </div>
+                                                                                <div className="sm:text-right">
+                                                                                    <p className="text-muted-foreground text-[11px] font-medium">
+                                                                                        Total Payable
+                                                                                    </p>
+                                                                                    <p className="text-primary font-mono text-lg font-black">
+                                                                                        ৳{order.totalAmount.toLocaleString()}
+                                                                                    </p>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            {/* Live 3-Step Order Progress Tracker */}
+                                                                            <BookingProcessStepper kind="order" status={order.orderStatus} />
+
+                                                                            {order.deliveryAddress && (
+                                                                                <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
+                                                                                    <MapPin className="text-primary mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                                                                    <span>{order.deliveryAddress}</span>
+                                                                                </p>
+                                                                            )}
+
+                                                                            <Separator className="bg-border/60" />
+
+                                                                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                                                <span className="text-muted-foreground inline-flex items-center gap-1 font-medium">
+                                                                                    <Clock className="h-3.5 w-3.5" />
+                                                                                    Ordered {formatDate(order.createdAt)}
+                                                                                </span>
+                                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                                    {order.orderStatus === 'pending' && (
+                                                                                        <Button
+                                                                                            type="button"
+                                                                                            size="sm"
+                                                                                            variant="ghost"
+                                                                                            onClick={() =>
+                                                                                                setCancelTarget({
+                                                                                                    type: 'product_order',
+                                                                                                    id: order.id,
+                                                                                                    referenceCode: order.orderCode,
+                                                                                                    title: `${order.productName} × ${order.quantity}`,
+                                                                                                })
+                                                                                            }
+                                                                                            className="text-destructive hover:bg-destructive/10 hover:text-destructive h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                        >
+                                                                                            <XCircle className="h-3 w-3" />
+                                                                                            Cancel Order
+                                                                                        </Button>
+                                                                                    )}
+                                                                                    {reviewedKeys.includes(`product_order:${order.id}`) ? (
+                                                                                        <Badge
+                                                                                            variant="secondary"
+                                                                                            className="gap-1 rounded-full text-[11px]"
+                                                                                        >
+                                                                                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                                                                            Reviewed
+                                                                                        </Badge>
+                                                                                    ) : order.orderStatus !== 'cancelled' ? (
+                                                                                        <Button
+                                                                                            type="button"
+                                                                                            size="sm"
+                                                                                            variant="outline"
+                                                                                            onClick={() =>
+                                                                                                openReviewModal(
+                                                                                                    'product_order',
+                                                                                                    order.id,
+                                                                                                    order.productName,
+                                                                                                )
+                                                                                            }
+                                                                                            className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                        >
+                                                                                            <MessageSquarePlus className="text-primary h-3 w-3" />
+                                                                                            Leave Review
+                                                                                        </Button>
+                                                                                    ) : null}
+                                                                                </div>
+                                                                            </div>
+                                                                        </CardContent>
+                                                                    </Card>
+                                                                );
+                                                            })}
                                                         </div>
                                                     )}
                                                 </section>
@@ -1742,22 +1801,28 @@ export default function CustomerAccount({
 
             <Footer />
 
-            {/* Cancel Pending Booking Confirmation Dialog */}
+            {/* Cancel Pending Booking / Order Confirmation Dialog */}
             <Dialog open={Boolean(cancelTarget)} onOpenChange={(open) => !open && setCancelTarget(null)}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Cancel Booking {cancelTarget?.referenceCode}?</DialogTitle>
+                        <DialogTitle>
+                            Cancel {cancelTarget?.type === 'product_order' ? 'Order' : 'Booking'} {cancelTarget?.referenceCode}?
+                        </DialogTitle>
                         <DialogDescription>
-                            Are you sure you want to cancel your pending booking for{' '}
-                            <strong className="text-foreground">{cancelTarget?.title}</strong>? You can always place a new booking anytime.
+                            Are you sure you want to cancel your pending {cancelTarget?.type === 'product_order' ? 'order' : 'booking'} for{' '}
+                            <strong className="text-foreground">{cancelTarget?.title}</strong>?
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2">
                         <Button type="button" variant="outline" disabled={cancelling} onClick={() => setCancelTarget(null)}>
-                            Keep Booking
+                            Keep {cancelTarget?.type === 'product_order' ? 'Order' : 'Booking'}
                         </Button>
                         <Button type="button" variant="destructive" disabled={cancelling} onClick={submitCancelBooking}>
-                            {cancelling ? 'Cancelling...' : 'Yes, Cancel Booking'}
+                            {cancelling
+                                ? 'Cancelling...'
+                                : cancelTarget?.type === 'product_order'
+                                  ? 'Yes, Cancel Order'
+                                  : 'Yes, Cancel Booking'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

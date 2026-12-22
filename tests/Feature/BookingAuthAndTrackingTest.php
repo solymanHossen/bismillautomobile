@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\EmailOtp;
+use App\Models\Product;
+use App\Models\ProductOrder;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
 use App\Models\User;
@@ -207,5 +209,145 @@ class BookingAuthAndTrackingTest extends TestCase
                 ->where('rentBookings.0.driverName', 'Md. Kamal')
                 ->where('rentBookings.0.driverPhone', '01755443322')
             );
+    }
+
+    public function test_guests_cannot_submit_product_orders_without_logging_in(): void
+    {
+        $product = Product::create([
+            'slug' => 'mobil-1-synthetic-5w30',
+            'sku' => 'SKU-MOB-5W30',
+            'name' => 'Mobil 1 Synthetic 5W-30',
+            'category' => 'Engine Oil',
+            'brand' => 'Mobil 1',
+            'item_type' => 'part',
+            'price' => 4800,
+            'cost_price' => 3900,
+            'stock_qty' => 10,
+            'stock_status' => 'In Stock',
+            'short_desc' => 'Full synthetic 5W-30 engine oil.',
+            'description' => 'Factory-sealed Mobil 1 synthetic motor oil for modern engines.',
+            'is_active' => true,
+        ]);
+
+        $this->post('/products/orders', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'customer_name' => 'Guest Buyer',
+            'customer_phone' => '01711111111',
+            'delivery_address' => 'Porabari Bazar, Gazipur',
+            'payment_method' => 'cod',
+        ])->assertRedirect('/login');
+
+        $this->assertDatabaseCount('product_orders', 0);
+        $this->assertSame(10, $product->fresh()->stock_qty);
+    }
+
+    public function test_product_order_login_redirect_tracking_and_customer_cancellation(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $customer = User::factory()->create([
+            'role' => UserRole::Customer->value,
+            'phone' => null,
+        ]);
+        $otherCustomer = User::factory()->create(['role' => UserRole::Customer->value]);
+
+        $product = Product::create([
+            'slug' => 'denso-iridium-spark-plug',
+            'sku' => 'SKU-DENSO-IR',
+            'name' => 'Denso Iridium Spark Plug Set',
+            'category' => 'Engine Parts',
+            'brand' => 'Denso Japan',
+            'item_type' => 'part',
+            'price' => 3200,
+            'cost_price' => 2500,
+            'stock_qty' => 6,
+            'stock_status' => 'In Stock',
+            'short_desc' => 'Genuine Denso Iridium spark plug set.',
+            'description' => 'Long-life Denso Iridium spark plugs for Japanese petrol and hybrid vehicles.',
+            'is_active' => true,
+        ]);
+
+        // Visiting /login from product page preserves redirect and banner state
+        $this->get("/login?redirect=/products/{$product->slug}&booking=1")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/login', false)
+                ->where('redirectTo', "/products/{$product->slug}")
+                ->where('bookingIntent', true)
+            );
+
+        // Logging in returns directly to the product page
+        $this->post('/login', [
+            'email' => $customer->email,
+            'password' => 'password',
+        ])->assertRedirect("/products/{$product->slug}");
+
+        // Authenticated checkout creates order, backfills phone, decrements stock, and flashes trackUrl
+        $this->post('/products/orders', [
+            'product_id' => $product->id,
+            'quantity' => 2,
+            'customer_name' => $customer->name,
+            'customer_phone' => '01788990011',
+            'delivery_address' => 'Joydebpur, Gazipur',
+            'payment_method' => 'cod',
+        ])
+            ->assertRedirect()
+            ->assertSessionHas('orderSuccess.orderStatus', 'pending');
+
+        $order = ProductOrder::firstOrFail();
+        $this->assertSame($customer->id, (int) $order->user_id);
+        $this->assertSame('01788990011', $customer->fresh()->phone);
+        $this->assertSame(4, $product->fresh()->stock_qty);
+
+        // Live order tracker opens on Orders tab with highlightRef
+        $this->actingAs($customer)
+            ->get("/my-account?tab=orders&highlight={$order->order_code}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('customer/account', false)
+                ->where('initialTab', 'orders')
+                ->where('highlightRef', $order->order_code)
+                ->where('productOrders.0.orderCode', $order->order_code)
+                ->where('productOrders.0.orderStatus', 'pending')
+            );
+
+        // Another customer cannot cancel this order
+        $this->actingAs($otherCustomer)
+            ->patch("/my-account/orders/{$order->id}/cancel")
+            ->assertForbidden();
+
+        // Owner cancels pending order -> marks cancelled and restores stock
+        $this->actingAs($customer)
+            ->patch("/my-account/orders/{$order->id}/cancel")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('cancelled', $order->fresh()->order_status);
+        $this->assertSame(6, $product->fresh()->stock_qty);
+
+        // Confirmed orders cannot be self-cancelled by customer
+        $this->actingAs($customer)->post('/products/orders', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'customer_name' => $customer->name,
+            'customer_phone' => '01788990011',
+            'delivery_address' => 'Joydebpur, Gazipur',
+            'payment_method' => 'cod',
+        ])->assertRedirect();
+
+        $secondOrder = ProductOrder::latest('id')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->put("/admin/products/orders/{$secondOrder->id}", ['order_status' => 'confirmed'])
+            ->assertRedirect();
+
+        $this->actingAs($customer)
+            ->patch("/my-account/orders/{$secondOrder->id}/cancel")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertSame('confirmed', $secondOrder->fresh()->order_status);
     }
 }

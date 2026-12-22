@@ -464,7 +464,9 @@ class ServiceAndRoleManagementTest extends TestCase
                 ->has('relatedProducts')
             );
 
-        $this->post('/products/orders', [
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
+
+        $this->actingAs($customer)->post('/products/orders', [
             'product_id' => $product->id,
             'quantity' => 2,
             'customer_name' => 'Karim Uddin',
@@ -475,6 +477,7 @@ class ServiceAndRoleManagementTest extends TestCase
         ])->assertRedirect();
 
         $this->assertDatabaseHas('product_orders', [
+            'user_id' => $customer->id,
             'product_id' => $product->id,
             'customer_name' => 'Karim Uddin',
             'quantity' => 2,
@@ -627,8 +630,10 @@ class ServiceAndRoleManagementTest extends TestCase
         $this->assertSame(4, $product->stock_qty);
         $this->assertSame('Limited Stock', $product->stock_status);
 
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
+
         // Ordering more than available stock fails validation
-        $this->post('/products/orders', [
+        $this->actingAs($customer)->post('/products/orders', [
             'product_id' => $product->id,
             'quantity' => 10,
             'customer_name' => 'Over Buyer',
@@ -638,7 +643,7 @@ class ServiceAndRoleManagementTest extends TestCase
         ])->assertSessionHasErrors('quantity');
 
         // Ordering 4 units exhausts stock -> Out of Stock
-        $this->post('/products/orders', [
+        $this->actingAs($customer)->post('/products/orders', [
             'product_id' => $product->id,
             'quantity' => 4,
             'customer_name' => 'Exact Buyer',
