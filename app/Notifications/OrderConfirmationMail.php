@@ -35,7 +35,7 @@ class OrderConfirmationMail extends Notification
             default => 'Cash on Delivery',
         };
 
-        $actionUrl = url('/my-account?tab=orders');
+        $actionUrl = EmailBranding::publicActionUrl('/my-account?tab=orders', $brand);
 
         return (new MailMessage)
             ->subject("Order Received: {$this->order->order_code} — {$brand['appName']}")

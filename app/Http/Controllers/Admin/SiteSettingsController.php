@@ -67,6 +67,7 @@ class SiteSettingsController extends Controller
             'brand_logo' => ['sometimes', 'nullable', 'string', 'max:500'],
             'brand_logo_alt' => ['sometimes', 'nullable', 'string', 'max:160'],
             'brand_logo_file' => ['nullable', 'image', 'max:4096'],
+            'brand_logo_email_file' => ['nullable', 'image', 'max:2048'],
             'hero_eyebrow' => ['sometimes', 'nullable', 'string', 'max:80'],
             'hero_title_line1' => ['sometimes', 'nullable', 'string', 'max:80'],
             'hero_title_highlight' => ['sometimes', 'nullable', 'string', 'max:80'],
@@ -101,14 +102,22 @@ class SiteSettingsController extends Controller
         ]);
 
         $previousLogo = (string) SystemSetting::getValue('brand_logo', SiteSettings::DEFAULTS['brand_logo']);
+        $previousEmailLogo = (string) SystemSetting::getValue('brand_logo_email', '');
+
         if ($request->hasFile('brand_logo_file')) {
             $this->deleteLocalStorageFile($previousLogo);
+            $this->deleteLocalStorageFile($previousEmailLogo);
             $validated['brand_logo'] = $this->storeBrandingFile($request->file('brand_logo_file'), 'branding/logo');
+            $validated['brand_logo_email'] = $request->hasFile('brand_logo_email_file')
+                ? $this->storeBrandingFile($request->file('brand_logo_email_file'), 'branding/logo')
+                : '';
         } elseif (array_key_exists('brand_logo', $validated)) {
             $nextLogo = trim((string) ($validated['brand_logo'] ?? ''));
             $resolvedLogo = $nextLogo !== '' ? $nextLogo : SiteSettings::DEFAULTS['brand_logo'];
             if ($resolvedLogo !== $previousLogo) {
                 $this->deleteLocalStorageFile($previousLogo);
+                $this->deleteLocalStorageFile($previousEmailLogo);
+                $validated['brand_logo_email'] = '';
             }
             $validated['brand_logo'] = $resolvedLogo;
         }

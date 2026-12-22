@@ -1,6 +1,12 @@
 @extends('emails.layouts.master')
 
 @section('content')
+    @php
+        $digits = str_split(preg_replace('/\s+/', '', (string) ($otpCode ?? '')));
+        $firstHalf = array_slice($digits, 0, 3);
+        $secondHalf = array_slice($digits, 3, 3);
+    @endphp
+
     <h1 class="email-h1" style="margin:0 0 10px 0;font-size:23px;font-weight:800;letter-spacing:-0.02em;color:#111827;line-height:1.3;">
         {{ $heading ?? 'Your Verification Code' }}
     </h1>
@@ -10,17 +16,52 @@
         {{ $intro ?? 'Use the 6-digit verification code below to complete your request.' }}
     </p>
 
-    <!-- 6-Digit One-Time Passcode Card -->
+    <!-- 6-Digit One-Time Passcode Tile Card (matches website InputOTP UI) -->
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px 0;">
         <tr>
-            <td align="center" style="background-color:#FAFAFA;border:1.5px dashed #DC2626;border-radius:16px;padding:26px 18px;">
-                <div style="font-size:11px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#6B7280;margin-bottom:12px;">
+            <td align="center" style="background-color:#FAFAFA;border:1.5px dashed #DC2626;border-radius:16px;padding:24px 14px;">
+                <div style="font-size:10px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#6B7280;margin-bottom:14px;">
                     6-Digit Verification Code
                 </div>
-                <div class="otp-digits" style="font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:38px;font-weight:900;letter-spacing:10px;color:#B91C1C;line-height:1.1;padding-left:10px;">
-                    {{ $otpCode }}
-                </div>
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin-top:16px;">
+
+                @if (count($digits) === 6)
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+                        <tr>
+                            @foreach ($firstHalf as $digit)
+                                <td style="padding:0 3px;">
+                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                        <tr>
+                                            <td align="center" valign="middle" width="42" height="50" style="width:42px;height:50px;border-radius:11px;background-color:#FFFFFF;border:1.5px solid #E5E7EB;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:26px;font-weight:900;color:#B91C1C;text-align:center;line-height:50px;">
+                                                {{ $digit }}
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            @endforeach
+                            <td align="center" valign="middle" style="padding:0 5px;font-size:18px;font-weight:700;color:#9CA3AF;">&ndash;</td>
+                            @foreach ($secondHalf as $digit)
+                                <td style="padding:0 3px;">
+                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                        <tr>
+                                            <td align="center" valign="middle" width="42" height="50" style="width:42px;height:50px;border-radius:11px;background-color:#FFFFFF;border:1.5px solid #E5E7EB;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:26px;font-weight:900;color:#B91C1C;text-align:center;line-height:50px;">
+                                                {{ $digit }}
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            @endforeach
+                        </tr>
+                    </table>
+                    <div style="margin-top:12px;font-size:12px;color:#6B7280;">
+                        Quick copy: <strong style="font-family:'SFMono-Regular',Consolas,monospace;color:#111827;letter-spacing:0.08em;">{{ $otpCode }}</strong>
+                    </div>
+                @else
+                    <div class="otp-digits" style="font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:38px;font-weight:900;letter-spacing:10px;color:#B91C1C;line-height:1.1;padding-left:10px;">
+                        {{ $otpCode }}
+                    </div>
+                @endif
+
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin-top:14px;">
                     <tr>
                         <td style="padding:5px 12px;border-radius:999px;background-color:#FFFFFF;border:1px solid #E5E7EB;font-size:12px;font-weight:600;color:#4B5563;">
                             Expires in <strong style="color:#111827;">{{ $expiresMinutes ?? 10 }} minutes</strong>

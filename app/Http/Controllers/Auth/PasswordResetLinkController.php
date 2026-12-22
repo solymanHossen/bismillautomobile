@@ -36,7 +36,15 @@ class PasswordResetLinkController extends Controller
 
         if ($user) {
             $otp = EmailOtp::issue($user->email, 'reset_password');
-            $user->notify(new PasswordResetOtpNotification($otp));
+            try {
+                $user->notify(new PasswordResetOtpNotification($otp));
+            } catch (\Throwable $e) {
+                report($e);
+
+                return back()->withErrors([
+                    'email' => 'Could not deliver the reset code right now. Please try again in a moment.',
+                ]);
+            }
         }
 
         return redirect()

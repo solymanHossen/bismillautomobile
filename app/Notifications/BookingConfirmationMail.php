@@ -26,7 +26,7 @@ class BookingConfirmationMail extends Notification
         $isRental = $this->booking->division === 'rental';
         $divisionLabel = $isRental ? 'Sky Net Rent A Car' : 'Workshop Service';
         $trackTab = $isRental ? 'rentals' : 'requests';
-        $trackUrl = url("/my-account?tab={$trackTab}&highlight=".urlencode($this->booking->reference_code));
+        $trackUrl = EmailBranding::publicActionUrl("/my-account?tab={$trackTab}&highlight=".urlencode($this->booking->reference_code), $brand);
 
         $details = [
             ['label' => 'Division', 'value' => $divisionLabel],

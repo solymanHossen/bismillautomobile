@@ -99,16 +99,18 @@
         @endforeach
     </table>
 
-    <!-- Primary Action Button -->
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px 0;">
-        <tr>
-            <td align="center">
-                <a href="{{ $actionUrl }}" target="_blank" class="cta-btn" style="display:inline-block;padding:14px 32px;border-radius:999px;background-color:#B91C1C;color:#FFFFFF;font-size:14px;font-weight:800;text-decoration:none;letter-spacing:0.01em;">
-                    {{ $actionLabel ?? 'Track Live Progress' }} &rarr;
-                </a>
-            </td>
-        </tr>
-    </table>
+    @if (! empty($actionUrl))
+        <!-- Primary Action Button -->
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px 0;">
+            <tr>
+                <td align="center">
+                    <a href="{{ $actionUrl }}" target="_blank" class="cta-btn" style="display:inline-block;padding:14px 32px;border-radius:999px;background-color:#B91C1C;color:#FFFFFF;font-size:14px;font-weight:800;text-decoration:none;letter-spacing:0.01em;">
+                        {{ $actionLabel ?? 'Track Live Progress' }} &rarr;
+                    </a>
+                </td>
+            </tr>
+        </table>
+    @endif
 
     <p style="margin:0;font-size:13px;line-height:1.65;color:#6B7280;text-align:center;">
         Need to update your schedule or speak with dispatch? Call us directly anytime—our Porabari Bazar team is ready to help.

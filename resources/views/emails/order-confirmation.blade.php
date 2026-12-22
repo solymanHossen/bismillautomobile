@@ -35,6 +35,41 @@
         </tr>
     </table>
 
+    <!-- Live 3-Step Order Progress Indicator -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px 0;background-color:#FAFAFA;border:1px solid #ECEEF2;border-radius:14px;">
+        <tr>
+            <td style="padding:16px 14px 14px 14px;">
+                <div style="font-size:10px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#6B7280;margin-bottom:12px;text-align:center;">
+                    Order Progress
+                </div>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                    <tr>
+                        @foreach (['Order Placed', 'Confirmed & Packed', 'Delivered / Pickup'] as $idx => $stepLabel)
+                            @php
+                                $isCurrent = $idx === 0;
+                                $dotBg = $isCurrent ? '#B91C1C' : '#E5E7EB';
+                                $dotText = $isCurrent ? '#FFFFFF' : '#6B7280';
+                                $labelColor = $isCurrent ? '#B91C1C' : '#9CA3AF';
+                            @endphp
+                            <td width="33%" align="center" valign="top" style="padding:0 4px;">
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+                                    <tr>
+                                        <td align="center" valign="middle" width="26" height="26" style="width:26px;height:26px;border-radius:999px;background-color:{{ $dotBg }};color:{{ $dotText }};font-size:11px;font-weight:800;text-align:center;line-height:26px;">
+                                            {{ $idx + 1 }}
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="step-label" style="margin-top:6px;font-size:11px;font-weight:{{ $isCurrent ? '800' : '600' }};color:{{ $labelColor }};line-height:1.25;">
+                                    {{ $stepLabel }}
+                                </div>
+                            </td>
+                        @endforeach
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
     <!-- Itemized Order Receipt Table -->
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px 0;border:1px solid #E5E7EB;border-radius:14px;overflow:hidden;">
         <tr>
@@ -102,16 +137,18 @@
         </tr>
     </table>
 
-    <!-- Primary Action Button -->
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px 0;">
-        <tr>
-            <td align="center">
-                <a href="{{ $actionUrl }}" target="_blank" class="cta-btn" style="display:inline-block;padding:14px 32px;border-radius:999px;background-color:#B91C1C;color:#FFFFFF;font-size:14px;font-weight:800;text-decoration:none;letter-spacing:0.01em;">
-                    View &amp; Track My Order &rarr;
-                </a>
-            </td>
-        </tr>
-    </table>
+    @if (! empty($actionUrl))
+        <!-- Primary Action Button -->
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px 0;">
+            <tr>
+                <td align="center">
+                    <a href="{{ $actionUrl }}" target="_blank" class="cta-btn" style="display:inline-block;padding:14px 32px;border-radius:999px;background-color:#B91C1C;color:#FFFFFF;font-size:14px;font-weight:800;text-decoration:none;letter-spacing:0.01em;">
+                        View &amp; Track My Order &rarr;
+                    </a>
+                </td>
+            </tr>
+        </table>
+    @endif
 
     <p style="margin:0;font-size:12px;line-height:1.6;color:#6B7280;text-align:center;">
         All spare parts &amp; engine oils are 100% genuine and quality-verified at our Porabari Bazar counter before dispatch.

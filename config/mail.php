@@ -46,7 +46,21 @@ return [
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
             'timeout' => null,
-            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+            'local_domain' => env('MAIL_EHLO_DOMAIN', (function () {
+                $appHost = strtolower((string) parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST));
+                if ($appHost !== '' && ! in_array($appHost, ['localhost', '127.0.0.1', '::1'], true) && ! str_ends_with($appHost, '.local') && ! str_ends_with($appHost, '.test')) {
+                    return $appHost;
+                }
+                $fromAddress = (string) env('MAIL_FROM_ADDRESS', '');
+                if (str_contains($fromAddress, '@')) {
+                    $fromDomain = strtolower(trim(substr($fromAddress, strpos($fromAddress, '@') + 1)));
+                    if ($fromDomain !== '' && $fromDomain !== 'example.com') {
+                        return $fromDomain;
+                    }
+                }
+
+                return $appHost ?: 'localhost';
+            })()),
         ],
 
         'ses' => [
@@ -112,18 +126,5 @@ return [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Public Email Logo URL (Optional Override)
-    |--------------------------------------------------------------------------
-    |
-    | When APP_URL is a public HTTPS domain, transactional emails automatically
-    | use the email-safe hosted logo URL (never CID attachments). Set
-    | MAIL_LOGO_URL to override or preview a hosted logo from local dev.
-    |
-    */
-
-    'logo_url' => env('MAIL_LOGO_URL'),
 
 ];

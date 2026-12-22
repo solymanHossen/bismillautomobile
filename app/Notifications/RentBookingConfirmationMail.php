@@ -23,7 +23,7 @@ class RentBookingConfirmationMail extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $brand = EmailBranding::data();
-        $trackUrl = url('/my-account?tab=rentals&highlight='.urlencode($this->booking->reference_code));
+        $trackUrl = EmailBranding::publicActionUrl('/my-account?tab=rentals&highlight='.urlencode($this->booking->reference_code), $brand);
         $tripTypeLabel = $this->booking->trip_type === 'round_trip' ? 'Round Trip' : 'One Way';
         $fareLabel = $this->booking->fare_amount > 0
             ? '৳'.number_format((int) $this->booking->fare_amount)

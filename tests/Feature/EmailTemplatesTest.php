@@ -23,22 +23,26 @@ class EmailTemplatesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_email_branding_omits_localhost_logo_url_and_uses_email_safe_url_for_public_domains(): void
+    public function test_email_branding_uses_site_main_logo_on_public_domains_and_falls_back_on_localhost(): void
     {
-        config(['app.url' => 'http://localhost', 'mail.logo_url' => null]);
-        $this->assertNull(EmailBranding::resolvePublicLogoUrl('/images/main-logo.jpg'));
+        config(['app.url' => 'http://localhost']);
+        $this->assertNull(EmailBranding::resolveMainLogoUrl('/images/main-logo.jpg'));
 
-        config(['app.url' => 'https://bismillahautomobile.com', 'mail.logo_url' => null]);
-        $resolved = EmailBranding::resolvePublicLogoUrl('/images/main-logo.jpg');
-        $this->assertSame('https://bismillahautomobile.com/images/main-logo.jpg', $resolved);
+        config(['app.url' => 'https://bismillahautomobile.com']);
+        $this->assertSame(
+            'https://bismillahautomobile.com/images/main-logo.jpg',
+            EmailBranding::resolveMainLogoUrl('/images/main-logo.jpg'),
+        );
 
-        config(['mail.logo_url' => 'https://cdn.bismillahautomobile.com/logo.png']);
-        $this->assertSame('https://cdn.bismillahautomobile.com/logo.png', EmailBranding::resolvePublicLogoUrl(''));
+        $this->assertSame(
+            'https://cdn.bismillahautomobile.com/custom-main-logo.png',
+            EmailBranding::resolveMainLogoUrl('https://cdn.bismillahautomobile.com/custom-main-logo.png'),
+        );
     }
 
     public function test_all_transactional_emails_render_unified_html_and_plain_text_with_zero_attachments(): void
     {
-        config(['mail.default' => 'array', 'app.url' => 'https://bismillahautomobile.com', 'mail.logo_url' => null]);
+        config(['mail.default' => 'array', 'app.url' => 'https://bismillahautomobile.com']);
 
         $user = User::factory()->create(['name' => 'Md Solyman Hossen', 'email' => 'solyman@example.com']);
 
@@ -127,9 +131,10 @@ class EmailTemplatesTest extends TestCase
         foreach ($sentMessages as $sent) {
             /** @var Email $symfonyEmail */
             $symfonyEmail = $sent->getOriginalMessage();
-            $this->assertCount(0, $symfonyEmail->getAttachments(), 'Email must not attach CID logo files');
+            $this->assertCount(0, $symfonyEmail->getAttachments(), 'Public-domain emails must use hosted URL without CID attachments');
             $this->assertNotEmpty($symfonyEmail->getHtmlBody());
             $this->assertNotEmpty($symfonyEmail->getTextBody());
+            $this->assertStringContainsString('<img', (string) $symfonyEmail->getHtmlBody());
             $this->assertStringNotContainsString('cid:', (string) $symfonyEmail->getHtmlBody());
             $this->assertStringNotContainsString('.webp', (string) $symfonyEmail->getHtmlBody());
         }

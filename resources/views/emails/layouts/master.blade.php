@@ -1,5 +1,6 @@
 @php
     $brand = $brand ?? \App\Services\EmailBranding::data();
+    $resolvedLogoSrc = \App\Services\EmailBranding::resolveLogoSrc($message ?? null, $brand);
     $preheaderText = $preheader ?? '';
     $emailTitle = $subjectLine ?? $brand['appName'];
     $badgeText = $badge ?? null;
@@ -50,10 +51,7 @@
 </head>
 <body style="margin:0;padding:0;background-color:#F3F4F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#111827;-webkit-font-smoothing:antialiased;">
     @if ($preheaderText !== '')
-        <!-- Hidden Inbox Preheader -->
-        <div style="display:none;font-size:1px;color:#F3F4F6;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;mso-hide:all;">
-            {{ $preheaderText }}&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;&#847;&zwnj;&nbsp;&#8199;&shy;
-        </div>
+        <span style="display:none !important;visibility:hidden;mso-hide:all;max-height:0;max-width:0;overflow:hidden;">{{ $preheaderText }}</span>
     @endif
 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-wrapper" style="background-color:#F3F4F6;padding:32px 16px;">
@@ -65,46 +63,53 @@
                         <td style="height:4px;background-color:#B91C1C;background-image:linear-gradient(90deg,#991B1B 0%,#DC2626 55%,#EF4444 100%);font-size:0;line-height:0;">&nbsp;</td>
                     </tr>
 
-                    <!-- Deep Obsidian Brand Header (seamlessly matches crimson-on-black brand logo & works 100% without images) -->
+                    <!-- Deep Obsidian Brand Header (uses dynamic Brand Logo with pure-HTML BA crest fallback) -->
                     <tr>
-                        <td align="center" class="email-header" style="background-color:#090B10;padding:28px 32px 24px 32px;border-bottom:1px solid #1F2430;">
-                            @if (! empty($brand['logoUrl']))
-                                <a href="{{ $brand['appUrl'] }}" target="_blank" style="text-decoration:none;display:inline-block;">
+                        <td align="center" class="email-header" style="background-color:#000000;padding:26px 32px 22px 32px;border-bottom:1px solid #1F2430;">
+                            @if (! empty($resolvedLogoSrc))
+                                @if (! empty($brand['hasPublicUrl']))
+                                    <a href="{{ $brand['appUrl'] }}" target="_blank" style="text-decoration:none;display:inline-block;">
+                                        <img
+                                            src="{{ $resolvedLogoSrc }}"
+                                            alt="{{ $brand['logoAlt'] }}"
+                                            width="176"
+                                            style="display:block;width:176px;max-width:100%;height:auto;border:0;border-radius:8px;margin:0 auto;color:#FFFFFF;font-size:18px;font-weight:800;letter-spacing:0.04em;"
+                                        >
+                                    </a>
+                                @else
                                     <img
-                                        src="{{ $brand['logoUrl'] }}"
+                                        src="{{ $resolvedLogoSrc }}"
                                         alt="{{ $brand['logoAlt'] }}"
-                                        width="164"
-                                        style="display:block;width:164px;max-width:100%;height:auto;border:0;margin:0 auto;color:#FFFFFF;font-size:18px;font-weight:800;letter-spacing:0.04em;"
+                                        width="176"
+                                        style="display:block;width:176px;max-width:100%;height:auto;border:0;border-radius:8px;margin:0 auto;color:#FFFFFF;font-size:18px;font-weight:800;letter-spacing:0.04em;"
                                     >
-                                </a>
-                                <div style="margin-top:10px;font-size:10px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#9CA3AF;">
+                                @endif
+                                <div style="margin-top:12px;font-size:10px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#9CA3AF;">
                                     SERVICING CENTER &nbsp;&bull;&nbsp; SKY NET RENT A CAR
                                 </div>
                             @else
-                                <!-- Crisp Pure-HTML Automotive Brand Crest (zero broken images, zero Gmail attachment chips) -->
-                                <a href="{{ $brand['appUrl'] }}" target="_blank" style="text-decoration:none;display:inline-block;">
-                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
-                                        <tr>
-                                            <td align="center" valign="middle" style="padding-right:12px;">
-                                                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-                                                    <tr>
-                                                        <td align="center" valign="middle" width="42" height="42" style="width:42px;height:42px;border-radius:11px;background-color:#B91C1C;background-image:linear-gradient(135deg,#DC2626 0%,#991B1B 100%);border:1px solid #EF4444;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:17px;font-weight:900;letter-spacing:-0.03em;color:#FFFFFF;text-align:center;">
-                                                            BA
-                                                        </td>
-                                                    </tr>
-                                                </table>
-                                            </td>
-                                            <td align="left" valign="middle">
-                                                <div style="font-size:17px;font-weight:900;letter-spacing:0.02em;color:#FFFFFF;line-height:1.2;">
-                                                    BISMILLAH <span style="color:#EF4444;">AUTOMOBILE</span>
-                                                </div>
-                                                <div style="margin-top:3px;font-size:10px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#9CA3AF;line-height:1.2;">
-                                                    SERVICING CENTER &nbsp;&bull;&nbsp; SKY NET RENT A CAR
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </a>
+                                <!-- Pure-HTML Automotive Brand Crest Fallback (zero broken images) -->
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+                                    <tr>
+                                        <td align="center" valign="middle" style="padding-right:12px;">
+                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                                <tr>
+                                                    <td align="center" valign="middle" width="42" height="42" style="width:42px;height:42px;border-radius:11px;background-color:#B91C1C;background-image:linear-gradient(135deg,#DC2626 0%,#991B1B 100%);border:1px solid #EF4444;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:17px;font-weight:900;letter-spacing:-0.03em;color:#FFFFFF;text-align:center;">
+                                                        BA
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td align="left" valign="middle">
+                                            <div style="font-size:17px;font-weight:900;letter-spacing:0.02em;color:#FFFFFF;line-height:1.2;">
+                                                BISMILLAH <span style="color:#EF4444;">AUTOMOBILE</span>
+                                            </div>
+                                            <div style="margin-top:3px;font-size:10px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#9CA3AF;line-height:1.2;">
+                                                SERVICING CENTER &nbsp;&bull;&nbsp; SKY NET RENT A CAR
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </table>
                             @endif
                         </td>
                     </tr>
@@ -126,19 +131,19 @@
                         </td>
                     </tr>
 
-                    <!-- Unified Footer Powered by SiteSettings -->
                     <tr>
                         <td class="email-footer" style="padding:24px 32px 26px 32px;background-color:#F9FAFB;border-top:1px solid #ECEEF2;text-align:center;">
-                            <!-- Quick Navigation Links -->
-                            <div style="margin-bottom:14px;font-size:12px;font-weight:700;line-height:1.8;">
-                                <a href="{{ url('/my-account') }}" style="color:#B91C1C;text-decoration:none;">My Account</a>
-                                <span style="color:#D1D5DB;padding:0 7px;">&bull;</span>
-                                <a href="{{ url('/services') }}" style="color:#374151;text-decoration:none;">Workshop</a>
-                                <span style="color:#D1D5DB;padding:0 7px;">&bull;</span>
-                                <a href="{{ url('/rent-car') }}" style="color:#374151;text-decoration:none;">Rent A Car</a>
-                                <span style="color:#D1D5DB;padding:0 7px;">&bull;</span>
-                                <a href="{{ url('/products') }}" style="color:#374151;text-decoration:none;">Auto Parts</a>
-                            </div>
+                            @if (! empty($brand['hasPublicUrl']))
+                                <div style="margin-bottom:14px;font-size:12px;font-weight:700;line-height:1.8;">
+                                    <a href="{{ $brand['appUrl'] }}/my-account" style="color:#B91C1C;text-decoration:none;">My Account</a>
+                                    <span style="color:#D1D5DB;padding:0 7px;">&bull;</span>
+                                    <a href="{{ $brand['appUrl'] }}/services" style="color:#374151;text-decoration:none;">Workshop</a>
+                                    <span style="color:#D1D5DB;padding:0 7px;">&bull;</span>
+                                    <a href="{{ $brand['appUrl'] }}/rent-car" style="color:#374151;text-decoration:none;">Rent A Car</a>
+                                    <span style="color:#D1D5DB;padding:0 7px;">&bull;</span>
+                                    <a href="{{ $brand['appUrl'] }}/products" style="color:#374151;text-decoration:none;">Auto Parts</a>
+                                </div>
+                            @endif
 
                             <!-- Direct Hotlines -->
                             <div style="font-size:12px;font-weight:600;color:#374151;line-height:1.7;margin-bottom:10px;">

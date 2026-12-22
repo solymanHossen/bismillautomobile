@@ -39,7 +39,7 @@ class JobCardStageMail extends Notification
             'total' => (int) $item->line_total,
         ])->values()->all();
 
-        $actionUrl = url('/my-account?tab=requests');
+        $actionUrl = EmailBranding::publicActionUrl('/my-account?tab=requests', $brand);
 
         $subject = $isDelivered
             ? "Vehicle Delivered ({$this->jobCard->job_code}) — {$brand['appName']}"
