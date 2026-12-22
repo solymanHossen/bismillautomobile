@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Booking;
+use App\Services\EmailBranding;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -21,16 +22,61 @@ class BookingConfirmationMail extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $divisionLabel = $this->booking->division === 'rental' ? 'Sky Net Rent A Car' : 'Workshop Service';
+        $brand = EmailBranding::data();
+        $isRental = $this->booking->division === 'rental';
+        $divisionLabel = $isRental ? 'Sky Net Rent A Car' : 'Workshop Service';
+        $trackTab = $isRental ? 'rentals' : 'requests';
+        $trackUrl = url("/my-account?tab={$trackTab}&highlight=".urlencode($this->booking->reference_code));
+
+        $details = [
+            ['label' => 'Division', 'value' => $divisionLabel],
+            ['label' => $isRental ? 'Vehicle Category' : 'Service Selected', 'value' => $this->booking->service_or_vehicle, 'highlight' => true],
+        ];
+
+        if (filled($this->booking->vehicle_model_or_pickup)) {
+            $details[] = [
+                'label' => $isRental ? 'Pickup & Route' : 'Vehicle Model',
+                'value' => $this->booking->vehicle_model_or_pickup,
+            ];
+        }
+
+        $details[] = [
+            'label' => 'Preferred Date',
+            'value' => filled($this->booking->preferred_date) ? $this->booking->preferred_date : 'Flexible (Confirm on call)',
+        ];
+        $details[] = ['label' => 'Contact Mobile', 'value' => $this->booking->phone];
+
+        if (filled($this->booking->notes)) {
+            $details[] = ['label' => 'Notes', 'value' => $this->booking->notes];
+        }
 
         return (new MailMessage)
-            ->subject("Booking Confirmed: {$this->booking->reference_code} — Bismillah Automobile")
-            ->greeting("Assalamu Alaikum {$this->booking->full_name},")
-            ->line("We have received your {$divisionLabel} booking request.")
-            ->line("Reference Code: {$this->booking->reference_code}")
-            ->line("Service / Vehicle: {$this->booking->service_or_vehicle}")
-            ->when($this->booking->preferred_date, fn (MailMessage $m) => $m->line("Preferred Date: {$this->booking->preferred_date}"))
-            ->action('Track My Booking', url('/my-account?tab=requests'))
-            ->line('Our Porabari Bazar, Gazipur dispatch team will contact you shortly. Thank you for choosing Bismillah Automobile!');
+            ->subject("Booking Confirmed: {$this->booking->reference_code} — {$brand['appName']}")
+            ->view(['html' => 'emails.booking-confirmation', 'text' => 'emails.plain'], [
+                'brand' => $brand,
+                'subjectLine' => "Booking Confirmed: {$this->booking->reference_code}",
+                'preheader' => "Ref {$this->booking->reference_code} received for {$this->booking->service_or_vehicle}. Track live status in My Account.",
+                'badge' => $divisionLabel,
+                'badgeTone' => 'crimson',
+                'division' => $this->booking->division,
+                'heading' => $isRental ? 'Rental Booking Request Received' : 'Workshop Booking Request Received',
+                'customerName' => $this->booking->full_name,
+                'intro' => $isRental
+                    ? 'We have logged your Sky Net Rent A Car reservation with our Porabari Bazar dispatch team. Track live confirmation and trip updates anytime from your account.'
+                    : 'We have logged your workshop appointment with our Porabari Bazar service supervisor. Track confirmation and live repair stages anytime from your account.',
+                'referenceCode' => $this->booking->reference_code,
+                'statusLabel' => 'Pending Confirmation',
+                'activeStepIndex' => 0,
+                'details' => $details,
+                'actionUrl' => $trackUrl,
+                'actionLabel' => 'Track Live Progress',
+                'plainLines' => array_merge(
+                    [
+                        "Assalamu Alaikum {$this->booking->full_name},",
+                        "Your {$divisionLabel} booking ({$this->booking->reference_code}) has been received.",
+                    ],
+                    array_map(fn (array $row): string => "{$row['label']}: {$row['value']}", $details),
+                ),
+            ]);
     }
 }

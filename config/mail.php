@@ -113,4 +113,17 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Public Email Logo URL (Optional Override)
+    |--------------------------------------------------------------------------
+    |
+    | When APP_URL is a public HTTPS domain, transactional emails automatically
+    | use the email-safe hosted logo URL (never CID attachments). Set
+    | MAIL_LOGO_URL to override or preview a hosted logo from local dev.
+    |
+    */
+
+    'logo_url' => env('MAIL_LOGO_URL'),
+
 ];
