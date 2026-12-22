@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
+use App\Notifications\RentBookingConfirmationMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -55,6 +57,14 @@ class RentBookingPublicController extends Controller
             'payment_status' => 'unpaid',
             'notes' => $validated['notes'] ?? null,
         ]);
+
+        if (filled($user?->email)) {
+            try {
+                Notification::route('mail', $user->email)->notify(new RentBookingConfirmationMail($booking));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         $payload = [
             'reference_code' => $booking->reference_code,

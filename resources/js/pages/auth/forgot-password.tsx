@@ -47,7 +47,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     <CardHeader className="space-y-1.5 pb-4">
                         <h1 className="text-foreground text-[1.75rem] leading-tight font-extrabold tracking-tight">Forgot your password?</h1>
                         <CardDescription className="text-muted-foreground text-base leading-7">
-                            Enter your email address to receive a password reset link.
+                            Enter your email address to receive a 6-digit password reset code.
                         </CardDescription>
                     </CardHeader>
 
@@ -96,7 +96,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     className="bg-primary hover:bg-primary/90 text-primary-foreground mt-2 h-12 w-full cursor-pointer rounded-xl text-sm font-semibold shadow-none"
                                 >
                                     {submitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <ArrowRight className="mr-2 h-4 w-4" />}
-                                    <span>{submitting ? 'Sending reset link...' : 'Email password reset link'}</span>
+                                    <span>{submitting ? 'Sending reset code...' : 'Send 6-Digit Reset Code'}</span>
                                 </Button>
                             </form>
                         </Form>

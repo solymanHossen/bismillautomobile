@@ -51,6 +51,49 @@ export async function convertImageToWebP(
     });
 }
 
+/**
+ * Generate a lightweight, universally supported PNG version of a brand logo
+ * for transactional emails (Gmail, Outlook, Apple Mail) without CID attachments.
+ */
+export async function convertImageToEmailPng(file: File, maxWidth = 360): Promise<File> {
+    const bitmap = await loadImageForCanvas(file);
+    let { width, height } = bitmap;
+
+    if (width > maxWidth) {
+        const ratio = maxWidth / width;
+        width = maxWidth;
+        height = Math.max(1, Math.round(height * ratio));
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+        throw new Error('Canvas 2D context unavailable for PNG conversion.');
+    }
+
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(bitmap.source, 0, 0, width, height);
+    bitmap.cleanup?.();
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((result) => {
+            if (!result) {
+                reject(new Error('Failed to encode logo as PNG.'));
+                return;
+            }
+            resolve(result);
+        }, 'image/png');
+    });
+
+    return new File([blob], 'email-logo.png', {
+        type: 'image/png',
+        lastModified: Date.now(),
+    });
+}
+
 async function loadImageForCanvas(
     file: File,
 ): Promise<{ source: CanvasImageSource; width: number; height: number; cleanup?: () => void }> {

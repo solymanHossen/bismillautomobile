@@ -11,6 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
+import { convertImageToEmailPng } from '@/lib/webp-converter';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import {
@@ -110,6 +111,7 @@ export default function AdminSiteSettings({ footerSettings, landingContent, defa
     const [isDirty, setIsDirty] = useState(false);
 
     const [brandLogoFile, setBrandLogoFile] = useState<File | null>(null);
+    const [brandLogoEmailFile, setBrandLogoEmailFile] = useState<File | null>(null);
     const [heroImageFile, setHeroImageFile] = useState<File | null>(null);
     const [logoUploadKey, setLogoUploadKey] = useState(0);
     const [heroUploadKey, setHeroUploadKey] = useState(0);
@@ -179,6 +181,7 @@ export default function AdminSiteSettings({ footerSettings, landingContent, defa
 
     const handleResetLogo = () => {
         setBrandLogoFile(null);
+        setBrandLogoEmailFile(null);
         setLogoUploadKey((k) => k + 1);
         setDataState((prev) => ({
             ...prev,
@@ -273,6 +276,9 @@ export default function AdminSiteSettings({ footerSettings, landingContent, defa
         if (brandLogoFile) {
             payload.brand_logo_file = brandLogoFile;
         }
+        if (brandLogoEmailFile) {
+            payload.brand_logo_email_file = brandLogoEmailFile;
+        }
         if (heroImageFile) {
             payload.hero_image_file = heroImageFile;
         }
@@ -285,6 +291,7 @@ export default function AdminSiteSettings({ footerSettings, landingContent, defa
                 const freshLanding = (page.props as { landingContent?: LandingContentData }).landingContent;
 
                 setBrandLogoFile(null);
+                setBrandLogoEmailFile(null);
                 setHeroImageFile(null);
                 setLogoUploadKey((k) => k + 1);
                 setHeroUploadKey((k) => k + 1);
@@ -431,9 +438,17 @@ export default function AdminSiteSettings({ footerSettings, landingContent, defa
                                             onFileConverted={(file) => {
                                                 setBrandLogoFile(file);
                                                 setIsDirty(true);
+                                                if (file) {
+                                                    convertImageToEmailPng(file)
+                                                        .then((png) => setBrandLogoEmailFile(png))
+                                                        .catch(() => setBrandLogoEmailFile(null));
+                                                } else {
+                                                    setBrandLogoEmailFile(null);
+                                                }
                                             }}
                                             onUrlChange={(url) => {
                                                 setBrandLogoFile(null);
+                                                setBrandLogoEmailFile(null);
                                                 updateField('brand_logo', url);
                                             }}
                                             maxWidth={1200}

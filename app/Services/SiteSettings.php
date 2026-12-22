@@ -18,6 +18,7 @@ class SiteSettings
         'footer_copyright' => 'Bismillah Automobile & Sky Net Rent A Car. All rights reserved.',
         'youtube_channel_url' => 'https://www.youtube.com',
         'brand_logo' => '/images/main-logo.jpg',
+        'brand_logo_email' => '',
         'brand_logo_alt' => 'বিসমিল্লাহ অটোমোবাইল এন্ড সার্ভিসিং সেন্টার',
         'hero_eyebrow' => 'Automotive care, Gazipur',
         'hero_title_line1' => 'Expert care.',
@@ -153,6 +154,7 @@ class SiteSettings
 
         return [
             'brandLogo' => self::getNonEmptySetting('brand_logo'),
+            'brandLogoEmail' => trim((string) SystemSetting::getValue('brand_logo_email', '')),
             'brandLogoAlt' => self::getNonEmptySetting('brand_logo_alt'),
             'description' => (string) SystemSetting::getValue('footer_description', self::DEFAULTS['footer_description']),
             'location' => (string) SystemSetting::getValue('footer_location', self::DEFAULTS['footer_location']),
@@ -297,6 +299,10 @@ class SiteSettings
         }
         if (isset($data['youtube_videos']) && is_array($data['youtube_videos'])) {
             SystemSetting::setValue('landing_youtube_videos', json_encode(array_values($data['youtube_videos']), JSON_UNESCAPED_UNICODE));
+        }
+
+        if (array_key_exists('brand_logo_email', $data)) {
+            SystemSetting::setValue('brand_logo_email', trim((string) ($data['brand_logo_email'] ?? '')));
         }
 
         $optionalBrandingAndHeroKeys = [
