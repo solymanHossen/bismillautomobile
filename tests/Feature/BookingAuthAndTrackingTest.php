@@ -218,11 +218,14 @@ class BookingAuthAndTrackingTest extends TestCase
             'sku' => 'SKU-MOB-5W30',
             'name' => 'Mobil 1 Synthetic 5W-30',
             'category' => 'Engine Oil',
-            'item_type' => 'parts',
+            'brand' => 'Mobil 1',
+            'item_type' => 'part',
             'price' => 4800,
             'cost_price' => 3900,
             'stock_qty' => 10,
             'stock_status' => 'In Stock',
+            'short_desc' => 'Full synthetic 5W-30 engine oil.',
+            'description' => 'Factory-sealed Mobil 1 synthetic motor oil for modern engines.',
             'is_active' => true,
         ]);
 
@@ -255,11 +258,14 @@ class BookingAuthAndTrackingTest extends TestCase
             'sku' => 'SKU-DENSO-IR',
             'name' => 'Denso Iridium Spark Plug Set',
             'category' => 'Engine Parts',
-            'item_type' => 'parts',
+            'brand' => 'Denso Japan',
+            'item_type' => 'part',
             'price' => 3200,
             'cost_price' => 2500,
             'stock_qty' => 6,
             'stock_status' => 'In Stock',
+            'short_desc' => 'Genuine Denso Iridium spark plug set.',
+            'description' => 'Long-life Denso Iridium spark plugs for Japanese petrol and hybrid vehicles.',
             'is_active' => true,
         ]);
 
