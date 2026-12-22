@@ -1,11 +1,14 @@
 import { Transition } from '@headlessui/react';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import {
+    Activity,
     ArrowRight,
     Calendar,
     Car,
+    Check,
     CheckCircle2,
     Clock,
+    Copy,
     Eye,
     EyeOff,
     KeyRound,
@@ -16,15 +19,19 @@ import {
     Package,
     Palette,
     Phone,
+    RefreshCw,
     ShoppingBag,
     Star,
     User as UserIcon,
+    UserCheck,
     Wrench,
+    XCircle,
 } from 'lucide-react';
-import { type FormEventHandler, useMemo, useRef, useState } from 'react';
+import { type FormEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import AppearanceTabs from '@/components/appearance-tabs';
 import { AvatarUploader } from '@/components/avatar-uploader';
+import { BookingProcessStepper } from '@/components/booking/booking-process-stepper';
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
@@ -62,6 +69,7 @@ interface CustomerBooking {
     notes: string | null;
     status: string;
     created_at: string;
+    updated_at?: string | null;
 }
 
 interface CustomerProductOrder {
@@ -90,6 +98,10 @@ interface CustomerRentBooking {
     referenceCode: string;
     rentCarId: number | null;
     carName: string;
+    carCategory?: string | null;
+    carImage?: string | null;
+    driverName?: string | null;
+    driverPhone?: string | null;
     fromLocation: string;
     toLocation: string;
     tripType: string;
@@ -102,6 +114,7 @@ interface CustomerRentBooking {
     paymentStatus: string;
     notes?: string;
     createdAt?: string;
+    updatedAt?: string;
 }
 
 interface CustomerJobCardItem {
@@ -124,7 +137,7 @@ interface CustomerJobCard {
     customerPhone: string;
     assignedMechanicId: number | null;
     mechanicName: string | null;
-    stage: 'inspection' | 'working' | 'painting' | 'ready' | 'delivered';
+    stage: 'inspection' | 'working' | 'painting' | 'ready' | 'delivered' | 'cancelled';
     serviceCharge: number;
     partsTotal: number;
     discount: number;
@@ -147,6 +160,7 @@ interface CustomerAccountProps {
     mustVerifyEmail?: boolean;
     status?: string;
     initialTab?: string;
+    highlightRef?: string;
 }
 
 type AccountTab = 'all' | 'orders' | 'requests' | 'rentals' | 'profile' | 'password' | 'appearance';
@@ -166,22 +180,31 @@ function StatusBadge({ status }: { status: string }) {
         normalized === 'completed' ||
         normalized === 'confirmed' ||
         normalized === 'paid' ||
-        normalized === 'delivered'
+        normalized === 'delivered' ||
+        normalized === 'ready'
     ) {
         return (
             <Badge className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold capitalize text-emerald-700 dark:text-emerald-400">
-                {status}
+                {status.replace('_', ' ')}
             </Badge>
         );
     }
     if (normalized === 'cancelled' || normalized === 'rejected') {
         return (
             <Badge variant="destructive" className="rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize">
-                {status}
+                {status.replace('_', ' ')}
             </Badge>
         );
     }
-    if (normalized === 'processing' || normalized === 'in_progress' || normalized === 'ongoing') {
+    if (
+        normalized === 'processing' ||
+        normalized === 'in_progress' ||
+        normalized === 'ongoing' ||
+        normalized === 'on_trip' ||
+        normalized === 'working' ||
+        normalized === 'painting' ||
+        normalized === 'inspection'
+    ) {
         return (
             <Badge className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-bold capitalize text-blue-700 dark:text-blue-400">
                 {status.replace('_', ' ')}
@@ -190,7 +213,7 @@ function StatusBadge({ status }: { status: string }) {
     }
     return (
         <Badge className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold capitalize text-amber-700 dark:text-amber-400">
-            {status}
+            {status.replace('_', ' ')}
         </Badge>
     );
 }
@@ -202,6 +225,11 @@ function formatDate(dateStr?: string | null): string {
     return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+function toTelHref(phone: string): string {
+    const digits = phone.replace(/[^0-9]/g, '');
+    return `tel:${digits.startsWith('880') ? '+' : digits.startsWith('0') ? '+88' : ''}${digits}`;
+}
+
 export default function CustomerAccount({
     bookings = [],
     productOrders = [],
@@ -211,12 +239,24 @@ export default function CustomerAccount({
     mustVerifyEmail = false,
     status,
     initialTab = 'all',
+    highlightRef = '',
 }: CustomerAccountProps) {
     const { auth } = usePage<SharedData>().props;
     const user = auth?.user;
     const getInitials = useInitials();
 
     const [activeTab, setActiveTab] = useState<AccountTab>(() => resolveTab(initialTab));
+    const [copiedCode, setCopiedCode] = useState<string | null>(null);
+    const [refreshing, setRefreshing] = useState(false);
+
+    const [cancelTarget, setCancelTarget] = useState<{
+        type: 'booking' | 'rent_booking';
+        id: number;
+        referenceCode: string;
+        title: string;
+    } | null>(null);
+    const [cancelling, setCancelling] = useState(false);
+
     const [reviewTarget, setReviewTarget] = useState<{
         referenceType: 'booking' | 'rent_booking' | 'product_order';
         referenceId: number;
@@ -226,6 +266,67 @@ export default function CustomerAccount({
     const [reviewComment, setReviewComment] = useState('');
     const [reviewSubmitting, setReviewSubmitting] = useState(false);
     const [showAccountPasswords, setShowAccountPasswords] = useState({ current: false, next: false, confirm: false });
+
+    const showOrders = activeTab === 'all' || activeTab === 'orders';
+    const showRequests = activeTab === 'all' || activeTab === 'requests';
+    const showRentals = activeTab === 'all' || activeTab === 'rentals';
+    const isActivityTab = showOrders || showRequests || showRentals;
+
+    // Live auto-refresh every 15 seconds while viewing booking/order activity
+    usePoll(
+        15000,
+        {
+            only: ['bookings', 'rentBookings', 'jobCards', 'productOrders'],
+            showProgress: false,
+        },
+        { autoStart: isActivityTab },
+    );
+
+    // Smoothly scroll to a newly created/highlighted booking when arriving from booking confirmation
+    useEffect(() => {
+        if (!highlightRef || typeof document === 'undefined') return;
+        const el = document.getElementById(`track-${highlightRef}`);
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, [highlightRef, activeTab]);
+
+    const handleManualRefresh = () => {
+        setRefreshing(true);
+        router.reload({
+            only: ['bookings', 'rentBookings', 'jobCards', 'productOrders'],
+            onFinish: () => {
+                setRefreshing(false);
+                toast.success('Booking status updated');
+            },
+        });
+    };
+
+    const copyRefCode = (code: string) => {
+        navigator.clipboard?.writeText(code);
+        setCopiedCode(code);
+        toast.success(`Copied ${code}`);
+        window.setTimeout(() => setCopiedCode(null), 2000);
+    };
+
+    const submitCancelBooking = () => {
+        if (!cancelTarget) return;
+        setCancelling(true);
+        const endpoint =
+            cancelTarget.type === 'rent_booking'
+                ? `/my-account/rent-bookings/${cancelTarget.id}/cancel`
+                : `/my-account/bookings/${cancelTarget.id}/cancel`;
+
+        router.patch(
+            endpoint,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => setCancelTarget(null),
+                onFinish: () => setCancelling(false),
+            },
+        );
+    };
 
     const openReviewModal = (
         referenceType: 'booking' | 'rent_booking' | 'product_order',
@@ -320,16 +421,66 @@ export default function CustomerAccount({
         });
     };
 
-    const totalActivity = productOrders.length + bookings.length + rentBookings.length;
+    // Deduplicate rental rows that exist in both `bookings` and `rentBookings` (created via Quick Booking Modal)
+    const rentRefSet = useMemo(() => new Set(rentBookings.map((r) => r.referenceCode)), [rentBookings]);
+    const serviceBookings = useMemo(
+        () => bookings.filter((b) => !(b.division === 'rental' && rentRefSet.has(b.reference_code))),
+        [bookings, rentRefSet],
+    );
+
+    // Map Job Cards linked to a Booking so each workshop booking shows its unified live repair pipeline
+    const jobCardByBookingId = useMemo(() => {
+        const map = new Map<number, CustomerJobCard>();
+        jobCards.forEach((jc) => {
+            if (jc.bookingId) {
+                map.set(jc.bookingId, jc);
+            }
+        });
+        return map;
+    }, [jobCards]);
+
+    const visibleBookingIds = useMemo(() => new Set(serviceBookings.map((b) => b.id)), [serviceBookings]);
+    const standaloneJobCards = useMemo(
+        () => jobCards.filter((jc) => !jc.bookingId || !visibleBookingIds.has(jc.bookingId)),
+        [jobCards, visibleBookingIds],
+    );
+
+    // Live Booking Progress KPIs
+    const liveSummary = useMemo(() => {
+        const activeRentals = rentBookings.filter((r) => !['completed', 'cancelled'].includes(r.tripStatus.toLowerCase())).length;
+        const activeServiceBookings = serviceBookings.filter((b) => {
+            const linked = jobCardByBookingId.get(b.id);
+            const current = linked ? linked.stage : b.status;
+            return !['completed', 'delivered', 'cancelled'].includes(current.toLowerCase());
+        }).length;
+        const activeStandaloneJobs = standaloneJobCards.filter(
+            (jc) => !['delivered', 'cancelled'].includes(jc.stage.toLowerCase()),
+        ).length;
+
+        const completedRentals = rentBookings.filter((r) => r.tripStatus.toLowerCase() === 'completed').length;
+        const completedServiceBookings = serviceBookings.filter((b) => {
+            const linked = jobCardByBookingId.get(b.id);
+            const current = linked ? linked.stage : b.status;
+            return ['completed', 'delivered'].includes(current.toLowerCase());
+        }).length;
+
+        return {
+            activeCount: activeRentals + activeServiceBookings + activeStandaloneJobs,
+            completedCount: completedRentals + completedServiceBookings,
+            totalBookings: rentBookings.length + serviceBookings.length + standaloneJobCards.length,
+        };
+    }, [rentBookings, serviceBookings, jobCardByBookingId, standaloneJobCards]);
+
+    const totalActivity = productOrders.length + serviceBookings.length + rentBookings.length + standaloneJobCards.length;
 
     const activityNav = useMemo(
         () => [
             { id: 'all' as const, label: 'All Activity', icon: LayoutGrid, count: totalActivity },
-            { id: 'orders' as const, label: 'Product Orders', icon: Package, count: productOrders.length },
-            { id: 'requests' as const, label: 'Service Requests', icon: Wrench, count: bookings.length },
             { id: 'rentals' as const, label: 'Car Rentals', icon: Car, count: rentBookings.length },
+            { id: 'requests' as const, label: 'Workshop Bookings', icon: Wrench, count: serviceBookings.length + standaloneJobCards.length },
+            { id: 'orders' as const, label: 'Product Orders', icon: Package, count: productOrders.length },
         ],
-        [totalActivity, productOrders.length, bookings.length, rentBookings.length],
+        [totalActivity, productOrders.length, serviceBookings.length, standaloneJobCards.length, rentBookings.length],
     );
 
     const accountNav = useMemo(
@@ -341,14 +492,9 @@ export default function CustomerAccount({
         [],
     );
 
-    const showOrders = activeTab === 'all' || activeTab === 'orders';
-    const showRequests = activeTab === 'all' || activeTab === 'requests';
-    const showRentals = activeTab === 'all' || activeTab === 'rentals';
-    const isActivityTab = showOrders || showRequests || showRentals;
-
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground font-sans">
-            <Head title="My Account & Orders | Bismillah Automobile" />
+        <div className="bg-background text-foreground flex min-h-screen flex-col font-sans">
+            <Head title="My Account & Live Bookings | Bismillah Automobile" />
             <Header onSelectBookingMode={(mode, preset) => openQuickBooking(mode, preset)} />
 
             <main className="relative flex-1 py-6 sm:py-10">
@@ -371,29 +517,29 @@ export default function CustomerAccount({
                             </BreadcrumbItem>
                             <BreadcrumbSeparator />
                             <BreadcrumbItem>
-                                <BreadcrumbPage className="font-semibold">My Account</BreadcrumbPage>
+                                <BreadcrumbPage className="font-semibold">My Account &amp; Bookings</BreadcrumbPage>
                             </BreadcrumbItem>
                         </BreadcrumbList>
                     </Breadcrumb>
 
                     {/* Compact Customer Identity Banner */}
-                    <Card className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+                    <Card className="border-border/70 bg-card overflow-hidden rounded-2xl border shadow-sm">
                         <CardContent className="p-5 sm:p-7">
                             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                                    <Avatar className="h-16 w-16 border-2 border-primary/20 shadow-xs">
+                                    <Avatar className="border-primary/20 h-16 w-16 border-2 shadow-xs">
                                         <AvatarImage src={user?.avatar} alt={user?.name} />
-                                        <AvatarFallback className="bg-primary/10 text-xl font-black text-primary">
+                                        <AvatarFallback className="bg-primary/10 text-primary text-xl font-black">
                                             {user ? getInitials(user.name) : 'CU'}
                                         </AvatarFallback>
                                     </Avatar>
 
                                     <div className="space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-2.5">
-                                            <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
+                                            <h1 className="text-foreground text-2xl font-black tracking-tight sm:text-3xl">
                                                 {user?.name ?? 'Customer'}
                                             </h1>
-                                            <Badge className="rounded-full bg-primary/10 px-3 py-0.5 text-xs font-bold text-primary">
+                                            <Badge className="bg-primary/10 text-primary rounded-full px-3 py-0.5 text-xs font-bold">
                                                 Customer Account
                                             </Badge>
                                             {user?.email_verified_at ? (
@@ -414,23 +560,23 @@ export default function CustomerAccount({
                                             )}
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium text-muted-foreground sm:text-sm">
+                                        <div className="text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium sm:text-sm">
                                             {user?.email && (
                                                 <span className="inline-flex items-center gap-1.5">
-                                                    <Mail className="h-3.5 w-3.5 text-primary" />
+                                                    <Mail className="text-primary h-3.5 w-3.5" />
                                                     {user.email}
                                                 </span>
                                             )}
                                             {user?.phone ? (
                                                 <span className="inline-flex items-center gap-1.5 font-mono">
-                                                    <Phone className="h-3.5 w-3.5 text-primary" />
+                                                    <Phone className="text-primary h-3.5 w-3.5" />
                                                     {user.phone}
                                                 </span>
                                             ) : (
                                                 <button
                                                     type="button"
                                                     onClick={() => switchTab('profile')}
-                                                    className="inline-flex cursor-pointer items-center gap-1 text-primary underline-offset-4 hover:underline"
+                                                    className="text-primary inline-flex cursor-pointer items-center gap-1 underline-offset-4 hover:underline"
                                                 >
                                                     <Phone className="h-3.5 w-3.5" />
                                                     Add phone number to sync orders
@@ -442,23 +588,32 @@ export default function CustomerAccount({
 
                                 <div className="flex flex-wrap items-center gap-2.5">
                                     <Button
+                                        type="button"
                                         variant="outline"
-                                        asChild
-                                        className="h-10 rounded-full border-border/80 px-5 text-sm font-semibold shadow-xs"
+                                        onClick={() => openQuickBooking('rental')}
+                                        className="border-border/80 h-10 rounded-full px-4 text-sm font-semibold shadow-xs"
                                     >
-                                        <Link href="/services">
-                                            <Wrench className="mr-2 h-4 w-4 text-primary" />
-                                            Book Service
-                                        </Link>
+                                        <Car className="text-primary mr-1.5 h-4 w-4" />
+                                        Rent a Car
+                                    </Button>
+
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => openQuickBooking('workshop')}
+                                        className="border-border/80 h-10 rounded-full px-4 text-sm font-semibold shadow-xs"
+                                    >
+                                        <Wrench className="text-primary mr-1.5 h-4 w-4" />
+                                        Book Service
                                     </Button>
 
                                     <Button
                                         asChild
-                                        className="h-10 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground shadow-[0_12px_28px_-6px_color-mix(in_oklch,var(--primary)_40%,transparent)] hover:bg-primary/90"
+                                        className="bg-primary text-primary-foreground hover:bg-primary/90 h-10 rounded-full px-5 text-sm font-bold shadow-[0_12px_28px_-6px_color-mix(in_oklch,var(--primary)_40%,transparent)]"
                                     >
                                         <Link href="/products">
                                             <ShoppingBag className="mr-2 h-4 w-4" />
-                                            Browse Store
+                                            Store
                                             <ArrowRight className="ml-1.5 h-4 w-4" />
                                         </Link>
                                     </Button>
@@ -505,11 +660,11 @@ export default function CustomerAccount({
                     <div className="grid gap-7 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
                         {/* Desktop Sticky Account Sidebar */}
                         <aside className="hidden lg:sticky lg:top-24 lg:block">
-                            <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                            <Card className="border-border/70 bg-card rounded-2xl border shadow-sm">
                                 <CardContent className="space-y-4 p-4">
                                     <div className="space-y-1">
-                                        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                                            Orders &amp; Bookings
+                                        <p className="text-muted-foreground px-3 pb-1 text-[10px] font-bold tracking-[0.14em] uppercase">
+                                            Live Bookings &amp; Orders
                                         </p>
                                         {activityNav.map((item) => {
                                             const Icon = item.icon;
@@ -546,7 +701,7 @@ export default function CustomerAccount({
                                     <Separator className="bg-border/70" />
 
                                     <div className="space-y-1">
-                                        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                                        <p className="text-muted-foreground px-3 pb-1 text-[10px] font-bold tracking-[0.14em] uppercase">
                                             Account &amp; Settings
                                         </p>
                                         {accountNav.map((item) => {
@@ -578,7 +733,7 @@ export default function CustomerAccount({
                             {/* PROFILE TAB */}
                             {activeTab === 'profile' && (
                                 <div className="space-y-6">
-                                    <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                    <Card className="border-border/70 bg-card rounded-2xl border shadow-sm">
                                         <CardContent className="space-y-6 p-6">
                                             <HeadingSmall
                                                 title="Profile information"
@@ -632,7 +787,7 @@ export default function CustomerAccount({
 
                                                 {mustVerifyEmail && user?.email_verified_at === null && (
                                                     <div>
-                                                        <p className="text-sm text-muted-foreground">
+                                                        <p className="text-muted-foreground text-sm">
                                                             Your email address is unverified.{' '}
                                                             <Link
                                                                 href={route('verification.send')}
@@ -674,7 +829,7 @@ export default function CustomerAccount({
                                         </CardContent>
                                     </Card>
 
-                                    <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                    <Card className="border-border/70 bg-card rounded-2xl border shadow-sm">
                                         <CardContent className="p-6">
                                             <DeleteUser />
                                         </CardContent>
@@ -684,7 +839,7 @@ export default function CustomerAccount({
 
                             {/* PASSWORD TAB */}
                             {activeTab === 'password' && (
-                                <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                <Card className="border-border/70 bg-card rounded-2xl border shadow-sm">
                                     <CardContent className="space-y-6 p-6">
                                         <HeadingSmall
                                             title="Update password"
@@ -715,7 +870,11 @@ export default function CustomerAccount({
                                                         className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer"
                                                         aria-label={showAccountPasswords.current ? 'Hide password' : 'Show password'}
                                                     >
-                                                        {showAccountPasswords.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                        {showAccountPasswords.current ? (
+                                                            <EyeOff className="h-4 w-4" />
+                                                        ) : (
+                                                            <Eye className="h-4 w-4" />
+                                                        )}
                                                     </button>
                                                 </div>
                                                 <InputError message={passwordForm.errors.current_password} />
@@ -742,7 +901,11 @@ export default function CustomerAccount({
                                                         className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer"
                                                         aria-label={showAccountPasswords.next ? 'Hide password' : 'Show password'}
                                                     >
-                                                        {showAccountPasswords.next ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                        {showAccountPasswords.next ? (
+                                                            <EyeOff className="h-4 w-4" />
+                                                        ) : (
+                                                            <Eye className="h-4 w-4" />
+                                                        )}
                                                     </button>
                                                 </div>
                                                 <InputError message={passwordForm.errors.password} />
@@ -770,7 +933,11 @@ export default function CustomerAccount({
                                                         className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer"
                                                         aria-label={showAccountPasswords.confirm ? 'Hide password' : 'Show password'}
                                                     >
-                                                        {showAccountPasswords.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                        {showAccountPasswords.confirm ? (
+                                                            <EyeOff className="h-4 w-4" />
+                                                        ) : (
+                                                            <Eye className="h-4 w-4" />
+                                                        )}
                                                     </button>
                                                 </div>
                                                 <InputError message={passwordForm.errors.password_confirmation} />
@@ -802,7 +969,7 @@ export default function CustomerAccount({
 
                             {/* APPEARANCE TAB */}
                             {activeTab === 'appearance' && (
-                                <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
+                                <Card className="border-border/70 bg-card rounded-2xl border shadow-sm">
                                     <CardContent className="space-y-6 p-6">
                                         <HeadingSmall
                                             title="Appearance settings"
@@ -816,38 +983,632 @@ export default function CustomerAccount({
                             {/* ACTIVITY TABS */}
                             {isActivityTab && (
                                 <>
+                                    {/* Live Tracking Status Bar */}
+                                    <div className="border-border/70 bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 shadow-xs sm:px-5">
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/12 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                                                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                                                Live Booking Tracker
+                                            </span>
+                                            <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
+                                                <span>
+                                                    <strong className="text-foreground">{liveSummary.activeCount}</strong> Active
+                                                </span>
+                                                <span>•</span>
+                                                <span>
+                                                    <strong className="text-foreground">{liveSummary.completedCount}</strong> Completed
+                                                </span>
+                                                <span className="hidden sm:inline">• Auto-updates every 15s</span>
+                                            </div>
+                                        </div>
+
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={refreshing}
+                                            onClick={handleManualRefresh}
+                                            className="h-8 gap-1.5 rounded-full px-3 text-xs font-semibold"
+                                        >
+                                            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                                            <span>{refreshing ? 'Refreshing...' : 'Refresh Status'}</span>
+                                        </Button>
+                                    </div>
+
                                     {activeTab === 'all' && totalActivity === 0 ? (
-                                        <Card className="rounded-2xl border-dashed border-border bg-card">
+                                        <Card className="border-border bg-card rounded-2xl border-dashed">
                                             <CardContent className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                                                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                                    <ShoppingBag className="h-7 w-7" />
+                                                <div className="bg-primary/10 text-primary mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
+                                                    <Activity className="h-7 w-7" />
                                                 </div>
-                                                <h2 className="text-xl font-extrabold tracking-tight text-foreground">
-                                                    No orders or requests yet
+                                                <h2 className="text-foreground text-xl font-extrabold tracking-tight">
+                                                    No bookings or orders yet
                                                 </h2>
-                                                <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                                                    When you order spare parts, book a workshop service, or reserve a
-                                                    rental car using your email or phone number, everything will appear
-                                                    right here.
+                                                <p className="text-muted-foreground mt-1.5 max-w-md text-sm">
+                                                    Reserve a Sky Net rental car, book a workshop service, or order spare parts — you&apos;ll be
+                                                    able to follow every stage live right here.
                                                 </p>
                                                 <div className="mt-6 flex flex-wrap justify-center gap-3">
-                                                    <Button asChild className="rounded-full px-6 font-bold shadow-sm">
-                                                        <Link href="/products">Explore Parts &amp; Cars</Link>
+                                                    <Button
+                                                        type="button"
+                                                        onClick={() => openQuickBooking('rental')}
+                                                        className="rounded-full px-6 font-bold shadow-sm"
+                                                    >
+                                                        <Car className="mr-1.5 h-4 w-4" />
+                                                        Book a Rental Car
                                                     </Button>
-                                                    <Button variant="outline" asChild className="rounded-full px-6 font-semibold">
-                                                        <Link href="/services">Book Workshop Service</Link>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        onClick={() => openQuickBooking('workshop')}
+                                                        className="rounded-full px-6 font-semibold"
+                                                    >
+                                                        <Wrench className="mr-1.5 h-4 w-4" />
+                                                        Book Workshop Service
                                                     </Button>
                                                 </div>
                                             </CardContent>
                                         </Card>
                                     ) : (
                                         <div className="space-y-8">
+                                            {/* Rent Car Trips with Live 4-Step Process Tracker */}
+                                            {showRentals && (
+                                                <section className="space-y-4">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <div className="flex items-center gap-2.5">
+                                                            <div className="bg-primary h-4 w-1 rounded-full" />
+                                                            <h2 className="text-foreground text-lg font-black tracking-tight">
+                                                                Sky Net Rent A Car Bookings
+                                                            </h2>
+                                                            <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
+                                                                {rentBookings.length}
+                                                            </Badge>
+                                                        </div>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            onClick={() => openQuickBooking('rental')}
+                                                            className="text-primary h-8 rounded-full px-3 text-xs font-bold"
+                                                        >
+                                                            + New Rental
+                                                        </Button>
+                                                    </div>
+
+                                                    {rentBookings.length === 0 ? (
+                                                        <Card className="border-border bg-card/60 rounded-2xl border-dashed">
+                                                            <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
+                                                                <p className="text-muted-foreground text-sm">
+                                                                    You haven&apos;t reserved any rental cars yet.
+                                                                </p>
+                                                                <Button size="sm" asChild className="rounded-full px-5 font-bold">
+                                                                    <Link href="/rent-car">Explore Fleet</Link>
+                                                                </Button>
+                                                            </CardContent>
+                                                        </Card>
+                                                    ) : (
+                                                        <div className="space-y-4">
+                                                            {rentBookings.map((trip) => {
+                                                                const isHighlighted =
+                                                                    Boolean(highlightRef) &&
+                                                                    highlightRef.toUpperCase() === trip.referenceCode.toUpperCase();
+                                                                const showDriverCard =
+                                                                    (trip.driverName || trip.driverPhone) &&
+                                                                    ['confirmed', 'on_trip'].includes(trip.tripStatus.toLowerCase());
+
+                                                                return (
+                                                                    <Card
+                                                                        key={trip.id}
+                                                                        id={`track-${trip.referenceCode}`}
+                                                                        className={`bg-card rounded-2xl border shadow-xs transition-all hover:shadow-md ${
+                                                                            isHighlighted
+                                                                                ? 'border-primary ring-primary/15 ring-4'
+                                                                                : 'border-border/70 hover:border-primary/40'
+                                                                        }`}
+                                                                    >
+                                                                        <CardContent className="space-y-4 p-5">
+                                                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() => copyRefCode(trip.referenceCode)}
+                                                                                        className="bg-muted hover:bg-muted/80 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-xs font-bold text-foreground transition-colors"
+                                                                                        title="Copy reference code"
+                                                                                    >
+                                                                                        <span>{trip.referenceCode}</span>
+                                                                                        {copiedCode === trip.referenceCode ? (
+                                                                                            <Check className="h-3 w-3 text-emerald-600" />
+                                                                                        ) : (
+                                                                                            <Copy className="text-muted-foreground h-3 w-3" />
+                                                                                        )}
+                                                                                    </button>
+                                                                                    {isHighlighted && (
+                                                                                        <Badge className="bg-primary text-primary-foreground rounded-full px-2.5 py-0.5 text-[10px] font-bold">
+                                                                                            Tracked Booking
+                                                                                        </Badge>
+                                                                                    )}
+                                                                                    <Badge
+                                                                                        variant="outline"
+                                                                                        className="rounded-full text-[10px] capitalize"
+                                                                                    >
+                                                                                        {trip.tripType.replace('_', ' ')}
+                                                                                    </Badge>
+                                                                                </div>
+                                                                                <div className="flex items-center gap-1.5">
+                                                                                    <StatusBadge status={trip.tripStatus} />
+                                                                                    <StatusBadge status={trip.paymentStatus} />
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+                                                                                <div>
+                                                                                    <h3 className="text-foreground text-base font-extrabold sm:text-lg">
+                                                                                        {trip.carName}
+                                                                                    </h3>
+                                                                                    <p className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs font-medium sm:text-sm">
+                                                                                        <MapPin className="text-primary h-3.5 w-3.5 shrink-0" />
+                                                                                        <span>
+                                                                                            {trip.fromLocation} → {trip.toLocation}
+                                                                                        </span>
+                                                                                    </p>
+                                                                                </div>
+                                                                                <div className="sm:text-right">
+                                                                                    <p className="text-muted-foreground text-[11px] font-medium">
+                                                                                        Estimated Fare
+                                                                                    </p>
+                                                                                    <p className="text-primary font-mono text-lg font-black">
+                                                                                        {trip.fareAmount > 0
+                                                                                            ? `৳${trip.fareAmount.toLocaleString()}`
+                                                                                            : 'Quote on Confirmation'}
+                                                                                    </p>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            {/* Live 4-Step Rental Progress Tracker */}
+                                                                            <BookingProcessStepper kind="rental" status={trip.tripStatus} />
+
+                                                                            {/* Assigned Chauffeur Strip when Confirmed / On Trip */}
+                                                                            {showDriverCard && (
+                                                                                <div className="border-primary/20 bg-primary/[0.04] flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs">
+                                                                                    <div className="flex items-center gap-2.5">
+                                                                                        <div className="bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
+                                                                                            <UserCheck className="h-4 w-4" />
+                                                                                        </div>
+                                                                                        <div>
+                                                                                            <p className="text-muted-foreground text-[11px] font-medium">
+                                                                                                Assigned Chauffeur
+                                                                                            </p>
+                                                                                            <p className="text-foreground font-bold">
+                                                                                                {trip.driverName || 'Sky Net Chauffeur'}
+                                                                                                {trip.driverPhone ? ` · ${trip.driverPhone}` : ''}
+                                                                                            </p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    {trip.driverPhone && (
+                                                                                        <Button
+                                                                                            size="sm"
+                                                                                            variant="outline"
+                                                                                            asChild
+                                                                                            className="h-8 gap-1.5 rounded-full px-3 text-xs font-bold"
+                                                                                        >
+                                                                                            <a href={toTelHref(trip.driverPhone)}>
+                                                                                                <Phone className="text-primary h-3.5 w-3.5" />
+                                                                                                Call Chauffeur
+                                                                                            </a>
+                                                                                        </Button>
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
+
+                                                                            {trip.notes && (
+                                                                                <p className="bg-muted/40 text-muted-foreground rounded-xl px-3 py-2 text-xs">
+                                                                                    {trip.notes}
+                                                                                </p>
+                                                                            )}
+
+                                                                            <Separator className="bg-border/60" />
+
+                                                                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                                                <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1">
+                                                                                    <span className="text-foreground/85 inline-flex items-center gap-1.5 font-semibold">
+                                                                                        <Calendar className="text-primary h-3.5 w-3.5" />
+                                                                                        Pickup: {formatDate(trip.pickupDate)}
+                                                                                        {trip.pickupTime ? ` · ${trip.pickupTime}` : ''}
+                                                                                    </span>
+                                                                                    <span className="inline-flex items-center gap-1">
+                                                                                        <Clock className="h-3.5 w-3.5" />
+                                                                                        Booked {formatDate(trip.createdAt)}
+                                                                                    </span>
+                                                                                </div>
+
+                                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                                    {trip.tripStatus === 'pending' && (
+                                                                                        <Button
+                                                                                            type="button"
+                                                                                            size="sm"
+                                                                                            variant="ghost"
+                                                                                            onClick={() =>
+                                                                                                setCancelTarget({
+                                                                                                    type: 'rent_booking',
+                                                                                                    id: trip.id,
+                                                                                                    referenceCode: trip.referenceCode,
+                                                                                                    title: `${trip.carName} (${trip.fromLocation} → ${trip.toLocation})`,
+                                                                                                })
+                                                                                            }
+                                                                                            className="text-destructive hover:bg-destructive/10 hover:text-destructive h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                        >
+                                                                                            <XCircle className="h-3 w-3" />
+                                                                                            Cancel Request
+                                                                                        </Button>
+                                                                                    )}
+                                                                                    {reviewedKeys.includes(`rent_booking:${trip.id}`) ? (
+                                                                                        <Badge
+                                                                                            variant="secondary"
+                                                                                            className="gap-1 rounded-full text-[11px]"
+                                                                                        >
+                                                                                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                                                                            Reviewed
+                                                                                        </Badge>
+                                                                                    ) : trip.tripStatus !== 'cancelled' ? (
+                                                                                        <Button
+                                                                                            type="button"
+                                                                                            size="sm"
+                                                                                            variant="outline"
+                                                                                            onClick={() =>
+                                                                                                openReviewModal(
+                                                                                                    'rent_booking',
+                                                                                                    trip.id,
+                                                                                                    `${trip.carName} (${trip.fromLocation} → ${trip.toLocation})`,
+                                                                                                )
+                                                                                            }
+                                                                                            className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                        >
+                                                                                            <MessageSquarePlus className="text-primary h-3 w-3" />
+                                                                                            Leave Review
+                                                                                        </Button>
+                                                                                    ) : null}
+                                                                                </div>
+                                                                            </div>
+                                                                        </CardContent>
+                                                                    </Card>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
+                                                </section>
+                                            )}
+
+                                            {/* Workshop Bookings & Unified Live Job Cards */}
+                                            {showRequests && (
+                                                <>
+                                                    <section className="space-y-4">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <div className="flex items-center gap-2.5">
+                                                                <div className="bg-primary h-4 w-1 rounded-full" />
+                                                                <h2 className="text-foreground text-lg font-black tracking-tight">
+                                                                    Workshop Service Bookings
+                                                                </h2>
+                                                                <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
+                                                                    {serviceBookings.length}
+                                                                </Badge>
+                                                            </div>
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="ghost"
+                                                                onClick={() => openQuickBooking('workshop')}
+                                                                className="text-primary h-8 rounded-full px-3 text-xs font-bold"
+                                                            >
+                                                                + Book Service
+                                                            </Button>
+                                                        </div>
+
+                                                        {serviceBookings.length === 0 ? (
+                                                            <Card className="border-border bg-card/60 rounded-2xl border-dashed">
+                                                                <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
+                                                                    <p className="text-muted-foreground text-sm">
+                                                                        No workshop service bookings yet.
+                                                                    </p>
+                                                                    <Button size="sm" asChild className="rounded-full px-5 font-bold">
+                                                                        <Link href="/services">Book a Service</Link>
+                                                                    </Button>
+                                                                </CardContent>
+                                                            </Card>
+                                                        ) : (
+                                                            <div className="space-y-4">
+                                                                {serviceBookings.map((booking) => {
+                                                                    const linkedJob = jobCardByBookingId.get(booking.id);
+                                                                    const isHighlighted =
+                                                                        Boolean(highlightRef) &&
+                                                                        highlightRef.toUpperCase() === booking.reference_code.toUpperCase();
+
+                                                                    return (
+                                                                        <Card
+                                                                            key={booking.id}
+                                                                            id={`track-${booking.reference_code}`}
+                                                                            className={`bg-card rounded-2xl border shadow-xs transition-all hover:shadow-md ${
+                                                                                isHighlighted
+                                                                                    ? 'border-primary ring-primary/15 ring-4'
+                                                                                    : 'border-border/70 hover:border-primary/40'
+                                                                            }`}
+                                                                        >
+                                                                            <CardContent className="space-y-4 p-5">
+                                                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                                    <div className="flex flex-wrap items-center gap-2">
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            onClick={() => copyRefCode(booking.reference_code)}
+                                                                                            className="bg-muted hover:bg-muted/80 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-xs font-bold text-foreground transition-colors"
+                                                                                            title="Copy reference code"
+                                                                                        >
+                                                                                            <span>{booking.reference_code}</span>
+                                                                                            {copiedCode === booking.reference_code ? (
+                                                                                                <Check className="h-3 w-3 text-emerald-600" />
+                                                                                            ) : (
+                                                                                                <Copy className="text-muted-foreground h-3 w-3" />
+                                                                                            )}
+                                                                                        </button>
+                                                                                        {linkedJob && (
+                                                                                            <Badge
+                                                                                                variant="secondary"
+                                                                                                className="font-mono text-[11px] font-bold"
+                                                                                            >
+                                                                                                Job {linkedJob.jobCode}
+                                                                                            </Badge>
+                                                                                        )}
+                                                                                        {isHighlighted && (
+                                                                                            <Badge className="bg-primary text-primary-foreground rounded-full px-2.5 py-0.5 text-[10px] font-bold">
+                                                                                                Tracked Booking
+                                                                                            </Badge>
+                                                                                        )}
+                                                                                    </div>
+                                                                                    <div className="flex items-center gap-1.5">
+                                                                                        <StatusBadge
+                                                                                            status={linkedJob ? linkedJob.stage : booking.status}
+                                                                                        />
+                                                                                        {linkedJob && (
+                                                                                            <StatusBadge status={linkedJob.paymentStatus} />
+                                                                                        )}
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+                                                                                    <div>
+                                                                                        <h3 className="text-foreground text-base font-extrabold sm:text-lg">
+                                                                                            {booking.service_or_vehicle}
+                                                                                        </h3>
+                                                                                        {(booking.vehicle_model_or_pickup || linkedJob) && (
+                                                                                            <p className="text-muted-foreground mt-0.5 text-xs font-medium sm:text-sm">
+                                                                                                {linkedJob
+                                                                                                    ? `${linkedJob.vehicleModel} (${linkedJob.vehicleNumber}) · Mechanic: ${linkedJob.mechanicName ?? 'Assigned'}`
+                                                                                                    : booking.vehicle_model_or_pickup}
+                                                                                            </p>
+                                                                                        )}
+                                                                                    </div>
+                                                                                    {linkedJob && (
+                                                                                        <div className="sm:text-right">
+                                                                                            <p className="text-muted-foreground text-[11px] font-medium">
+                                                                                                Workshop Bill
+                                                                                            </p>
+                                                                                            <p className="text-primary font-mono text-lg font-black">
+                                                                                                ৳{linkedJob.totalAmount.toLocaleString()}
+                                                                                            </p>
+                                                                                            {linkedJob.dueAmount > 0 && (
+                                                                                                <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                                                                                                    Due: ৳{linkedJob.dueAmount.toLocaleString()}
+                                                                                                </p>
+                                                                                            )}
+                                                                                        </div>
+                                                                                    )}
+                                                                                </div>
+
+                                                                                {/* Unified Live Process Stepper */}
+                                                                                <BookingProcessStepper
+                                                                                    kind={linkedJob ? 'job_card' : 'workshop'}
+                                                                                    status={linkedJob ? linkedJob.stage : booking.status}
+                                                                                />
+
+                                                                                {linkedJob && linkedJob.items.length > 0 && (
+                                                                                    <div className="border-border/60 bg-muted/30 space-y-1 rounded-xl border p-3 text-xs">
+                                                                                        <p className="text-foreground font-semibold">
+                                                                                            Parts &amp; Items Used
+                                                                                        </p>
+                                                                                        {linkedJob.items.map((item) => (
+                                                                                            <div
+                                                                                                key={item.id}
+                                                                                                className="text-muted-foreground flex items-center justify-between"
+                                                                                            >
+                                                                                                <span>
+                                                                                                    {item.itemName} × {item.quantity}
+                                                                                                </span>
+                                                                                                <span className="text-foreground font-mono font-semibold">
+                                                                                                    ৳{item.lineTotal.toLocaleString()}
+                                                                                                </span>
+                                                                                            </div>
+                                                                                        ))}
+                                                                                    </div>
+                                                                                )}
+
+                                                                                {booking.notes && (
+                                                                                    <p className="bg-muted/40 text-muted-foreground rounded-xl px-3 py-2 text-xs">
+                                                                                        {booking.notes}
+                                                                                    </p>
+                                                                                )}
+
+                                                                                <Separator className="bg-border/60" />
+
+                                                                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                                                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1">
+                                                                                        <span className="text-foreground/85 inline-flex items-center gap-1.5 font-semibold">
+                                                                                            <Calendar className="text-primary h-3.5 w-3.5" />
+                                                                                            {linkedJob?.estimatedDelivery
+                                                                                                ? `Est. Delivery: ${formatDate(linkedJob.estimatedDelivery)}`
+                                                                                                : `Preferred: ${formatDate(booking.preferred_date)}`}
+                                                                                        </span>
+                                                                                        <span className="inline-flex items-center gap-1">
+                                                                                            <Clock className="h-3.5 w-3.5" />
+                                                                                            Booked {formatDate(booking.created_at)}
+                                                                                        </span>
+                                                                                    </div>
+
+                                                                                    <div className="flex flex-wrap items-center gap-2">
+                                                                                        {booking.status === 'pending' && !linkedJob && (
+                                                                                            <Button
+                                                                                                type="button"
+                                                                                                size="sm"
+                                                                                                variant="ghost"
+                                                                                                onClick={() =>
+                                                                                                    setCancelTarget({
+                                                                                                        type: 'booking',
+                                                                                                        id: booking.id,
+                                                                                                        referenceCode: booking.reference_code,
+                                                                                                        title: booking.service_or_vehicle,
+                                                                                                    })
+                                                                                                }
+                                                                                                className="text-destructive hover:bg-destructive/10 hover:text-destructive h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                            >
+                                                                                                <XCircle className="h-3 w-3" />
+                                                                                                Cancel Request
+                                                                                            </Button>
+                                                                                        )}
+                                                                                        {reviewedKeys.includes(`booking:${booking.id}`) ? (
+                                                                                            <Badge
+                                                                                                variant="secondary"
+                                                                                                className="gap-1 rounded-full text-[11px]"
+                                                                                            >
+                                                                                                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                                                                                Reviewed
+                                                                                            </Badge>
+                                                                                        ) : booking.status !== 'cancelled' ? (
+                                                                                            <Button
+                                                                                                type="button"
+                                                                                                size="sm"
+                                                                                                variant="outline"
+                                                                                                onClick={() =>
+                                                                                                    openReviewModal(
+                                                                                                        'booking',
+                                                                                                        booking.id,
+                                                                                                        booking.service_or_vehicle,
+                                                                                                    )
+                                                                                                }
+                                                                                                className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
+                                                                                            >
+                                                                                                <MessageSquarePlus className="text-primary h-3 w-3" />
+                                                                                                Leave Review
+                                                                                            </Button>
+                                                                                        ) : null}
+                                                                                    </div>
+                                                                                </div>
+                                                                            </CardContent>
+                                                                        </Card>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        )}
+                                                    </section>
+
+                                                    {/* Standalone Walk-In Job Cards (created directly at workshop counter) */}
+                                                    {standaloneJobCards.length > 0 && (
+                                                        <section className="space-y-4">
+                                                            <div className="flex items-center gap-2.5">
+                                                                <div className="bg-primary h-4 w-1 rounded-full" />
+                                                                <h2 className="text-foreground text-lg font-black tracking-tight">
+                                                                    Live Workshop Job Cards
+                                                                </h2>
+                                                                <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
+                                                                    {standaloneJobCards.length}
+                                                                </Badge>
+                                                            </div>
+
+                                                            <div className="space-y-4">
+                                                                {standaloneJobCards.map((job) => (
+                                                                    <Card
+                                                                        key={job.id}
+                                                                        className="border-border/70 bg-card hover:border-primary/40 rounded-2xl border shadow-xs transition-all hover:shadow-md"
+                                                                    >
+                                                                        <CardContent className="space-y-4 p-5">
+                                                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                                <span className="bg-muted text-foreground rounded-md px-2.5 py-1 font-mono text-xs font-bold">
+                                                                                    {job.jobCode}
+                                                                                </span>
+                                                                                <div className="flex items-center gap-1.5">
+                                                                                    <StatusBadge status={job.stage} />
+                                                                                    <StatusBadge status={job.paymentStatus} />
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <div>
+                                                                                <h3 className="text-foreground text-base font-extrabold">
+                                                                                    {job.vehicleModel} ({job.vehicleNumber})
+                                                                                </h3>
+                                                                                <p className="text-muted-foreground mt-0.5 text-xs font-medium">
+                                                                                    Mechanic: {job.mechanicName ?? 'Assigned at Workshop'}
+                                                                                    {job.estimatedDelivery
+                                                                                        ? ` • Est. Delivery: ${formatDate(job.estimatedDelivery)}`
+                                                                                        : ''}
+                                                                                </p>
+                                                                            </div>
+
+                                                                            <BookingProcessStepper kind="job_card" status={job.stage} />
+
+                                                                            {job.items.length > 0 && (
+                                                                                <div className="border-border/60 bg-muted/30 space-y-1 rounded-xl border p-3 text-xs">
+                                                                                    <p className="text-foreground font-semibold">
+                                                                                        Parts &amp; Items Used
+                                                                                    </p>
+                                                                                    {job.items.map((item) => (
+                                                                                        <div
+                                                                                            key={item.id}
+                                                                                            className="text-muted-foreground flex items-center justify-between"
+                                                                                        >
+                                                                                            <span>
+                                                                                                {item.itemName} × {item.quantity}
+                                                                                            </span>
+                                                                                            <span className="text-foreground font-mono font-semibold">
+                                                                                                ৳{item.lineTotal.toLocaleString()}
+                                                                                            </span>
+                                                                                        </div>
+                                                                                    ))}
+                                                                                </div>
+                                                                            )}
+
+                                                                            <div className="border-border/60 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
+                                                                                <div className="space-y-0.5">
+                                                                                    <span className="text-muted-foreground">
+                                                                                        Total:{' '}
+                                                                                        <strong className="text-foreground font-mono">
+                                                                                            ৳{job.totalAmount.toLocaleString()}
+                                                                                        </strong>
+                                                                                    </span>
+                                                                                    {job.dueAmount > 0 && (
+                                                                                        <span className="block text-amber-600 dark:text-amber-400">
+                                                                                            Due:{' '}
+                                                                                            <strong className="font-mono">
+                                                                                                ৳{job.dueAmount.toLocaleString()}
+                                                                                            </strong>
+                                                                                        </span>
+                                                                                    )}
+                                                                                </div>
+                                                                                <span className="text-muted-foreground inline-flex items-center gap-1">
+                                                                                    <Clock className="h-3.5 w-3.5" />
+                                                                                    {formatDate(job.createdAt)}
+                                                                                </span>
+                                                                            </div>
+                                                                        </CardContent>
+                                                                    </Card>
+                                                                ))}
+                                                            </div>
+                                                        </section>
+                                                    )}
+                                                </>
+                                            )}
+
                                             {/* Product Orders */}
                                             {showOrders && (
                                                 <section className="space-y-4">
                                                     <div className="flex items-center gap-2.5">
-                                                        <div className="h-4 w-1 rounded-full bg-primary" />
-                                                        <h2 className="text-lg font-black tracking-tight text-foreground">
+                                                        <div className="bg-primary h-4 w-1 rounded-full" />
+                                                        <h2 className="text-foreground text-lg font-black tracking-tight">
                                                             Parts &amp; Vehicle Orders
                                                         </h2>
                                                         <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
@@ -856,9 +1617,9 @@ export default function CustomerAccount({
                                                     </div>
 
                                                     {productOrders.length === 0 ? (
-                                                        <Card className="rounded-2xl border-dashed border-border bg-card/60">
+                                                        <Card className="border-border bg-card/60 rounded-2xl border-dashed">
                                                             <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
-                                                                <p className="text-sm text-muted-foreground">
+                                                                <p className="text-muted-foreground text-sm">
                                                                     You haven&apos;t placed any parts or vehicle orders yet.
                                                                 </p>
                                                                 <Button size="sm" asChild className="rounded-full px-5 font-bold">
@@ -871,11 +1632,11 @@ export default function CustomerAccount({
                                                             {productOrders.map((order) => (
                                                                 <Card
                                                                     key={order.id}
-                                                                    className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
+                                                                    className="border-border/70 bg-card hover:border-primary/40 rounded-2xl border shadow-xs transition-all hover:shadow-md"
                                                                 >
                                                                     <CardContent className="space-y-3.5 p-5">
                                                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                            <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
+                                                                            <span className="bg-muted text-foreground rounded-md px-2 py-0.5 font-mono text-xs font-bold">
                                                                                 {order.orderCode}
                                                                             </span>
                                                                             <div className="flex items-center gap-1.5">
@@ -890,23 +1651,21 @@ export default function CustomerAccount({
                                                                         </div>
 
                                                                         <div>
-                                                                            <h3 className="text-base font-extrabold text-foreground">
+                                                                            <h3 className="text-foreground text-base font-extrabold">
                                                                                 {order.productName}
                                                                             </h3>
-                                                                            <p className="mt-0.5 text-xs text-muted-foreground">
+                                                                            <p className="text-muted-foreground mt-0.5 text-xs">
                                                                                 SKU:{' '}
                                                                                 <span className="font-mono font-semibold">
                                                                                     {order.productSku || 'N/A'}
                                                                                 </span>{' '}
                                                                                 · Qty:{' '}
-                                                                                <strong className="text-foreground">
-                                                                                    {order.quantity}
-                                                                                </strong>
+                                                                                <strong className="text-foreground">{order.quantity}</strong>
                                                                                 {order.paymentTrxId && (
                                                                                     <>
                                                                                         {' '}
                                                                                         · TrxID:{' '}
-                                                                                        <span className="font-mono font-semibold text-foreground">
+                                                                                        <span className="text-foreground font-mono font-semibold">
                                                                                             {order.paymentTrxId}
                                                                                         </span>
                                                                                     </>
@@ -915,8 +1674,8 @@ export default function CustomerAccount({
                                                                         </div>
 
                                                                         {order.deliveryAddress && (
-                                                                            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                                                                                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                                                                            <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
+                                                                                <MapPin className="text-primary mt-0.5 h-3.5 w-3.5 shrink-0" />
                                                                                 <span>{order.deliveryAddress}</span>
                                                                             </p>
                                                                         )}
@@ -925,16 +1684,19 @@ export default function CustomerAccount({
 
                                                                         <div className="flex items-center justify-between">
                                                                             <div>
-                                                                                <p className="text-[11px] font-medium text-muted-foreground">
+                                                                                <p className="text-muted-foreground text-[11px] font-medium">
                                                                                     Total Amount
                                                                                 </p>
-                                                                                <p className="text-lg font-black text-primary">
+                                                                                <p className="text-primary text-lg font-black">
                                                                                     ৳{order.totalAmount.toLocaleString()}
                                                                                 </p>
                                                                             </div>
                                                                             <div className="flex items-center gap-2">
                                                                                 {reviewedKeys.includes(`product_order:${order.id}`) ? (
-                                                                                    <Badge variant="secondary" className="gap-1 rounded-full text-[11px]">
+                                                                                    <Badge
+                                                                                        variant="secondary"
+                                                                                        className="gap-1 rounded-full text-[11px]"
+                                                                                    >
                                                                                         <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                                                                                         Reviewed
                                                                                     </Badge>
@@ -943,320 +1705,22 @@ export default function CustomerAccount({
                                                                                         type="button"
                                                                                         size="sm"
                                                                                         variant="outline"
-                                                                                        onClick={() => openReviewModal('product_order', order.id, order.productName)}
+                                                                                        onClick={() =>
+                                                                                            openReviewModal(
+                                                                                                'product_order',
+                                                                                                order.id,
+                                                                                                order.productName,
+                                                                                            )
+                                                                                        }
                                                                                         className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
                                                                                     >
-                                                                                        <MessageSquarePlus className="h-3 w-3 text-primary" />
+                                                                                        <MessageSquarePlus className="text-primary h-3 w-3" />
                                                                                         Leave Review
                                                                                     </Button>
                                                                                 ) : null}
-                                                                                <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                                                                <span className="text-muted-foreground inline-flex items-center gap-1 text-xs font-medium">
                                                                                     <Clock className="h-3.5 w-3.5" />
                                                                                     {formatDate(order.createdAt)}
-                                                                                </span>
-                                                                            </div>
-                                                                        </div>
-                                                                    </CardContent>
-                                                                </Card>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </section>
-                                            )}
-
-                                            {/* Service Requests & Job Cards */}
-                                            {showRequests && (
-                                                <>
-                                                    {jobCards.length > 0 && (
-                                                        <section className="space-y-4">
-                                                            <div className="flex items-center gap-2.5">
-                                                                <div className="h-4 w-1 rounded-full bg-primary" />
-                                                                <h2 className="text-lg font-black tracking-tight text-foreground">
-                                                                    Live Workshop Job Cards
-                                                                </h2>
-                                                                <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
-                                                                    {jobCards.length}
-                                                                </Badge>
-                                                            </div>
-
-                                                            <div className="grid gap-4 md:grid-cols-2">
-                                                                {jobCards.map((job) => (
-                                                                    <Card
-                                                                        key={job.id}
-                                                                        className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
-                                                                    >
-                                                                        <CardContent className="space-y-3 p-5">
-                                                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                                <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
-                                                                                    {job.jobCode}
-                                                                                </span>
-                                                                                <div className="flex items-center gap-1.5">
-                                                                                    <Badge variant="default" className="text-[11px] capitalize">
-                                                                                        {job.stage}
-                                                                                    </Badge>
-                                                                                    <StatusBadge status={job.paymentStatus} />
-                                                                                </div>
-                                                                            </div>
-
-                                                                            <div>
-                                                                                <h3 className="text-base font-extrabold text-foreground">
-                                                                                    {job.vehicleModel} ({job.vehicleNumber})
-                                                                                </h3>
-                                                                                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                                                                                    Mechanic: {job.mechanicName ?? 'Assigned at Workshop'}
-                                                                                    {job.estimatedDelivery ? ` • Est. Delivery: ${formatDate(job.estimatedDelivery)}` : ''}
-                                                                                </p>
-                                                                            </div>
-
-                                                                            {/* 5-Step Live Repair Progress */}
-                                                                            <div className="space-y-1.5 pt-1">
-                                                                                <div className="grid grid-cols-5 gap-1">
-                                                                                    {(['inspection', 'working', 'painting', 'ready', 'delivered'] as const).map((step, idx) => {
-                                                                                        const stageOrder = ['inspection', 'working', 'painting', 'ready', 'delivered'];
-                                                                                        const activeIdx = stageOrder.indexOf(job.stage);
-                                                                                        const done = activeIdx >= idx;
-                                                                                        return (
-                                                                                            <div key={step} className="space-y-1 text-center">
-                                                                                                <div
-                                                                                                    className={`h-1.5 rounded-full transition-colors ${
-                                                                                                        done ? 'bg-primary' : 'bg-muted'
-                                                                                                    }`}
-                                                                                                />
-                                                                                                <span
-                                                                                                    className={`block text-[10px] capitalize ${
-                                                                                                        done ? 'font-bold text-foreground' : 'text-muted-foreground'
-                                                                                                    }`}
-                                                                                                >
-                                                                                                    {step}
-                                                                                                </span>
-                                                                                            </div>
-                                                                                        );
-                                                                                    })}
-                                                                                </div>
-                                                                            </div>
-
-                                                                            {job.items.length > 0 && (
-                                                                                <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-3 text-xs">
-                                                                                    <p className="font-semibold text-foreground">Parts &amp; Items Used</p>
-                                                                                    {job.items.map((item) => (
-                                                                                        <div key={item.id} className="flex items-center justify-between text-muted-foreground">
-                                                                                            <span>
-                                                                                                {item.itemName} × {item.quantity}
-                                                                                            </span>
-                                                                                            <span className="font-mono font-semibold text-foreground">
-                                                                                                ৳{item.lineTotal.toLocaleString()}
-                                                                                            </span>
-                                                                                        </div>
-                                                                                    ))}
-                                                                                </div>
-                                                                            )}
-
-                                                                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
-                                                                                <div className="space-y-0.5">
-                                                                                    <span className="text-muted-foreground">
-                                                                                        Total: <strong className="font-mono text-foreground">৳{job.totalAmount.toLocaleString()}</strong>
-                                                                                    </span>
-                                                                                    {job.dueAmount > 0 && (
-                                                                                        <span className="block text-amber-600 dark:text-amber-400">
-                                                                                            Due: <strong className="font-mono">৳{job.dueAmount.toLocaleString()}</strong>
-                                                                                        </span>
-                                                                                    )}
-                                                                                </div>
-                                                                                <span className="inline-flex items-center gap-1 text-muted-foreground">
-                                                                                    <Clock className="h-3.5 w-3.5" />
-                                                                                    {formatDate(job.createdAt)}
-                                                                                </span>
-                                                                            </div>
-                                                                        </CardContent>
-                                                                    </Card>
-                                                                ))}
-                                                            </div>
-                                                        </section>
-                                                    )}
-
-                                                    <section className="space-y-4">
-                                                    <div className="flex items-center gap-2.5">
-                                                        <div className="h-4 w-1 rounded-full bg-primary" />
-                                                        <h2 className="text-lg font-black tracking-tight text-foreground">
-                                                            Workshop &amp; Service Requests
-                                                        </h2>
-                                                        <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
-                                                            {bookings.length}
-                                                        </Badge>
-                                                    </div>
-
-                                                    {bookings.length === 0 ? (
-                                                        <Card className="rounded-2xl border-dashed border-border bg-card/60">
-                                                            <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
-                                                                <p className="text-sm text-muted-foreground">
-                                                                    No workshop or service requests found for your account.
-                                                                </p>
-                                                                <Button size="sm" asChild className="rounded-full px-5 font-bold">
-                                                                    <Link href="/services">Book a Service</Link>
-                                                                </Button>
-                                                            </CardContent>
-                                                        </Card>
-                                                    ) : (
-                                                        <div className="grid gap-4 md:grid-cols-2">
-                                                            {bookings.map((booking) => (
-                                                                <Card
-                                                                    key={booking.id}
-                                                                    className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
-                                                                >
-                                                                    <CardContent className="space-y-3 p-5">
-                                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                            <div className="flex items-center gap-2">
-                                                                                <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
-                                                                                    {booking.reference_code}
-                                                                                </span>
-                                                                                <Badge variant="outline" className="rounded-full text-[10px] capitalize">
-                                                                                    {booking.division}
-                                                                                </Badge>
-                                                                            </div>
-                                                                            <StatusBadge status={booking.status} />
-                                                                        </div>
-
-                                                                        <div>
-                                                                            <h3 className="text-base font-extrabold text-foreground">
-                                                                                {booking.service_or_vehicle}
-                                                                            </h3>
-                                                                            {booking.vehicle_model_or_pickup && (
-                                                                                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                                                                                    {booking.vehicle_model_or_pickup}
-                                                                                </p>
-                                                                            )}
-                                                                        </div>
-
-                                                                        {booking.notes && (
-                                                                            <p className="line-clamp-2 rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                                                                                {booking.notes}
-                                                                            </p>
-                                                                        )}
-
-                                                                        <Separator className="bg-border/60" />
-
-                                                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                                                            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground/80">
-                                                                                <Calendar className="h-3.5 w-3.5 text-primary" />
-                                                                                Preferred: {formatDate(booking.preferred_date)}
-                                                                            </span>
-                                                                            {reviewedKeys.includes(`booking:${booking.id}`) ? (
-                                                                                <Badge variant="secondary" className="gap-1 rounded-full text-[11px]">
-                                                                                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                                                                    Reviewed
-                                                                                </Badge>
-                                                                            ) : booking.status !== 'cancelled' ? (
-                                                                                <Button
-                                                                                    type="button"
-                                                                                    size="sm"
-                                                                                    variant="outline"
-                                                                                    onClick={() => openReviewModal('booking', booking.id, booking.service_or_vehicle)}
-                                                                                    className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
-                                                                                >
-                                                                                    <MessageSquarePlus className="h-3 w-3 text-primary" />
-                                                                                    Leave Review
-                                                                                </Button>
-                                                                            ) : (
-                                                                                <span className="inline-flex items-center gap-1">
-                                                                                    <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                                                                                    {formatDate(booking.created_at)}
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
-                                                                    </CardContent>
-                                                                </Card>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </section>
-                                                </>
-                                            )}
-
-                                            {/* Rent Car Trips */}
-                                            {showRentals && (
-                                                <section className="space-y-4">
-                                                    <div className="flex items-center gap-2.5">
-                                                        <div className="h-4 w-1 rounded-full bg-primary" />
-                                                        <h2 className="text-lg font-black tracking-tight text-foreground">
-                                                            Rent Car Reservations
-                                                        </h2>
-                                                        <Badge variant="secondary" className="rounded-full px-2.5 text-xs font-bold">
-                                                            {rentBookings.length}
-                                                        </Badge>
-                                                    </div>
-
-                                                    {rentBookings.length === 0 ? (
-                                                        <Card className="rounded-2xl border-dashed border-border bg-card/60">
-                                                            <CardContent className="flex flex-col items-center justify-between gap-3 p-6 sm:flex-row">
-                                                                <p className="text-sm text-muted-foreground">
-                                                                    You haven&apos;t reserved any rental cars yet.
-                                                                </p>
-                                                                <Button size="sm" asChild className="rounded-full px-5 font-bold">
-                                                                    <Link href="/rent-car">Explore Fleet</Link>
-                                                                </Button>
-                                                            </CardContent>
-                                                        </Card>
-                                                    ) : (
-                                                        <div className="grid gap-4 md:grid-cols-2">
-                                                            {rentBookings.map((trip) => (
-                                                                <Card
-                                                                    key={trip.id}
-                                                                    className="rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
-                                                                >
-                                                                    <CardContent className="space-y-3 p-5">
-                                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                            <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground">
-                                                                                {trip.referenceCode}
-                                                                            </span>
-                                                                            <div className="flex items-center gap-1.5">
-                                                                                <StatusBadge status={trip.tripStatus} />
-                                                                                <StatusBadge status={trip.paymentStatus} />
-                                                                            </div>
-                                                                        </div>
-
-                                                                        <div>
-                                                                            <h3 className="text-base font-extrabold text-foreground">
-                                                                                {trip.carName}
-                                                                            </h3>
-                                                                            <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                                                                <MapPin className="h-3.5 w-3.5 text-primary" />
-                                                                                {trip.fromLocation} → {trip.toLocation} ({trip.tripType})
-                                                                            </p>
-                                                                        </div>
-
-                                                                        <Separator className="bg-border/60" />
-
-                                                                        <div className="flex items-center justify-between">
-                                                                            <div>
-                                                                                <p className="text-[11px] font-medium text-muted-foreground">
-                                                                                    Estimated Fare
-                                                                                </p>
-                                                                                <p className="text-lg font-black text-primary">
-                                                                                    ৳{trip.fareAmount.toLocaleString()}
-                                                                                </p>
-                                                                            </div>
-                                                                            <div className="flex items-center gap-2">
-                                                                                {reviewedKeys.includes(`rent_booking:${trip.id}`) ? (
-                                                                                    <Badge variant="secondary" className="gap-1 rounded-full text-[11px]">
-                                                                                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                                                                        Reviewed
-                                                                                    </Badge>
-                                                                                ) : trip.tripStatus !== 'cancelled' ? (
-                                                                                    <Button
-                                                                                        type="button"
-                                                                                        size="sm"
-                                                                                        variant="outline"
-                                                                                        onClick={() => openReviewModal('rent_booking', trip.id, `${trip.carName} (${trip.fromLocation} → ${trip.toLocation})`)}
-                                                                                        className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-semibold"
-                                                                                    >
-                                                                                        <MessageSquarePlus className="h-3 w-3 text-primary" />
-                                                                                        Leave Review
-                                                                                    </Button>
-                                                                                ) : null}
-                                                                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
-                                                                                    <Calendar className="h-3.5 w-3.5 text-primary" />
-                                                                                    {formatDate(trip.pickupDate)}
-                                                                                    {trip.pickupTime ? ` · ${trip.pickupTime}` : ''}
                                                                                 </span>
                                                                             </div>
                                                                         </div>
@@ -1278,6 +1742,28 @@ export default function CustomerAccount({
 
             <Footer />
 
+            {/* Cancel Pending Booking Confirmation Dialog */}
+            <Dialog open={Boolean(cancelTarget)} onOpenChange={(open) => !open && setCancelTarget(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Cancel Booking {cancelTarget?.referenceCode}?</DialogTitle>
+                        <DialogDescription>
+                            Are you sure you want to cancel your pending booking for{' '}
+                            <strong className="text-foreground">{cancelTarget?.title}</strong>? You can always place a new booking anytime.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2">
+                        <Button type="button" variant="outline" disabled={cancelling} onClick={() => setCancelTarget(null)}>
+                            Keep Booking
+                        </Button>
+                        <Button type="button" variant="destructive" disabled={cancelling} onClick={submitCancelBooking}>
+                            {cancelling ? 'Cancelling...' : 'Yes, Cancel Booking'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Review Modal */}
             <Dialog open={Boolean(reviewTarget)} onOpenChange={(open) => !open && setReviewTarget(null)}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
@@ -1299,9 +1785,7 @@ export default function CustomerAccount({
                                     >
                                         <Star
                                             className={`h-6 w-6 ${
-                                                n <= reviewRating
-                                                    ? 'fill-amber-400 text-amber-400'
-                                                    : 'text-muted-foreground/30'
+                                                n <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30'
                                             }`}
                                         />
                                     </button>

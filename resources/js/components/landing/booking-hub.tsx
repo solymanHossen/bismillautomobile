@@ -1,10 +1,13 @@
+import { BookingProcessStepper } from '@/components/booking/booking-process-stepper';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, Car, CheckCircle2, RotateCcw, ShieldCheck, Wrench } from 'lucide-react';
+import { redirectToBookingAuth } from '@/lib/booking-draft';
+import { type SharedData } from '@/types';
+import { Link, useForm, usePage } from '@inertiajs/react';
+import { Activity, ArrowRight, Car, CheckCircle2, LogIn, RotateCcw, ShieldCheck, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface BookingHubProps {
@@ -13,30 +16,37 @@ interface BookingHubProps {
     onModeChange: (mode: 'workshop' | 'rental') => void;
 }
 
-interface PageProps {
+interface BookingPayload {
+    reference_code: string;
+    full_name: string;
+    division: string;
+    service_or_vehicle: string;
+    phone: string;
+    status?: string;
+    track_url?: string;
+}
+
+interface PageProps extends SharedData {
     flash?: {
-        success?: boolean;
-        booking?: {
-            reference_code: string;
-            full_name: string;
-            division: string;
-            service_or_vehicle: string;
-            phone: string;
-        };
+        success?: string | boolean;
+        booking?: BookingPayload;
+        bookingSuccess?: BookingPayload;
     };
-    [key: string]: unknown;
 }
 
 export function BookingHub({ currentMode, presetSelection, onModeChange }: BookingHubProps) {
-    const { flash } = usePage<PageProps>().props;
+    const { auth, flash } = usePage<PageProps>().props;
+    const user = auth?.user;
+    const needsEmailVerification = Boolean(user && auth?.emailVerificationRequired && !user.email_verified_at);
+
     const [activeTab, setActiveTab] = useState<'workshop' | 'rental'>(currentMode);
 
     const { data, setData, post, processing, reset } = useForm({
         division: currentMode,
         service_or_vehicle: presetSelection || 'Dent Removal & Chassis',
-        full_name: '',
-        phone: '',
-        email: '',
+        full_name: user?.name ?? '',
+        phone: user?.phone ?? '',
+        email: user?.email ?? '',
         vehicle_model_or_pickup: '',
         preferred_date: '',
         notes: '',
@@ -52,6 +62,16 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
         }
     }, [currentMode, presetSelection, setData]);
 
+    useEffect(() => {
+        if (!user) return;
+        setData((prev) => ({
+            ...prev,
+            full_name: prev.full_name || user.name || '',
+            phone: prev.phone || user.phone || '',
+            email: prev.email || user.email || '',
+        }));
+    }, [user, setData]);
+
     const handleTabChange = (mode: 'workshop' | 'rental') => {
         setActiveTab(mode);
         onModeChange(mode);
@@ -64,6 +84,23 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!user) {
+            redirectToBookingAuth(
+                { kind: 'quick', mode: activeTab, preset: data.service_or_vehicle, label: data.service_or_vehicle },
+                'login',
+            );
+            return;
+        }
+
+        if (needsEmailVerification) {
+            redirectToBookingAuth(
+                { kind: 'quick', mode: activeTab, preset: data.service_or_vehicle, label: data.service_or_vehicle },
+                'verify-email',
+            );
+            return;
+        }
+
         post('/bookings', {
             preserveScroll: true,
         });
@@ -86,6 +123,8 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
         'Outstation Tour Package',
     ];
 
+    const activeBooking = flash?.bookingSuccess ?? (flash?.success && flash?.booking ? flash.booking : null);
+
     return (
         <section id="booking" className="bg-muted/40 text-foreground border-border border-b py-24 font-sans">
             <div className="mx-auto max-w-4xl px-4 sm:px-6">
@@ -93,9 +132,11 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                     <Badge variant="outline" className="bg-background border-border text-foreground px-3 py-1 font-semibold">
                         Instant Online Dispatch
                     </Badge>
-                    <h2 className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">Schedule Service or Hire a Car</h2>
+                    <h2 className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
+                        Schedule Service or Hire a Car
+                    </h2>
                     <p className="text-muted-foreground text-base leading-relaxed">
-                        Your reservation is logged directly with our Porabari Bazar supervisor.
+                        Your reservation is logged directly with our Porabari Bazar supervisor with live progress tracking.
                     </p>
                 </div>
 
@@ -130,27 +171,78 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                             </Button>
                         </div>
 
-                        {flash?.success && flash?.booking ? (
-                            <div className="space-y-6 py-8 text-center">
+                        {activeBooking ? (
+                            <div className="space-y-6 py-4 text-center">
                                 <div className="bg-primary/10 border-primary text-primary mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 shadow-sm">
                                     <CheckCircle2 className="h-8 w-8" />
                                 </div>
                                 <div className="space-y-1">
-                                    <h3 className="text-card-foreground text-2xl font-bold">Booking Received, {flash.booking.full_name}</h3>
+                                    <h3 className="text-card-foreground text-2xl font-bold">Booking Received, {activeBooking.full_name}</h3>
                                     <div className="text-muted-foreground text-xs">
-                                        Reference ID: <strong className="text-primary font-mono text-sm">{flash.booking.reference_code}</strong>
+                                        Reference ID:{' '}
+                                        <strong className="text-primary font-mono text-sm">{activeBooking.reference_code}</strong>
                                     </div>
                                 </div>
-                                <p className="text-muted-foreground mx-auto max-w-md text-sm leading-relaxed">
-                                    Our dispatch team at Porabari Bazar has logged your request for{' '}
-                                    <strong>{flash.booking.service_or_vehicle}</strong>. We will ring you shortly on {flash.booking.phone}.
-                                </p>
-                                <div className="flex justify-center gap-3 pt-2">
-                                    <Button variant="outline" onClick={() => reset()} className="border-border text-foreground">
+
+                                <div className="border-border/70 bg-muted/30 mx-auto max-w-xl rounded-2xl border p-4 text-left">
+                                    <BookingProcessStepper
+                                        kind={activeBooking.division === 'rental' ? 'rental' : 'workshop'}
+                                        status={activeBooking.status || 'pending'}
+                                        compact
+                                    />
+                                </div>
+
+                                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                                    <Button asChild className="gap-2 rounded-full px-6 font-bold">
+                                        <Link
+                                            href={
+                                                activeBooking.track_url ||
+                                                `/my-account?tab=${activeBooking.division === 'rental' ? 'rentals' : 'requests'}&highlight=${encodeURIComponent(activeBooking.reference_code)}`
+                                            }
+                                        >
+                                            <Activity className="h-4 w-4" />
+                                            <span>Track Live Progress</span>
+                                            <ArrowRight className="h-4 w-4" />
+                                        </Link>
+                                    </Button>
+                                    <Button variant="outline" onClick={() => reset()} className="border-border text-foreground rounded-full">
                                         <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
                                         <span>New Reservation</span>
                                     </Button>
                                 </div>
+                            </div>
+                        ) : !user ? (
+                            <div className="space-y-4 py-8 text-center">
+                                <div className="bg-primary/10 text-primary mx-auto flex h-14 w-14 items-center justify-center rounded-2xl">
+                                    <LogIn className="h-6 w-6" />
+                                </div>
+                                <div className="space-y-1">
+                                    <h3 className="text-foreground text-xl font-extrabold">Sign in to book &amp; track live progress</h3>
+                                    <p className="text-muted-foreground mx-auto max-w-md text-sm">
+                                        Sign in or create an account first—your details will auto-fill and you&apos;ll be able to follow every
+                                        stage of your booking live.
+                                    </p>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="lg"
+                                    onClick={() =>
+                                        redirectToBookingAuth(
+                                            {
+                                                kind: 'quick',
+                                                mode: activeTab,
+                                                preset: data.service_or_vehicle,
+                                                label: data.service_or_vehicle,
+                                            },
+                                            'login',
+                                        )
+                                    }
+                                    className="h-11 gap-2 rounded-full px-8 font-bold"
+                                >
+                                    <LogIn className="h-4 w-4" />
+                                    <span>Sign In to Book</span>
+                                    <ArrowRight className="h-4 w-4" />
+                                </Button>
                             </div>
                         ) : (
                             <form onSubmit={handleSubmit} className="space-y-5 text-left">
@@ -219,7 +311,9 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                                             value={data.vehicle_model_or_pickup}
                                             onChange={(e) => setData('vehicle_model_or_pickup', e.target.value)}
                                             placeholder={
-                                                activeTab === 'workshop' ? 'e.g. Toyota Premio 2018' : 'e.g. Gazipur to Dhaka Airport / Cox’s Bazar'
+                                                activeTab === 'workshop'
+                                                    ? 'e.g. Toyota Premio 2018'
+                                                    : 'e.g. Gazipur to Dhaka Airport / Cox’s Bazar'
                                             }
                                             className="border-input bg-background"
                                         />
@@ -229,7 +323,7 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-1.5">
                                         <Label htmlFor="preferred_date" className="text-foreground text-xs font-semibold">
-                                            Preferred Date & Time
+                                            Preferred Date &amp; Time
                                         </Label>
                                         <Input
                                             id="preferred_date"
@@ -282,11 +376,7 @@ export function BookingHub({ currentMode, presetSelection, onModeChange }: Booki
                                     <Button
                                         type="submit"
                                         disabled={processing}
-                                        className={`h-11 w-full cursor-pointer px-8 font-bold text-white shadow-sm sm:w-auto ${
-                                            activeTab === 'workshop'
-                                                ? 'bg-primary hover:bg-primary/90 shadow-primary/20'
-                                                : 'bg-secondary hover:bg-secondary/90 shadow-secondary/20'
-                                        }`}
+                                        className="bg-primary hover:bg-primary/90 text-primary-foreground h-11 w-full cursor-pointer rounded-full px-8 font-bold shadow-sm sm:w-auto"
                                     >
                                         <span>{processing ? 'Logging...' : 'Confirm Reservation'}</span>
                                         <ArrowRight className="ml-1.5 h-4 w-4" />

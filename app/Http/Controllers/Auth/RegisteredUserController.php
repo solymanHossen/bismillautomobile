@@ -21,9 +21,17 @@ class RegisteredUserController extends Controller
     /**
      * Show the registration page.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('auth/register');
+        $redirect = (string) $request->query('redirect', '');
+        if ($redirect !== '' && str_starts_with($redirect, '/') && ! str_starts_with($redirect, '//') && ! str_starts_with($redirect, '/login') && ! str_starts_with($redirect, '/register')) {
+            $request->session()->put('url.intended', $redirect);
+        }
+
+        return Inertia::render('auth/register', [
+            'redirectTo' => $redirect !== '' && str_starts_with($redirect, '/') && ! str_starts_with($redirect, '//') ? $redirect : null,
+            'bookingIntent' => $request->boolean('booking'),
+        ]);
     }
 
     /**
@@ -62,6 +70,6 @@ class RegisteredUserController extends Controller
             return redirect()->route('verification.notice');
         }
 
-        return redirect($user->homeRoute());
+        return redirect()->intended($user->homeRoute());
     }
 }

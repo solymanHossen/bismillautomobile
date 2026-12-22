@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
@@ -115,6 +116,12 @@ class RentBookingController extends Controller
 
         $rentCarBooking->update($validated);
 
+        if (isset($validated['trip_status'])) {
+            Booking::query()
+                ->where('reference_code', $rentCarBooking->reference_code)
+                ->update(['status' => $this->mapTripStatusToBookingStatus($validated['trip_status'])]);
+        }
+
         return back()->with('success', "Trip {$rentCarBooking->reference_code} updated.");
     }
 
@@ -145,6 +152,7 @@ class RentBookingController extends Controller
         $ids = $validated['ids'];
         $count = count($ids);
         $query = RentCarBooking::query()->whereIn('id', $ids);
+        $referenceCodes = (clone $query)->pluck('reference_code')->all();
 
         match ($validated['action']) {
             'confirm' => $query->update(['trip_status' => 'confirmed']),
@@ -155,6 +163,20 @@ class RentBookingController extends Controller
             'mark_unpaid' => $query->update(['payment_status' => 'unpaid']),
             'delete' => $query->delete(),
         };
+
+        $syncedBookingStatus = match ($validated['action']) {
+            'confirm' => 'confirmed',
+            'on_trip' => 'in_progress',
+            'complete' => 'completed',
+            'cancel' => 'cancelled',
+            default => null,
+        };
+
+        if ($syncedBookingStatus !== null && $referenceCodes !== []) {
+            Booking::query()
+                ->whereIn('reference_code', $referenceCodes)
+                ->update(['status' => $syncedBookingStatus]);
+        }
 
         $label = match ($validated['action']) {
             'confirm' => 'confirmed',
@@ -205,5 +227,13 @@ class RentBookingController extends Controller
         $rentCarRoute->delete();
 
         return back()->with('success', 'Route fare removed.');
+    }
+
+    private function mapTripStatusToBookingStatus(string $tripStatus): string
+    {
+        return match ($tripStatus) {
+            'on_trip' => 'in_progress',
+            default => $tripStatus,
+        };
     }
 }

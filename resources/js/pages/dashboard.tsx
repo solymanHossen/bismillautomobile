@@ -92,6 +92,20 @@ export default function Dashboard({
         setEstimatedDelivery(booking.preferred_date ?? '');
     };
 
+    const updateBookingStatus = (booking: BookingRow, nextStatus: string) => {
+        router.patch(
+            `/admin/bookings/${booking.id}/status`,
+            { status: nextStatus },
+            {
+                preserveScroll: true,
+                onError: (errors) => {
+                    const first = Object.values(errors)[0];
+                    if (first) toast.error(String(first));
+                },
+            },
+        );
+    };
+
     const submitAssignment = (e: React.FormEvent) => {
         e.preventDefault();
         if (!assignTarget || !mechanicId) return;
@@ -308,12 +322,30 @@ export default function Dashboard({
                                                 </p>
                                             </div>
                                             <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                                <Badge
-                                                    variant="secondary"
-                                                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
-                                                >
-                                                    {booking.status}
-                                                </Badge>
+                                                {canAssignBookings ? (
+                                                    <Select
+                                                        value={booking.status}
+                                                        onValueChange={(val) => updateBookingStatus(booking, val)}
+                                                    >
+                                                        <SelectTrigger density="comfortable" className="w-[135px] capitalize">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                            <SelectItem value="pending">Pending</SelectItem>
+                                                            <SelectItem value="confirmed">Confirmed</SelectItem>
+                                                            <SelectItem value="in_progress">In Progress</SelectItem>
+                                                            <SelectItem value="completed">Completed</SelectItem>
+                                                            <SelectItem value="cancelled">Cancelled</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                ) : (
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                    >
+                                                        {booking.status.replace('_', ' ')}
+                                                    </Badge>
+                                                )}
                                                 {canAssignBookings &&
                                                     booking.division === 'workshop' &&
                                                     (assignedBookingIds.includes(booking.id) ? (

@@ -71,12 +71,17 @@ class RentCarBooking extends Model
     public function toFrontendArray(): array
     {
         $tripExpense = (int) $this->fuel_cost + (int) $this->toll_cost + (int) $this->driver_allowance;
+        $car = $this->relationLoaded('rentCar') ? $this->rentCar : null;
 
         return [
             'id' => $this->id,
             'referenceCode' => $this->reference_code,
             'rentCarId' => $this->rent_car_id,
             'carName' => $this->car_name,
+            'carCategory' => $car?->category,
+            'carImage' => $car?->image,
+            'driverName' => $car?->driver_name ?: null,
+            'driverPhone' => $car?->driver_phone ?: null,
             'fromLocation' => $this->from_location,
             'toLocation' => $this->to_location,
             'tripType' => $this->trip_type,
@@ -94,6 +99,7 @@ class RentCarBooking extends Model
             'paymentStatus' => $this->payment_status,
             'notes' => $this->notes ?? '',
             'createdAt' => $this->created_at?->toISOString(),
+            'updatedAt' => $this->updated_at?->toISOString(),
         ];
     }
 }

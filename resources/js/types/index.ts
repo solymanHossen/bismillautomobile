@@ -4,6 +4,8 @@ export interface Auth {
     user: User;
     permissions?: Record<string, boolean>;
     vaultAccess?: boolean;
+    emailVerificationRequired?: boolean;
+    googleEnabled?: boolean;
 }
 
 export interface BreadcrumbItem {

@@ -18,10 +18,17 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(Request $request): Response
     {
+        $redirect = (string) $request->query('redirect', '');
+        if ($redirect !== '' && str_starts_with($redirect, '/') && ! str_starts_with($redirect, '//') && ! str_starts_with($redirect, '/login') && ! str_starts_with($redirect, '/register')) {
+            $request->session()->put('url.intended', $redirect);
+        }
+
         return Inertia::render('auth/login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => $request->session()->get('status'),
             'isDev' => app()->isLocal(),
+            'redirectTo' => $redirect !== '' && str_starts_with($redirect, '/') && ! str_starts_with($redirect, '//') ? $redirect : null,
+            'bookingIntent' => $request->boolean('booking'),
         ]);
     }
 

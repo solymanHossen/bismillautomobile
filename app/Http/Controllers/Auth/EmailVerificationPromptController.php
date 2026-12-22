@@ -15,6 +15,11 @@ class EmailVerificationPromptController extends Controller
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $redirect = (string) $request->query('redirect', '');
+        if ($redirect !== '' && str_starts_with($redirect, '/') && ! str_starts_with($redirect, '//') && ! str_starts_with($redirect, '/verify-email')) {
+            $request->session()->put('url.intended', $redirect);
+        }
+
         return $request->user()->hasVerifiedEmail()
             ? redirect()->intended($request->user()->homeRoute())
             : Inertia::render('auth/verify-email', [
