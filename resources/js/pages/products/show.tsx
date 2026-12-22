@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { AUTO_PRODUCTS, getProductBySlug, type AutoProduct } from '@/data/products';
 import { clearBookingIntent, matchesCurrentPath, readBookingIntent, redirectToBookingAuth } from '@/lib/booking-draft';
+import { addToCart, openCartDrawer, useCart } from '@/lib/cart-store';
 import { type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
@@ -121,9 +122,12 @@ export default function ProductShow({
     paymentConfig = DEFAULT_PAYMENT_CONFIG,
 }: ProductShowProps) {
     const { auth } = usePage<SharedData>().props;
+    const { getItemQuantity } = useCart();
     const user = auth?.user;
     const needsEmailVerification = Boolean(user && auth?.emailVerificationRequired && !user.email_verified_at);
     const product = initialProduct ?? getProductBySlug(slug ?? '');
+    const inCartQty = getItemQuantity(product.id);
+    const [selectedQty, setSelectedQty] = useState(1);
     const [activeImgIdx, setActiveImgIdx] = useState(0);
     const [orderDialogOpen, setOrderDialogOpen] = useState(false);
     const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
@@ -163,12 +167,27 @@ export default function ProductShow({
     const openAuthenticatedCheckout = useCallback(() => {
         orderForm.setData((prev) => ({
             ...prev,
+            quantity: selectedQty,
             customer_name: prev.customer_name || user?.name || '',
             customer_phone: prev.customer_phone || user?.phone || '',
         }));
         setOrderDialogOpen(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.name, user?.phone]);
+    }, [selectedQty, user?.name, user?.phone]);
+
+    const handleAddToCartClick = () => {
+        const result = addToCart(product, selectedQty);
+        if (!result.added) {
+            toast.error(result.reason ?? 'Could not add item to cart.');
+            return;
+        }
+        toast.success(`${product.name} (${selectedQty}) added to cart`, {
+            action: {
+                label: 'View Cart',
+                onClick: () => openCartDrawer('cart'),
+            },
+        });
+    };
 
     const handleBuyNowClick = () => {
         if (!user) {
@@ -366,15 +385,78 @@ export default function ProductShow({
 
                                 <div className="mt-6 space-y-3">
                                     {canOrder && (
-                                        <Button
-                                            type="button"
-                                            size="lg"
-                                            onClick={handleBuyNowClick}
-                                            className="h-12 w-full cursor-pointer rounded-xl text-sm font-semibold shadow-none"
-                                        >
-                                            <ShoppingCart className="size-4" aria-hidden="true" />
-                                            Buy now
-                                        </Button>
+                                        <div className="space-y-3">
+                                            <div className="bg-muted/50 flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5">
+                                                <div>
+                                                    <p className="text-foreground text-xs font-bold">Quantity</p>
+                                                    {typeof product.stockQty === 'number' && (
+                                                        <p className="text-muted-foreground text-[11px]">{product.stockQty} available in stock</p>
+                                                    )}
+                                                </div>
+                                                <div className="bg-background inline-flex items-center rounded-xl border border-border/70 p-0.5">
+                                                    <button
+                                                        type="button"
+                                                        aria-label="Decrease quantity"
+                                                        disabled={selectedQty <= 1}
+                                                        onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
+                                                        className="hover:bg-muted flex size-9 cursor-pointer items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                                                    >
+                                                        <Minus className="size-4" aria-hidden="true" />
+                                                    </button>
+                                                    <span className="min-w-10 text-center font-mono text-sm font-extrabold tabular-nums">
+                                                        {selectedQty}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        aria-label="Increase quantity"
+                                                        disabled={selectedQty >= (product.stockQty ?? 100)}
+                                                        onClick={() => setSelectedQty((q) => Math.min(product.stockQty ?? 100, q + 1))}
+                                                        className="hover:bg-muted flex size-9 cursor-pointer items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                                                    >
+                                                        <Plus className="size-4" aria-hidden="true" />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+                                                <Button
+                                                    type="button"
+                                                    size="lg"
+                                                    onClick={handleAddToCartClick}
+                                                    className="h-12 w-full cursor-pointer rounded-xl text-sm font-bold shadow-none"
+                                                >
+                                                    <ShoppingCart className="size-4" aria-hidden="true" />
+                                                    {inCartQty > 0 ? `Add to Cart (${inCartQty})` : 'Add to Cart'}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="lg"
+                                                    variant="secondary"
+                                                    onClick={handleBuyNowClick}
+                                                    className="h-12 w-full cursor-pointer rounded-xl text-sm font-bold shadow-none"
+                                                >
+                                                    Buy Now
+                                                    <ArrowRight className="size-4" aria-hidden="true" />
+                                                </Button>
+                                            </div>
+
+                                            {inCartQty > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openCartDrawer('cart')}
+                                                    className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-2.5 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-500/10 dark:text-emerald-300"
+                                                >
+                                                    <span className="inline-flex items-center gap-2">
+                                                        <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                                        {inCartQty} {inCartQty === 1 ? 'unit' : 'units'} of this item in your cart
+                                                    </span>
+                                                    <span className="inline-flex items-center gap-1 underline-offset-4 hover:underline">
+                                                        View Cart &amp; Checkout
+                                                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                                                    </span>
+                                                </button>
+                                            )}
+                                        </div>
                                     )}
                                     <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
                                         <Button

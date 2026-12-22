@@ -72,6 +72,17 @@ interface CustomerBooking {
     updated_at?: string | null;
 }
 
+interface CustomerProductOrderLine {
+    id: number;
+    productId: number | null;
+    productName: string;
+    productSku: string;
+    itemType: string;
+    unitPrice: number;
+    quantity: number;
+    lineTotal: number;
+}
+
 interface CustomerProductOrder {
     id: number;
     orderCode: string;
@@ -90,6 +101,8 @@ interface CustomerProductOrder {
     paymentMethod?: string;
     paymentTrxId?: string;
     notes?: string;
+    items?: CustomerProductOrderLine[];
+    itemCount?: number;
     createdAt?: string;
 }
 
@@ -1719,6 +1732,28 @@ export default function CustomerAccount({
 
                                                                             {/* Live 3-Step Order Progress Tracker */}
                                                                             <BookingProcessStepper kind="order" status={order.orderStatus} />
+
+                                                                            {order.items && order.items.length > 1 && (
+                                                                                <div className="border-border/60 bg-muted/30 space-y-1.5 rounded-xl border p-3 text-xs">
+                                                                                    <p className="text-foreground font-semibold">
+                                                                                        Items in this order ({order.items.length})
+                                                                                    </p>
+                                                                                    {order.items.map((line) => (
+                                                                                        <div
+                                                                                            key={line.id}
+                                                                                            className="text-muted-foreground flex items-center justify-between gap-2"
+                                                                                        >
+                                                                                            <span className="min-w-0 truncate">
+                                                                                                {line.productName} ×{' '}
+                                                                                                <strong className="text-foreground">{line.quantity}</strong>
+                                                                                            </span>
+                                                                                            <span className="text-foreground shrink-0 font-mono font-semibold tabular-nums">
+                                                                                                ৳{line.lineTotal.toLocaleString()}
+                                                                                            </span>
+                                                                                        </div>
+                                                                                    ))}
+                                                                                </div>
+                                                                            )}
 
                                                                             {order.deliveryAddress && (
                                                                                 <p className="text-muted-foreground flex items-start gap-1.5 text-xs">

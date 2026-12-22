@@ -38,6 +38,17 @@ function PaymentToggle({ checked, onCheckedChange }: { checked: boolean; onCheck
     );
 }
 
+interface OrderLineItem {
+    id: number;
+    productId: number | null;
+    productName: string;
+    productSku: string;
+    itemType: string;
+    unitPrice: number;
+    quantity: number;
+    lineTotal: number;
+}
+
 interface ProductOrderItem {
     id: number;
     orderCode: string;
@@ -57,6 +68,8 @@ interface ProductOrderItem {
     paymentMethod?: 'cod' | 'bkash' | 'nagad';
     paymentSenderNumber?: string;
     paymentTrxId?: string;
+    items?: OrderLineItem[];
+    itemCount?: number;
     createdAt: string;
 }
 
@@ -143,6 +156,7 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                 !q ||
                 o.orderCode.toLowerCase().includes(q) ||
                 o.productName.toLowerCase().includes(q) ||
+                Boolean(o.items?.some((line) => line.productName.toLowerCase().includes(q) || line.productSku.toLowerCase().includes(q))) ||
                 o.customerName.toLowerCase().includes(q) ||
                 o.customerPhone.toLowerCase().includes(q);
             return matchesSearch;
@@ -364,6 +378,22 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                             {order.paymentStatus.replace('_', ' ')}
                                                         </Badge>
                                                     </div>
+                                                    {order.items && order.items.length > 1 && (
+                                                        <div className="bg-muted/40 border-border/60 mt-1.5 flex flex-wrap gap-1.5 rounded-xl border p-2 text-xs">
+                                                            {order.items.map((line) => (
+                                                                <span
+                                                                    key={line.id}
+                                                                    className="bg-background border-border/70 inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 font-medium"
+                                                                >
+                                                                    <span className="text-foreground font-semibold">{line.productName}</span>
+                                                                    <span className="text-muted-foreground font-mono">×{line.quantity}</span>
+                                                                    <span className="text-primary font-mono font-bold">
+                                                                        ৳{line.lineTotal.toLocaleString()}
+                                                                    </span>
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    )}
                                                     <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
                                                         <span className="text-foreground font-semibold">{order.customerName}</span>
                                                         <span>({order.customerPhone})</span>

@@ -9,6 +9,7 @@ use App\Models\PosInvoice;
 use App\Models\PosInvoiceItem;
 use App\Models\Product;
 use App\Models\ProductOrder;
+use App\Models\ProductOrderItem;
 use App\Models\RentCarBooking;
 use App\Models\StockPurchase;
 use Carbon\Carbon;
@@ -34,7 +35,7 @@ class BusinessAnalytics
         }
 
         $posInvoices = $posQuery->with('items')->get();
-        $productOrders = $orderQuery->get();
+        $productOrders = $orderQuery->with('items')->get();
         $jobCards = $jobCardQuery->with('items')->get();
         $rentBookings = $rentQuery->get();
         $expenses = $expenseQuery->latest('expense_date')->get();
@@ -49,7 +50,11 @@ class BusinessAnalytics
         $ordersRevenue = (int) $productOrders->sum('total_amount');
         $ordersPaid = (int) $productOrders->sum(fn (ProductOrder $o): int => ($o->payment_status === 'paid' ? $o->total_amount : max(0, (int) $o->paid_amount)));
         $ordersDue = (int) $productOrders->sum(fn (ProductOrder $o): int => ($o->payment_status === 'paid' ? 0 : max(0, $o->total_amount - (int) $o->paid_amount)));
-        $ordersCost = (int) $productOrders->sum(fn (ProductOrder $o): int => (int) $o->cost_price * (int) $o->quantity);
+        $ordersCost = (int) $productOrders->sum(
+            fn (ProductOrder $o): int => $o->items->isNotEmpty()
+                ? (int) $o->items->sum(fn (ProductOrderItem $item): int => (int) $item->cost_price * (int) $item->quantity)
+                : (int) $o->cost_price * (int) $o->quantity
+        );
 
         $jobCardsRevenue = (int) $jobCards->sum('total_amount');
         $jobCardsPaid = (int) $jobCards->sum('paid_amount');
@@ -114,7 +119,9 @@ class BusinessAnalytics
                     ? ($record->payment_status === 'paid' ? $revenue : 0)
                     : ($record instanceof ProductOrder && $record->payment_status === 'paid' ? $revenue : (int) $record->paid_amount);
                 $cost = $record instanceof ProductOrder
-                    ? (int) $record->cost_price * (int) $record->quantity
+                    ? ($record->items->isNotEmpty()
+                        ? (int) $record->items->sum(fn (ProductOrderItem $item): int => (int) $item->cost_price * (int) $item->quantity)
+                        : (int) $record->cost_price * (int) $record->quantity)
                     : ($record instanceof RentCarBooking ? 0 : (int) $record->items->sum(fn ($item) => $item->unit_cost * $item->quantity));
                 $tripCost = $record instanceof RentCarBooking ? (int) $record->fuel_cost + (int) $record->toll_cost + (int) $record->driver_allowance : 0;
                 $ledger->push(['date' => $record->created_at->format('Y-m-d'), 'channel' => $channel, 'revenue' => $revenue,
