@@ -333,10 +333,8 @@ export function CartDrawer() {
                                 )}
                             </SheetTitle>
                         </div>
-                        <SheetDescription className="text-xs">
-                            {step === 'checkout'
-                                ? `Complete delivery & payment for ${itemCount} ${itemCount === 1 ? 'product' : 'products'} in one order.`
-                                : 'Add multiple genuine parts and check out together with one delivery fee.'}
+                        <SheetDescription className="sr-only">
+                            {step === 'checkout' ? 'Complete delivery and payment for your cart.' : 'Review items in your shopping cart.'}
                         </SheetDescription>
                     </SheetHeader>
 
@@ -360,22 +358,6 @@ export function CartDrawer() {
                         </div>
                     ) : step === 'cart' ? (
                         <>
-                            <div className="flex items-center justify-between border-b border-border/50 bg-muted/30 px-5 py-2.5 text-xs">
-                                <span className="text-muted-foreground font-semibold">
-                                    {itemCount} {itemCount === 1 ? 'product' : 'products'} · {totalUnits} {totalUnits === 1 ? 'unit' : 'units'}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        clearCart();
-                                        toast.success('Cart cleared');
-                                    }}
-                                    className="text-destructive cursor-pointer font-semibold hover:underline"
-                                >
-                                    Clear cart
-                                </button>
-                            </div>
-
                             <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
                                 {items.map((item) => (
                                     <div
