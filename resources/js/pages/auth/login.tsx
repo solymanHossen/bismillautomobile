@@ -38,10 +38,12 @@ export default function Login({ status, canResetPassword, isDev = false, redirec
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    const pendingBookingLabel = useMemo(() => {
+    const pendingIntent = useMemo(() => {
         if (!bookingIntent) return null;
-        return readBookingIntent()?.label || 'your booking';
+        return readBookingIntent();
     }, [bookingIntent]);
+    const isProductOrderIntent = pendingIntent?.kind === 'product_order';
+    const pendingBookingLabel = pendingIntent?.label || (isProductOrderIntent ? 'your order' : 'your booking');
 
     const registerHref = useMemo(() => {
         if (!redirectTo && !bookingIntent) return route('register');
@@ -105,9 +107,11 @@ export default function Login({ status, canResetPassword, isDev = false, redirec
                             <div className="border-primary/25 bg-primary/[0.06] flex items-start gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm">
                                 <CalendarCheck2 className="text-primary mt-0.5 h-4 w-4 shrink-0" />
                                 <div className="space-y-0.5">
-                                    <p className="text-foreground font-bold">Sign in to continue booking</p>
+                                    <p className="text-foreground font-bold">
+                                        {isProductOrderIntent ? 'Sign in to complete your order' : 'Sign in to continue booking'}
+                                    </p>
                                     <p className="text-muted-foreground leading-relaxed">
-                                        Log in or create an account to book{' '}
+                                        Log in or create an account to {isProductOrderIntent ? 'order' : 'book'}{' '}
                                         <strong className="text-foreground">{pendingBookingLabel}</strong> and track its live progress.
                                         You&apos;ll return automatically right after signing in.
                                     </p>

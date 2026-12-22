@@ -5,15 +5,17 @@ import {
     ClipboardCheck,
     Clock,
     Flag,
+    Package,
     Paintbrush,
     ShieldCheck,
     Sparkles,
+    Truck,
     Wrench,
     XCircle,
     type LucideIcon,
 } from 'lucide-react';
 
-export type BookingProcessKind = 'rental' | 'workshop' | 'job_card';
+export type BookingProcessKind = 'rental' | 'workshop' | 'job_card' | 'order';
 
 interface StepDefinition {
     key: string;
@@ -123,6 +125,30 @@ const JOB_CARD_STEPS: StepDefinition[] = [
     },
 ];
 
+const ORDER_STEPS: StepDefinition[] = [
+    {
+        key: 'pending',
+        label: 'Order Placed',
+        shortLabel: 'Placed',
+        description: 'Order received. Our Porabari Bazar parts desk is verifying stock & payment details.',
+        icon: Package,
+    },
+    {
+        key: 'confirmed',
+        label: 'Confirmed',
+        shortLabel: 'Confirmed',
+        description: 'Order confirmed and packed for delivery or workshop pickup.',
+        icon: Truck,
+    },
+    {
+        key: 'delivered',
+        label: 'Delivered',
+        shortLabel: 'Delivered',
+        description: 'Order delivered / picked up. Thank you for shopping with Bismillah Automobile!',
+        icon: CheckCircle2,
+    },
+];
+
 function normalizeStatus(kind: BookingProcessKind, rawStatus: string): string {
     const normalized = rawStatus.toLowerCase().trim();
     if (normalized === 'cancelled' || normalized === 'rejected') {
@@ -139,6 +165,14 @@ function normalizeStatus(kind: BookingProcessKind, rawStatus: string): string {
     if (kind === 'rental') {
         if (normalized === 'in_progress' || normalized === 'ongoing') {
             return 'on_trip';
+        }
+    }
+    if (kind === 'order') {
+        if (normalized === 'processing' || normalized === 'shipped') {
+            return 'confirmed';
+        }
+        if (normalized === 'completed') {
+            return 'delivered';
         }
     }
     return normalized;
@@ -159,7 +193,14 @@ export function BookingProcessStepper({
     showDescription = true,
     className = '',
 }: BookingProcessStepperProps) {
-    const steps = kind === 'rental' ? RENTAL_STEPS : kind === 'job_card' ? JOB_CARD_STEPS : WORKSHOP_STEPS;
+    const steps =
+        kind === 'rental'
+            ? RENTAL_STEPS
+            : kind === 'job_card'
+              ? JOB_CARD_STEPS
+              : kind === 'order'
+                ? ORDER_STEPS
+                : WORKSHOP_STEPS;
     const normalized = normalizeStatus(kind, status);
 
     if (normalized === 'cancelled') {
@@ -168,7 +209,11 @@ export function BookingProcessStepper({
                 className={`border-destructive/25 bg-destructive/8 text-destructive flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${className}`}
             >
                 <XCircle className="h-4 w-4 shrink-0" />
-                <span>This booking was cancelled. Need a new schedule? You can book again anytime.</span>
+                <span>
+                    {kind === 'order'
+                        ? 'This order was cancelled. You can place a new order anytime.'
+                        : 'This booking was cancelled. Need a new schedule? You can book again anytime.'}
+                </span>
             </div>
         );
     }

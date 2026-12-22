@@ -174,7 +174,7 @@ Route::get('/products/{slug}', function (string $slug) {
 })->name('products.show');
 
 Route::post('/products/orders', [ProductOrderPublicController::class, 'store'])
-    ->middleware('throttle:12,1')
+    ->middleware(['auth', 'verified.if_enabled', 'throttle:12,1'])
     ->name('products.orders.store');
 Route::post('/reviews', [ReviewController::class, 'store'])
     ->middleware('throttle:12,1')
@@ -419,6 +419,8 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
         ->name('customer.bookings.cancel');
     Route::patch('my-account/rent-bookings/{rentCarBooking}/cancel', [RentBookingPublicController::class, 'cancel'])
         ->name('customer.rent-bookings.cancel');
+    Route::patch('my-account/orders/{productOrder}/cancel', [ProductOrderPublicController::class, 'cancel'])
+        ->name('customer.orders.cancel');
 });
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {

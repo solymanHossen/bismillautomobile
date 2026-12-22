@@ -36,10 +36,12 @@ export default function Register({ redirectTo = null, bookingIntent = false }: R
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    const pendingBookingLabel = useMemo(() => {
+    const pendingIntent = useMemo(() => {
         if (!bookingIntent) return null;
-        return readBookingIntent()?.label || 'your booking';
+        return readBookingIntent();
     }, [bookingIntent]);
+    const isProductOrderIntent = pendingIntent?.kind === 'product_order';
+    const pendingBookingLabel = pendingIntent?.label || (isProductOrderIntent ? 'your order' : 'your booking');
 
     const loginHref = useMemo(() => {
         if (!redirectTo && !bookingIntent) return route('login');
@@ -100,10 +102,13 @@ export default function Register({ redirectTo = null, bookingIntent = false }: R
                             <div className="border-primary/25 bg-primary/[0.06] flex items-start gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm">
                                 <CalendarCheck2 className="text-primary mt-0.5 h-4 w-4 shrink-0" />
                                 <div className="space-y-0.5">
-                                    <p className="text-foreground font-bold">Create your account to finish booking</p>
+                                    <p className="text-foreground font-bold">
+                                        {isProductOrderIntent ? 'Create your account to finish your order' : 'Create your account to finish booking'}
+                                    </p>
                                     <p className="text-muted-foreground leading-relaxed">
-                                        Sign up once to book <strong className="text-foreground">{pendingBookingLabel}</strong> and track
-                                        every stage live. You&apos;ll be returned right back to your booking.
+                                        Sign up once to {isProductOrderIntent ? 'order' : 'book'}{' '}
+                                        <strong className="text-foreground">{pendingBookingLabel}</strong> and track every stage live.
+                                        You&apos;ll be returned right back to {isProductOrderIntent ? 'checkout' : 'your booking'}.
                                     </p>
                                 </div>
                             </div>

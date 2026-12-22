@@ -14,6 +14,11 @@ export type BookingIntentInput =
           kind: 'rent_car';
           carId: number | string;
           label?: string;
+      }
+    | {
+          kind: 'product_order';
+          productSlug: string;
+          label?: string;
       };
 
 export type PendingBookingIntent = BookingIntentInput & {

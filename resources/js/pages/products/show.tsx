@@ -1,3 +1,4 @@
+import { BookingProcessStepper } from '@/components/booking/booking-process-stepper';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { openQuickBooking } from '@/components/landing/quick-booking-modal';
@@ -9,9 +10,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { AUTO_PRODUCTS, getProductBySlug, type AutoProduct } from '@/data/products';
+import { clearBookingIntent, matchesCurrentPath, readBookingIntent, redirectToBookingAuth } from '@/lib/booking-draft';
 import { type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
+    Activity,
+    ArrowRight,
     Banknote,
     Car,
     Check,
@@ -28,7 +32,7 @@ import {
     Smartphone,
     Wrench,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 
 interface PaymentConfig {
@@ -52,9 +56,11 @@ interface OrderConfirmation {
     quantity: number;
     deliveryFee: number;
     totalAmount: number;
+    orderStatus?: string;
     paymentMethod: 'cod' | 'bkash' | 'nagad';
     paymentStatus: string;
     paymentTrxId?: string | null;
+    trackUrl?: string;
 }
 
 interface ProductShowProps {
@@ -115,11 +121,14 @@ export default function ProductShow({
     paymentConfig = DEFAULT_PAYMENT_CONFIG,
 }: ProductShowProps) {
     const { auth } = usePage<SharedData>().props;
+    const user = auth?.user;
+    const needsEmailVerification = Boolean(user && auth?.emailVerificationRequired && !user.email_verified_at);
     const product = initialProduct ?? getProductBySlug(slug ?? '');
     const [activeImgIdx, setActiveImgIdx] = useState(0);
     const [orderDialogOpen, setOrderDialogOpen] = useState(false);
     const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
     const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
+    const [copiedOrderCode, setCopiedOrderCode] = useState(false);
 
     const defaultPaymentMethod: 'cod' | 'bkash' | 'nagad' = paymentConfig.codEnabled ? 'cod' : paymentConfig.bkashEnabled ? 'bkash' : 'nagad';
 
@@ -142,14 +151,57 @@ export default function ProductShow({
     const orderForm = useForm({
         product_id: product.id ?? 0,
         quantity: 1,
-        customer_name: auth?.user?.name ?? '',
-        customer_phone: auth?.user?.phone ?? '',
+        customer_name: user?.name ?? '',
+        customer_phone: user?.phone ?? '',
         delivery_address: '',
         payment_method: defaultPaymentMethod,
         payment_sender_number: '',
         payment_trx_id: '',
         notes: '',
     });
+
+    const openAuthenticatedCheckout = useCallback(() => {
+        orderForm.setData((prev) => ({
+            ...prev,
+            customer_name: prev.customer_name || user?.name || '',
+            customer_phone: prev.customer_phone || user?.phone || '',
+        }));
+        setOrderDialogOpen(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.name, user?.phone]);
+
+    const handleBuyNowClick = () => {
+        if (!user) {
+            redirectToBookingAuth({ kind: 'product_order', productSlug: product.slug, label: product.name }, 'login');
+            return;
+        }
+        if (needsEmailVerification) {
+            redirectToBookingAuth({ kind: 'product_order', productSlug: product.slug, label: product.name }, 'verify-email');
+            return;
+        }
+        openAuthenticatedCheckout();
+    };
+
+    // Automatically re-open checkout modal with pre-filled info right after returning from Login / Register / Google
+    useEffect(() => {
+        if (!user || needsEmailVerification || orderDialogOpen || !canOrder) return;
+        const intent = readBookingIntent();
+        if (intent?.kind === 'product_order' && matchesCurrentPath(intent.returnPath)) {
+            clearBookingIntent();
+            openAuthenticatedCheckout();
+        }
+    }, [user, needsEmailVerification, orderDialogOpen, canOrder, openAuthenticatedCheckout]);
+
+    // Keep logged-in customer details synced by default
+    useEffect(() => {
+        if (!user) return;
+        orderForm.setData((prev) => ({
+            ...prev,
+            customer_name: prev.customer_name || user.name || '',
+            customer_phone: prev.customer_phone || user.phone || '',
+        }));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id, user?.name, user?.phone]);
 
     const subtotal = unitPriceNumeric * orderForm.data.quantity;
     const deliveryFee = paymentConfig.deliveryFee ?? 0;
@@ -317,7 +369,7 @@ export default function ProductShow({
                                         <Button
                                             type="button"
                                             size="lg"
-                                            onClick={() => setOrderDialogOpen(true)}
+                                            onClick={handleBuyNowClick}
                                             className="h-12 w-full cursor-pointer rounded-xl text-sm font-semibold shadow-none"
                                         >
                                             <ShoppingCart className="size-4" aria-hidden="true" />
@@ -527,6 +579,14 @@ export default function ProductShow({
                                 </aside>
 
                                 <div className="min-w-0 space-y-7 p-5 sm:p-6 md:order-1 lg:p-8">
+                                    {user && (
+                                        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-3.5 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                                            <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                            <span>
+                                                Ordering as <strong>{user.name}</strong> · Live delivery tracking enabled in My Account
+                                            </span>
+                                        </div>
+                                    )}
                                     <section aria-labelledby="checkout-delivery-title" className="space-y-4">
                                         <h3 id="checkout-delivery-title" className="text-base font-extrabold tracking-tight">
                                             Contact &amp; delivery
@@ -810,17 +870,51 @@ export default function ProductShow({
 
                 {/* Order Confirmation Receipt Dialog */}
                 <Dialog open={Boolean(confirmation)} onOpenChange={(open) => !open && setConfirmation(null)}>
-                    <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border-0 sm:max-w-md">
+                    <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border-0 sm:max-w-lg">
                         {confirmation && (
-                            <div className="space-y-4 text-center">
+                            <div className="space-y-5 text-center">
                                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600">
                                     <CheckCircle2 className="h-8 w-8" />
                                 </div>
-                                <div className="space-y-1">
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-center gap-2">
+                                        <Badge variant="outline" className="font-mono text-xs font-bold">
+                                            Order: {confirmation.orderCode}
+                                        </Badge>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => {
+                                                navigator.clipboard?.writeText(confirmation.orderCode);
+                                                setCopiedOrderCode(true);
+                                                toast.success(`Copied ${confirmation.orderCode}`);
+                                                window.setTimeout(() => setCopiedOrderCode(false), 2000);
+                                            }}
+                                            className="text-muted-foreground hover:text-foreground h-7 gap-1 rounded-full px-2.5 text-xs"
+                                        >
+                                            {copiedOrderCode ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                                            <span>{copiedOrderCode ? 'Copied' : 'Copy'}</span>
+                                        </Button>
+                                    </div>
                                     <DialogTitle className="text-xl font-black">Order Confirmed!</DialogTitle>
                                     <DialogDescription>
-                                        Your order code is <span className="text-primary font-mono font-bold">{confirmation.orderCode}</span>
+                                        Your order is now logged and tracked live in your account.
                                     </DialogDescription>
+                                </div>
+
+                                <div className="border-border/80 bg-muted/30 rounded-2xl border p-4 text-left">
+                                    <div className="mb-3 flex items-center justify-between">
+                                        <span className="text-foreground inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wide uppercase">
+                                            <Activity className="text-primary h-3.5 w-3.5" />
+                                            Live Order Progress
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                                            Tracking Active
+                                        </span>
+                                    </div>
+                                    <BookingProcessStepper kind="order" status={confirmation.orderStatus || 'pending'} compact />
                                 </div>
 
                                 <div className="border-border bg-muted/35 space-y-2 rounded-2xl border p-4 text-left text-xs">
@@ -854,12 +948,20 @@ export default function ProductShow({
                                 </div>
 
                                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-                                    {auth?.user && (
-                                        <Button variant="outline" asChild className="h-12 rounded-xl">
-                                            <Link href="/my-account?tab=orders">Track in My Account</Link>
-                                        </Button>
-                                    )}
-                                    <Button onClick={() => setConfirmation(null)} className="h-12 rounded-xl">
+                                    <Button asChild className="h-11 gap-2 rounded-full px-6 font-bold">
+                                        <Link
+                                            href={
+                                                confirmation.trackUrl ||
+                                                `/my-account?tab=orders&highlight=${encodeURIComponent(confirmation.orderCode)}`
+                                            }
+                                            onClick={() => setConfirmation(null)}
+                                        >
+                                            <Activity className="h-4 w-4" />
+                                            <span>Track Live Progress</span>
+                                            <ArrowRight className="h-4 w-4" />
+                                        </Link>
+                                    </Button>
+                                    <Button variant="outline" onClick={() => setConfirmation(null)} className="h-11 rounded-full px-5 font-semibold">
                                         Continue Shopping
                                     </Button>
                                 </div>

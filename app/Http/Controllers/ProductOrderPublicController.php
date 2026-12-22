@@ -69,7 +69,13 @@ class ProductOrderPublicController extends Controller
 
         $orderCode = 'ORD-'.strtoupper(Str::random(6));
 
-        $userId = $request->user()?->id;
+        $user = $request->user();
+        $userId = $user?->id;
+
+        if ($user && ! filled($user->phone) && filled($validated['customer_phone'])) {
+            $user->forceFill(['phone' => trim($validated['customer_phone'])])->saveQuietly();
+        }
+
         $order = null;
 
         DB::transaction(function () use (&$order, $userId, $product, $qty, $validated, $orderCode, $deliveryFee, $totalAmount, $paymentMethod, $paymentStatus, $isMobilePayment): void {
@@ -114,16 +120,50 @@ class ProductOrderPublicController extends Controller
         }
 
         return back()
-            ->with('success', "Order {$orderCode} received! We will contact you shortly to confirm.")
+            ->with('success', "Order {$orderCode} received! Track live progress in My Account.")
             ->with('orderSuccess', [
                 'orderCode' => $orderCode,
                 'productName' => $product->name,
                 'quantity' => $qty,
                 'deliveryFee' => $deliveryFee,
                 'totalAmount' => $totalAmount,
+                'orderStatus' => 'pending',
                 'paymentMethod' => $paymentMethod,
                 'paymentStatus' => $paymentStatus,
                 'paymentTrxId' => $isMobilePayment ? strtoupper(trim((string) ($validated['payment_trx_id'] ?? ''))) : null,
+                'trackUrl' => route('customer.account', ['tab' => 'orders', 'highlight' => $orderCode], false),
             ]);
+    }
+
+    public function cancel(Request $request, ProductOrder $productOrder): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user || (int) $productOrder->user_id !== (int) $user->id) {
+            abort(403, 'You can only cancel your own orders.');
+        }
+
+        if ($productOrder->order_status !== 'pending') {
+            return back()->with('error', 'This order is already processed. Please contact our parts desk for changes.');
+        }
+
+        DB::transaction(function () use ($productOrder, $user): void {
+            $productOrder->update(['order_status' => 'cancelled']);
+
+            if ($productOrder->product_id) {
+                $product = Product::lockForUpdate()->find($productOrder->product_id);
+                if ($product) {
+                    $product->adjustStock(
+                        delta: (int) $productOrder->quantity,
+                        reason: "Customer Cancelled Order ({$productOrder->order_code})",
+                        referenceCode: $productOrder->order_code,
+                        actorName: $user->name,
+                        type: 'in',
+                    );
+                }
+            }
+        });
+
+        return back()->with('success', "Order {$productOrder->order_code} has been cancelled.");
     }
 }
