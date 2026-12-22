@@ -1,3 +1,4 @@
+import { BookingProcessStepper } from '@/components/booking/booking-process-stepper';
 import { Footer } from '@/components/landing/footer';
 import { Header } from '@/components/landing/header';
 import { openQuickBooking } from '@/components/landing/quick-booking-modal';
@@ -9,9 +10,26 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { Head, router } from '@inertiajs/react';
-import { ArrowRight, Car, Luggage, MapPin, Phone, RotateCcw, Search, Snowflake, Users } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { clearBookingIntent, matchesCurrentPath, readBookingIntent, redirectToBookingAuth } from '@/lib/booking-draft';
+import { type SharedData } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    Activity,
+    ArrowRight,
+    Car,
+    Check,
+    CheckCircle2,
+    Copy,
+    Loader2,
+    Luggage,
+    MapPin,
+    Phone,
+    RotateCcw,
+    Search,
+    Snowflake,
+    Users,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 export interface RentalVehicle {
@@ -114,6 +132,20 @@ export interface RentCarRouteItem {
     isActive: boolean;
 }
 
+interface RentBookingSuccessPayload {
+    reference_code: string;
+    car_name: string;
+    from_location: string;
+    to_location: string;
+    trip_type: 'one_way' | 'round_trip';
+    fare_amount: number;
+    customer_name: string;
+    customer_phone: string;
+    pickup_date?: string | null;
+    trip_status: string;
+    track_url?: string;
+}
+
 type VehicleCategoryFilter = string;
 
 function resolveInitialCategory(validCategories: string[]): VehicleCategoryFilter {
@@ -134,6 +166,10 @@ export default function RentCarIndex({
     categories?: string[];
     routes?: RentCarRouteItem[];
 }) {
+    const { auth } = usePage<SharedData>().props;
+    const user = auth?.user;
+    const needsEmailVerification = Boolean(user && auth?.emailVerificationRequired && !user.email_verified_at);
+
     const categoryTabs = useMemo(() => {
         const carCategorySet = new Set(cars.map((car) => car.category));
         const orderedFromDb = (categories ?? []).filter((name) => carCategorySet.has(name));
@@ -145,15 +181,59 @@ export default function RentCarIndex({
     const [category, setCategory] = useState<VehicleCategoryFilter>(() => resolveInitialCategory(categoryTabs));
 
     const [bookingTarget, setBookingTarget] = useState<RentalVehicle | null>(null);
+    const [confirmedTrip, setConfirmedTrip] = useState<RentBookingSuccessPayload | null>(null);
+    const [copiedRef, setCopiedRef] = useState(false);
+
     const [selectedRouteId, setSelectedRouteId] = useState<string>('custom');
     const [fromLocation, setFromLocation] = useState('Porabari Bazar, Gazipur');
     const [toLocation, setToLocation] = useState('');
     const [tripType, setTripType] = useState<'one_way' | 'round_trip'>('one_way');
     const [fareAmount, setFareAmount] = useState<number>(0);
-    const [fullName, setFullName] = useState('');
-    const [phone, setPhone] = useState('');
+    const [fullName, setFullName] = useState(user?.name ?? '');
+    const [phone, setPhone] = useState(user?.phone ?? '');
     const [preferredDate, setPreferredDate] = useState('');
     const [submitting, setSubmitting] = useState(false);
+
+    const openAuthenticatedDialog = useCallback(
+        (car: RentalVehicle) => {
+            setBookingTarget(car);
+            setConfirmedTrip(null);
+            setCopiedRef(false);
+            setFullName(user?.name ?? '');
+            setPhone(user?.phone ?? '');
+            setPreferredDate('');
+
+            const carRoutes = routes.filter((r) => r.rentCarId === null || Number(r.rentCarId) === Number(car.id));
+            if (carRoutes.length > 0) {
+                const first = carRoutes[0];
+                setSelectedRouteId(String(first.id));
+                setFromLocation(first.fromLocation);
+                setToLocation(first.toLocation);
+                setTripType('one_way');
+                setFareAmount(first.oneWayFare);
+            } else {
+                setSelectedRouteId('custom');
+                setFromLocation('Porabari Bazar, Gazipur');
+                setToLocation('');
+                setTripType('one_way');
+                setFareAmount(0);
+            }
+        },
+        [routes, user?.name, user?.phone],
+    );
+
+    // Automatically open the chosen car's booking dialog right after returning from Login / Register / Google
+    useEffect(() => {
+        if (!user || needsEmailVerification || bookingTarget) return;
+        const intent = readBookingIntent();
+        if (intent?.kind === 'rent_car' && matchesCurrentPath(intent.returnPath)) {
+            clearBookingIntent();
+            const matchedCar = cars.find((c) => String(c.id) === String(intent.carId)) ?? cars[0] ?? null;
+            if (matchedCar) {
+                openAuthenticatedDialog(matchedCar);
+            }
+        }
+    }, [user, needsEmailVerification, bookingTarget, cars, openAuthenticatedDialog]);
 
     const targetRoutes = useMemo(() => {
         if (!bookingTarget) return [];
@@ -161,22 +241,20 @@ export default function RentCarIndex({
     }, [bookingTarget, routes]);
 
     const openBookingDialog = (car: RentalVehicle) => {
-        setBookingTarget(car);
-        const carRoutes = routes.filter((r) => r.rentCarId === null || Number(r.rentCarId) === Number(car.id));
-        if (carRoutes.length > 0) {
-            const first = carRoutes[0];
-            setSelectedRouteId(String(first.id));
-            setFromLocation(first.fromLocation);
-            setToLocation(first.toLocation);
-            setTripType('one_way');
-            setFareAmount(first.oneWayFare);
-        } else {
-            setSelectedRouteId('custom');
-            setFromLocation('Porabari Bazar, Gazipur');
-            setToLocation('');
-            setTripType('one_way');
-            setFareAmount(0);
+        if (!user) {
+            redirectToBookingAuth({ kind: 'rent_car', carId: car.id, label: car.models }, 'login');
+            return;
         }
+        if (needsEmailVerification) {
+            redirectToBookingAuth({ kind: 'rent_car', carId: car.id, label: car.models }, 'verify-email');
+            return;
+        }
+        openAuthenticatedDialog(car);
+    };
+
+    const closeBookingDialog = () => {
+        setBookingTarget(null);
+        setConfirmedTrip(null);
     };
 
     const handleRouteSelect = (routeId: string) => {
@@ -248,10 +326,13 @@ export default function RentCarIndex({
             },
             {
                 preserveScroll: true,
-                onSuccess: () => {
-                    setBookingTarget(null);
-                    setFullName('');
-                    setPhone('');
+                onSuccess: (page) => {
+                    const flash = (page.props as { flash?: { rentBookingSuccess?: RentBookingSuccessPayload } }).flash;
+                    if (flash?.rentBookingSuccess) {
+                        setConfirmedTrip(flash.rentBookingSuccess);
+                    } else {
+                        closeBookingDialog();
+                    }
                     setPreferredDate('');
                 },
                 onError: (errors) => {
@@ -261,6 +342,13 @@ export default function RentCarIndex({
                 onFinish: () => setSubmitting(false),
             },
         );
+    };
+
+    const copyRef = (code: string) => {
+        navigator.clipboard?.writeText(code);
+        setCopiedRef(true);
+        toast.success(`Copied ${code}`);
+        window.setTimeout(() => setCopiedRef(false), 2000);
     };
 
     return (
@@ -284,7 +372,9 @@ export default function RentCarIndex({
                                 <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                                     Rent <span className="text-primary">Car</span>
                                 </h1>
-                                <p className="text-muted-foreground mt-2 text-sm leading-6">Sky Net Rent A Car • Chauffeur-driven fleet in Gazipur</p>
+                                <p className="text-muted-foreground mt-2 text-sm leading-6">
+                                    Sky Net Rent A Car • Chauffeur-driven fleet in Gazipur
+                                </p>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
@@ -425,132 +515,251 @@ export default function RentCarIndex({
                 </div>
             </div>
 
-            {/* Quick Rental Booking Dialog */}
-            <Dialog open={Boolean(bookingTarget)} onOpenChange={(open) => !open && setBookingTarget(null)}>
+            {/* Rental Booking Dialog (Auto-filled for Signed-In Customer) */}
+            <Dialog open={Boolean(bookingTarget)} onOpenChange={(open) => !open && closeBookingDialog()}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl sm:p-7">
-                    <DialogHeader>
-                        <DialogTitle>Book {bookingTarget?.models}</DialogTitle>
-                        <DialogDescription>Submit your trip details and Sky Net Rent A Car will confirm availability immediately.</DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={submitBooking} className="space-y-4">
-                        {targetRoutes.length > 0 && (
-                            <div className="space-y-1.5">
-                                <label className="text-sm font-semibold">Select Route Package</label>
-                                <Select value={selectedRouteId} onValueChange={handleRouteSelect}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Choose route or custom" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {targetRoutes.map((r) => (
-                                            <SelectItem key={r.id} value={String(r.id)}>
-                                                {r.fromLocation} → {r.toLocation} (৳{r.oneWayFare.toLocaleString()})
-                                            </SelectItem>
-                                        ))}
-                                        <SelectItem value="custom">Custom Route (Enter From &amp; To)</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                    {confirmedTrip ? (
+                        <div className="space-y-5 py-2">
+                            <div className="space-y-2 text-center">
+                                <div className="bg-primary/10 text-primary mx-auto flex h-14 w-14 items-center justify-center rounded-full">
+                                    <CheckCircle2 className="h-8 w-8" />
+                                </div>
+                                <div className="flex items-center justify-center gap-2">
+                                    <Badge variant="outline" className="font-mono text-xs font-bold">
+                                        Ref: {confirmedTrip.reference_code}
+                                    </Badge>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => copyRef(confirmedTrip.reference_code)}
+                                        className="text-muted-foreground hover:text-foreground h-7 gap-1 rounded-full px-2.5 text-xs"
+                                    >
+                                        {copiedRef ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                                        <span>{copiedRef ? 'Copied' : 'Copy'}</span>
+                                    </Button>
+                                </div>
+                                <DialogTitle className="text-xl font-extrabold">Rental Booking Received!</DialogTitle>
+                                <DialogDescription className="text-sm">
+                                    Thank you, <strong className="text-foreground">{confirmedTrip.customer_name}</strong>. Your{' '}
+                                    <strong className="text-foreground">{confirmedTrip.car_name}</strong> reservation is now tracked live in your
+                                    account.
+                                </DialogDescription>
                             </div>
-                        )}
 
-                        <div className="grid grid-cols-2 gap-2">
-                            <Button
-                                type="button"
-                                variant={tripType === 'one_way' ? 'default' : 'outline'}
-                                onClick={() => handleTripTypeChange('one_way')}
-                                aria-pressed={tripType === 'one_way'}
-                                className="min-h-11 rounded-xl text-sm font-semibold"
-                            >
-                                One Way
-                            </Button>
-                            <Button
-                                type="button"
-                                variant={tripType === 'round_trip' ? 'default' : 'outline'}
-                                onClick={() => handleTripTypeChange('round_trip')}
-                                aria-pressed={tripType === 'round_trip'}
-                                className="min-h-11 rounded-xl text-sm font-semibold"
-                            >
-                                Round Trip
-                            </Button>
-                        </div>
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
-                                <label htmlFor="rental-fromLocation" className="text-sm font-semibold">
-                                    From
-                                </label>
-                                <Input
-                                    required
-                                    id="rental-fromLocation"
-                                    className="min-h-12 rounded-xl text-base"
-                                    value={fromLocation}
-                                    onChange={(e) => setFromLocation(e.target.value)}
-                                    placeholder="Porabari Bazar, Gazipur"
-                                />
+                            <div className="border-border/80 bg-muted/30 rounded-2xl border p-4">
+                                <div className="mb-3 flex items-center justify-between">
+                                    <span className="text-foreground inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wide uppercase">
+                                        <Activity className="text-primary h-3.5 w-3.5" />
+                                        Live Trip Process
+                                    </span>
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                                        Tracking Active
+                                    </span>
+                                </div>
+                                <BookingProcessStepper kind="rental" status={confirmedTrip.trip_status || 'pending'} compact />
                             </div>
-                            <div className="space-y-1.5">
-                                <label htmlFor="rental-toLocation" className="text-sm font-semibold">
-                                    To
-                                </label>
-                                <Input
-                                    required
-                                    id="rental-toLocation"
-                                    className="min-h-12 rounded-xl text-base"
-                                    value={toLocation}
-                                    onChange={(e) => setToLocation(e.target.value)}
-                                    placeholder="Dhaka Airport / Destination"
-                                />
-                            </div>
-                        </div>
 
-                        <div className="bg-muted/50 flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm">
-                            <span className="text-muted-foreground font-medium">Estimated Fare</span>
-                            <span className="text-primary font-mono text-base font-extrabold">
-                                {fareAmount > 0 ? `৳ ${fareAmount.toLocaleString()}` : 'Quote on Call'}
-                            </span>
-                        </div>
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
-                                <label htmlFor="rental-fullName" className="text-sm font-semibold">
-                                    Full Name
-                                </label>
-                                <Input
-                                    required
-                                    id="rental-fullName"
-                                    className="min-h-12 rounded-xl text-base"
-                                    value={fullName}
-                                    onChange={(e) => setFullName(e.target.value)}
-                                    placeholder="e.g. Md. Karim"
-                                />
+                            <div className="border-border bg-muted/35 space-y-1.5 rounded-xl border p-3.5 text-left text-xs">
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-muted-foreground">Route</span>
+                                    <span className="text-right font-semibold">
+                                        {confirmedTrip.from_location} → {confirmedTrip.to_location}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-muted-foreground">Trip Type</span>
+                                    <span className="font-semibold capitalize">{confirmedTrip.trip_type.replace('_', ' ')}</span>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-muted-foreground">Estimated Fare</span>
+                                    <span className="text-primary font-mono font-bold">
+                                        {confirmedTrip.fare_amount > 0 ? `৳ ${confirmedTrip.fare_amount.toLocaleString()}` : 'Quote on Call'}
+                                    </span>
+                                </div>
+                                {confirmedTrip.pickup_date && (
+                                    <div className="flex justify-between gap-2">
+                                        <span className="text-muted-foreground">Pickup Date</span>
+                                        <span className="font-semibold">{confirmedTrip.pickup_date}</span>
+                                    </div>
+                                )}
                             </div>
-                            <div className="space-y-1.5">
-                                <label htmlFor="rental-phone" className="text-sm font-semibold">
-                                    Phone Number
-                                </label>
-                                <Input
-                                    required
-                                    id="rental-phone"
-                                    className="min-h-12 rounded-xl text-base"
-                                    value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
-                                    placeholder="+880 17..."
-                                />
+
+                            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                                <Button asChild className="h-11 gap-2 rounded-full px-6 font-bold shadow-none">
+                                    <Link
+                                        href={
+                                            confirmedTrip.track_url ||
+                                            `/my-account?tab=rentals&highlight=${encodeURIComponent(confirmedTrip.reference_code)}`
+                                        }
+                                        onClick={closeBookingDialog}
+                                    >
+                                        <Activity className="h-4 w-4" />
+                                        <span>Track Live Progress</span>
+                                        <ArrowRight className="h-4 w-4" />
+                                    </Link>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="h-11 rounded-full px-5 font-semibold"
+                                    onClick={closeBookingDialog}
+                                >
+                                    Done
+                                </Button>
                             </div>
                         </div>
+                    ) : (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle>Book {bookingTarget?.models}</DialogTitle>
+                                <DialogDescription>
+                                    Submit your trip details and Sky Net Rent A Car will confirm availability immediately.
+                                </DialogDescription>
+                            </DialogHeader>
 
-                        <div className="space-y-1.5">
-                            <label className="text-sm font-semibold">Pickup Date (Optional)</label>
-                            <DatePicker value={preferredDate} onChange={setPreferredDate} placeholder="Select pickup date" />
-                        </div>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" className="min-h-11 rounded-xl" onClick={() => setBookingTarget(null)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit" className="min-h-11 rounded-xl" disabled={submitting}>
-                                {submitting ? 'Submitting...' : 'Confirm Booking'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
+                            {user && (
+                                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                                    <span>
+                                        Booking as <strong>{user.name}</strong> · Live trip status will appear in My Account
+                                    </span>
+                                </div>
+                            )}
+
+                            <form onSubmit={submitBooking} className="space-y-4">
+                                {targetRoutes.length > 0 && (
+                                    <div className="space-y-1.5">
+                                        <label className="text-sm font-semibold">Select Route Package</label>
+                                        <Select value={selectedRouteId} onValueChange={handleRouteSelect}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Choose route or custom" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {targetRoutes.map((r) => (
+                                                    <SelectItem key={r.id} value={String(r.id)}>
+                                                        {r.fromLocation} → {r.toLocation} (৳{r.oneWayFare.toLocaleString()})
+                                                    </SelectItem>
+                                                ))}
+                                                <SelectItem value="custom">Custom Route (Enter From &amp; To)</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                )}
+
+                                <div className="grid grid-cols-2 gap-2">
+                                    <Button
+                                        type="button"
+                                        variant={tripType === 'one_way' ? 'default' : 'outline'}
+                                        onClick={() => handleTripTypeChange('one_way')}
+                                        aria-pressed={tripType === 'one_way'}
+                                        className="min-h-11 rounded-xl text-sm font-semibold"
+                                    >
+                                        One Way
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant={tripType === 'round_trip' ? 'default' : 'outline'}
+                                        onClick={() => handleTripTypeChange('round_trip')}
+                                        aria-pressed={tripType === 'round_trip'}
+                                        className="min-h-11 rounded-xl text-sm font-semibold"
+                                    >
+                                        Round Trip
+                                    </Button>
+                                </div>
+
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="rental-fromLocation" className="text-sm font-semibold">
+                                            From
+                                        </label>
+                                        <Input
+                                            required
+                                            id="rental-fromLocation"
+                                            className="min-h-12 rounded-xl text-base"
+                                            value={fromLocation}
+                                            onChange={(e) => setFromLocation(e.target.value)}
+                                            placeholder="Porabari Bazar, Gazipur"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="rental-toLocation" className="text-sm font-semibold">
+                                            To
+                                        </label>
+                                        <Input
+                                            required
+                                            id="rental-toLocation"
+                                            className="min-h-12 rounded-xl text-base"
+                                            value={toLocation}
+                                            onChange={(e) => setToLocation(e.target.value)}
+                                            placeholder="Dhaka Airport / Destination"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="bg-muted/50 flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm">
+                                    <span className="text-muted-foreground font-medium">Estimated Fare</span>
+                                    <span className="text-primary font-mono text-base font-extrabold">
+                                        {fareAmount > 0 ? `৳ ${fareAmount.toLocaleString()}` : 'Quote on Call'}
+                                    </span>
+                                </div>
+
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="rental-fullName" className="text-sm font-semibold">
+                                            Full Name
+                                        </label>
+                                        <Input
+                                            required
+                                            id="rental-fullName"
+                                            className="min-h-12 rounded-xl text-base"
+                                            value={fullName}
+                                            onChange={(e) => setFullName(e.target.value)}
+                                            placeholder="e.g. Md. Karim"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="rental-phone" className="text-sm font-semibold">
+                                            Phone Number
+                                        </label>
+                                        <Input
+                                            required
+                                            id="rental-phone"
+                                            className="min-h-12 rounded-xl text-base"
+                                            value={phone}
+                                            onChange={(e) => setPhone(e.target.value)}
+                                            placeholder="+880 17..."
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-sm font-semibold">Pickup Date (Optional)</label>
+                                    <DatePicker value={preferredDate} onChange={setPreferredDate} placeholder="Select pickup date" />
+                                </div>
+
+                                <DialogFooter>
+                                    <Button type="button" variant="outline" className="min-h-11 rounded-xl" onClick={closeBookingDialog}>
+                                        Cancel
+                                    </Button>
+                                    <Button type="submit" className="min-h-11 gap-1.5 rounded-xl font-bold" disabled={submitting}>
+                                        {submitting ? (
+                                            <>
+                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                <span>Submitting...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <span>Confirm Booking</span>
+                                                <ArrowRight className="h-4 w-4" />
+                                            </>
+                                        )}
+                                    </Button>
+                                </DialogFooter>
+                            </form>
+                        </>
+                    )}
                 </DialogContent>
             </Dialog>
         </>

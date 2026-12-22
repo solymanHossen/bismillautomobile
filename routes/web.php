@@ -137,7 +137,7 @@ Route::get('/rent-car', function () {
 })->name('rent-car.index');
 
 Route::post('/rent-car/bookings', [RentBookingPublicController::class, 'store'])
-    ->middleware('throttle:12,1')
+    ->middleware(['auth', 'verified.if_enabled', 'throttle:12,1'])
     ->name('rent-car.bookings.store');
 
 Route::get('/products', function () {
@@ -181,7 +181,7 @@ Route::post('/reviews', [ReviewController::class, 'store'])
     ->name('reviews.store');
 
 Route::post('/bookings', [BookingController::class, 'store'])
-    ->middleware('throttle:12,1')
+    ->middleware(['auth', 'verified.if_enabled', 'throttle:12,1'])
     ->name('bookings.store');
 
 Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
@@ -322,6 +322,7 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
                 'notes',
                 'status',
                 'created_at',
+                'updated_at',
             ]);
 
         $productOrders = ($user || $phoneVariants !== [])
@@ -347,6 +348,7 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
 
         $rentBookings = ($user || $phoneVariants !== [])
             ? RentCarBooking::query()
+                ->with('rentCar:id,category,models,image,driver_name,driver_phone')
                 ->where(function ($q) use ($user, $phoneVariants, $applyPhoneMatch) {
                     if ($user) {
                         $q->where('user_id', $user->id);
@@ -409,8 +411,14 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),
             'initialTab' => (string) request()->query('tab', 'all'),
+            'highlightRef' => (string) request()->query('highlight', ''),
         ]);
     })->name('customer.account');
+
+    Route::patch('my-account/bookings/{booking}/cancel', [BookingController::class, 'cancel'])
+        ->name('customer.bookings.cancel');
+    Route::patch('my-account/rent-bookings/{rentCarBooking}/cancel', [RentBookingPublicController::class, 'cancel'])
+        ->name('customer.rent-bookings.cancel');
 });
 
 Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
@@ -520,6 +528,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::middleware('permission:manage_bookings')->group(function () {
         Route::post('bookings/{booking}/assign', [JobCardController::class, 'assignFromBooking'])->name('bookings.assign');
+        Route::patch('bookings/{booking}/status', [BookingController::class, 'updateStatus'])->name('bookings.status');
         Route::get('job-cards', [JobCardController::class, 'index'])->name('job-cards.index');
         Route::post('job-cards', [JobCardController::class, 'store'])->name('job-cards.store');
         Route::put('job-cards/{jobCard}', [JobCardController::class, 'update'])->name('job-cards.update');

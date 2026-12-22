@@ -1,0 +1,211 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\Booking;
+use App\Models\EmailOtp;
+use App\Models\RentCar;
+use App\Models\RentCarBooking;
+use App\Models\User;
+use App\Services\AuthenticationSettings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class BookingAuthAndTrackingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guests_cannot_submit_bookings_without_logging_in(): void
+    {
+        $this->post('/bookings', [
+            'division' => 'rental',
+            'service_or_vehicle' => 'Private Car',
+            'full_name' => 'Guest User',
+            'phone' => '01711111111',
+        ])->assertRedirect('/login');
+
+        $this->post('/rent-car/bookings', [
+            'car_name' => 'Toyota Premio',
+            'from_location' => 'Porabari Bazar, Gazipur',
+            'to_location' => 'Dhaka Airport',
+            'trip_type' => 'one_way',
+            'customer_name' => 'Guest User',
+            'customer_phone' => '01711111111',
+        ])->assertRedirect('/login');
+
+        $this->assertDatabaseCount('bookings', 0);
+        $this->assertDatabaseCount('rent_car_bookings', 0);
+    }
+
+    public function test_login_from_booking_redirect_returns_customer_back_to_booking_page(): void
+    {
+        $customer = User::factory()->create([
+            'role' => UserRole::Customer->value,
+            'phone' => null,
+        ]);
+
+        // Visiting /login with booking redirect stores intended URL and renders booking banner props
+        $this->get('/login?redirect=/rent-car&booking=1')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/login', false)
+                ->where('redirectTo', '/rent-car')
+                ->where('bookingIntent', true)
+            );
+
+        // Logging in sends customer straight back to /rent-car
+        $this->post('/login', [
+            'email' => $customer->email,
+            'password' => 'password',
+        ])->assertRedirect('/rent-car');
+
+        // Booking succeeds and backfills empty user phone
+        $this->post('/bookings', [
+            'division' => 'workshop',
+            'service_or_vehicle' => 'Engine Diagnostics',
+            'full_name' => $customer->name,
+            'phone' => '01819223344',
+        ])
+            ->assertRedirect()
+            ->assertSessionHas('bookingSuccess.status', 'pending');
+
+        $this->assertSame('01819223344', $customer->fresh()->phone);
+    }
+
+    public function test_register_and_otp_from_booking_redirect_returns_to_booking_page(): void
+    {
+        Notification::fake();
+        AuthenticationSettings::setEmailVerificationEnabled(true);
+
+        $this->get('/register?redirect=/services&booking=1')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/register', false)
+                ->where('redirectTo', '/services')
+                ->where('bookingIntent', true)
+            );
+
+        $this->post('/register', [
+            'name' => 'Rahim Customer',
+            'email' => 'rahim@example.com',
+            'phone' => '01712345678',
+            'password' => 'SecretPass123!',
+            'password_confirmation' => 'SecretPass123!',
+        ])->assertRedirect(route('verification.notice', absolute: false));
+
+        $code = EmailOtp::issue('rahim@example.com', 'verify_email');
+
+        $this->post('/verify-email/otp', ['otp' => $code])
+            ->assertRedirect('/services');
+    }
+
+    public function test_admin_status_updates_sync_to_customer_tracker_and_owner_can_cancel_pending(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
+        $otherCustomer = User::factory()->create(['role' => UserRole::Customer->value]);
+
+        $this->actingAs($customer)->post('/bookings', [
+            'division' => 'rental',
+            'service_or_vehicle' => 'Private Car',
+            'full_name' => $customer->name,
+            'phone' => '01799001122',
+            'vehicle_model_or_pickup' => 'Porabari Bazar to Uttara',
+        ])->assertRedirect();
+
+        $booking = Booking::firstOrFail();
+        $rentBooking = RentCarBooking::where('reference_code', $booking->reference_code)->firstOrFail();
+
+        // Another customer cannot cancel it
+        $this->actingAs($otherCustomer)
+            ->patch("/my-account/rent-bookings/{$rentBooking->id}/cancel")
+            ->assertForbidden();
+
+        // Admin moves trip to confirmed -> syncs Booking status too
+        $this->actingAs($admin)
+            ->put("/admin/rent-bookings/{$rentBooking->id}", ['trip_status' => 'confirmed'])
+            ->assertRedirect();
+
+        $this->assertSame('confirmed', $booking->fresh()->status);
+        $this->assertSame('confirmed', $rentBooking->fresh()->trip_status);
+
+        // Once confirmed, customer cannot self-cancel
+        $this->actingAs($customer)
+            ->patch("/my-account/rent-bookings/{$rentBooking->id}/cancel")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertSame('confirmed', $rentBooking->fresh()->trip_status);
+
+        // Pending workshop booking can be cancelled by its owner
+        $this->actingAs($customer)->post('/bookings', [
+            'division' => 'workshop',
+            'service_or_vehicle' => 'Car Wash & Detailing',
+            'full_name' => $customer->name,
+            'phone' => '01799001122',
+        ])->assertRedirect();
+
+        $workshopBooking = Booking::latest('id')->firstOrFail();
+
+        $this->actingAs($customer)
+            ->patch("/my-account/bookings/{$workshopBooking->id}/cancel")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('cancelled', $workshopBooking->fresh()->status);
+
+        // Customer account renders highlightRef cleanly
+        $this->actingAs($customer)
+            ->get("/my-account?tab=rentals&highlight={$booking->reference_code}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('customer/account', false)
+                ->where('highlightRef', $booking->reference_code)
+                ->where('initialTab', 'rentals')
+            );
+    }
+
+    public function test_rent_car_booking_returns_structured_tracking_payload_and_driver_details(): void
+    {
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
+        $car = RentCar::create([
+            'slug' => 'toyota-premio-vip',
+            'category' => 'Private Car',
+            'seat_group' => '4',
+            'models' => 'Toyota Premio VIP',
+            'passengers' => '4 Passengers',
+            'luggage' => '3 Suitcases',
+            'description' => 'Executive sedan',
+            'driver_name' => 'Md. Kamal',
+            'driver_phone' => '01755443322',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($customer)
+            ->post('/rent-car/bookings', [
+                'rent_car_id' => $car->id,
+                'car_name' => $car->models,
+                'from_location' => 'Porabari Bazar',
+                'to_location' => 'Dhaka Airport',
+                'trip_type' => 'one_way',
+                'fare_amount' => 2500,
+                'customer_name' => $customer->name,
+                'customer_phone' => '01722334455',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('rentBookingSuccess.car_name', 'Toyota Premio VIP')
+            ->assertSessionHas('rentBookingSuccess.trip_status', 'pending');
+
+        $this->actingAs($customer)
+            ->get('/my-account?tab=rentals')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('customer/account', false)
+                ->where('rentBookings.0.driverName', 'Md. Kamal')
+                ->where('rentBookings.0.driverPhone', '01755443322')
+            );
+    }
+}

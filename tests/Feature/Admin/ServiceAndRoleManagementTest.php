@@ -302,10 +302,11 @@ class ServiceAndRoleManagementTest extends TestCase
     public function test_rent_car_bookings_and_route_fare_management(): void
     {
         $admin = User::factory()->create(['role' => UserRole::SuperAdmin->value]);
+        $customer = User::factory()->create(['role' => UserRole::Customer->value]);
         $car = RentCar::firstOrFail();
 
-        // Public booking from /rent-car
-        $this->post('/rent-car/bookings', [
+        // Authenticated booking from /rent-car
+        $this->actingAs($customer)->post('/rent-car/bookings', [
             'rent_car_id' => $car->id,
             'car_name' => $car->models,
             'from_location' => 'Porabari Bazar, Gazipur',

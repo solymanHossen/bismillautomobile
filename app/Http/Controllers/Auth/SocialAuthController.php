@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -13,13 +14,18 @@ use Laravel\Socialite\Facades\Socialite;
 
 class SocialAuthController extends Controller
 {
-    public function redirectToGoogle(): RedirectResponse
+    public function redirectToGoogle(Request $request): RedirectResponse
     {
         if (! filled(config('services.google.client_id')) || ! filled(config('services.google.client_secret'))) {
             return redirect()->route('login')->with(
                 'error',
                 'Google Sign-In is not configured yet. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.',
             );
+        }
+
+        $redirect = (string) $request->query('redirect', '');
+        if ($this->isSafeRelativeRedirect($redirect)) {
+            $request->session()->put('url.intended', $redirect);
         }
 
         return Socialite::driver('google')->redirect();
@@ -74,5 +80,15 @@ class SocialAuthController extends Controller
         Auth::login($user, true);
 
         return redirect()->intended($user->homeRoute());
+    }
+
+    private function isSafeRelativeRedirect(string $path): bool
+    {
+        return $path !== ''
+            && str_starts_with($path, '/')
+            && ! str_starts_with($path, '//')
+            && ! str_starts_with($path, '/login')
+            && ! str_starts_with($path, '/register')
+            && ! str_starts_with($path, '/logout');
     }
 }

@@ -281,6 +281,20 @@ class JobCardController extends Controller
                 'payment_status' => $paymentStatus,
             ]);
 
+            if ($jobCard->booking_id) {
+                $mappedStatus = match ($newStage) {
+                    'inspection' => 'confirmed',
+                    'working', 'painting', 'ready' => 'in_progress',
+                    'delivered' => 'completed',
+                    'cancelled' => 'cancelled',
+                    default => null,
+                };
+
+                if ($mappedStatus !== null) {
+                    Booking::whereKey($jobCard->booking_id)->update(['status' => $mappedStatus]);
+                }
+            }
+
             if ($previousStage !== 'cancelled' && $newStage === 'cancelled') {
                 $jobCard->load('items.product');
                 foreach ($jobCard->items as $item) {

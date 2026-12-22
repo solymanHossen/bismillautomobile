@@ -4,10 +4,11 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/co
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { readBookingIntent } from '@/lib/booking-draft';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, Mail, Phone, User } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, CalendarCheck2, Eye, EyeOff, LoaderCircle, Lock, Mail, Phone, User } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -26,9 +27,32 @@ const registerSchema = z
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
-export default function Register() {
+interface RegisterProps {
+    redirectTo?: string | null;
+    bookingIntent?: boolean;
+}
+
+export default function Register({ redirectTo = null, bookingIntent = false }: RegisterProps) {
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+
+    const pendingBookingLabel = useMemo(() => {
+        if (!bookingIntent) return null;
+        return readBookingIntent()?.label || 'your booking';
+    }, [bookingIntent]);
+
+    const loginHref = useMemo(() => {
+        if (!redirectTo && !bookingIntent) return route('login');
+        const params = new URLSearchParams();
+        if (redirectTo) params.set('redirect', redirectTo);
+        if (bookingIntent) params.set('booking', '1');
+        return `${route('login')}?${params.toString()}`;
+    }, [redirectTo, bookingIntent]);
+
+    const googleHref = useMemo(() => {
+        if (!redirectTo) return '/auth/google';
+        return `/auth/google?redirect=${encodeURIComponent(redirectTo)}`;
+    }, [redirectTo]);
 
     const form = useForm<RegisterFormValues>({
         resolver: zodResolver(registerSchema),
@@ -71,7 +95,20 @@ export default function Register() {
                         </CardDescription>
                     </CardHeader>
 
-                    <CardContent>
+                    <CardContent className="space-y-5">
+                        {bookingIntent && (
+                            <div className="border-primary/25 bg-primary/[0.06] flex items-start gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm">
+                                <CalendarCheck2 className="text-primary mt-0.5 h-4 w-4 shrink-0" />
+                                <div className="space-y-0.5">
+                                    <p className="text-foreground font-bold">Create your account to finish booking</p>
+                                    <p className="text-muted-foreground leading-relaxed">
+                                        Sign up once to book <strong className="text-foreground">{pendingBookingLabel}</strong> and track
+                                        every stage live. You&apos;ll be returned right back to your booking.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
                         <Form {...form}>
                             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                                 <FormField
@@ -253,7 +290,7 @@ export default function Register() {
                                     asChild
                                     className="h-12 w-full cursor-pointer rounded-xl text-sm font-semibold"
                                 >
-                                    <a href="/auth/google" className="flex items-center justify-center gap-2.5">
+                                    <a href={googleHref} className="flex items-center justify-center gap-2.5">
                                         <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                                             <path
                                                 fill="#4285F4"
@@ -284,7 +321,7 @@ export default function Register() {
                     <CardFooter className="text-muted-foreground flex flex-wrap items-center justify-center gap-y-1 py-4 text-sm">
                         <span>Already have an account?</span>
                         <Link
-                            href={route('login')}
+                            href={loginHref}
                             className="text-primary ml-1.5 inline-flex min-h-11 items-center rounded-md font-semibold hover:underline"
                         >
                             Sign in

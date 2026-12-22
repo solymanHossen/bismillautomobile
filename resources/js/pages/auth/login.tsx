@@ -5,10 +5,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { readBookingIntent } from '@/lib/booking-draft';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, Mail } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, CalendarCheck2, Eye, EyeOff, LoaderCircle, Lock, Mail } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -24,6 +25,8 @@ interface LoginProps {
     status?: string;
     canResetPassword: boolean;
     isDev?: boolean;
+    redirectTo?: string | null;
+    bookingIntent?: boolean;
 }
 
 const DEV_ACCOUNTS = [
@@ -31,9 +34,27 @@ const DEV_ACCOUNTS = [
     { label: 'Customer', email: 'customer@bismillahauto.com', role: 'customer' },
 ] as const;
 
-export default function Login({ status, canResetPassword, isDev = false }: LoginProps) {
+export default function Login({ status, canResetPassword, isDev = false, redirectTo = null, bookingIntent = false }: LoginProps) {
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+
+    const pendingBookingLabel = useMemo(() => {
+        if (!bookingIntent) return null;
+        return readBookingIntent()?.label || 'your booking';
+    }, [bookingIntent]);
+
+    const registerHref = useMemo(() => {
+        if (!redirectTo && !bookingIntent) return route('register');
+        const params = new URLSearchParams();
+        if (redirectTo) params.set('redirect', redirectTo);
+        if (bookingIntent) params.set('booking', '1');
+        return `${route('register')}?${params.toString()}`;
+    }, [redirectTo, bookingIntent]);
+
+    const googleHref = useMemo(() => {
+        if (!redirectTo) return '/auth/google';
+        return `/auth/google?redirect=${encodeURIComponent(redirectTo)}`;
+    }, [redirectTo]);
 
     const form = useForm<LoginFormValues>({
         resolver: zodResolver(loginSchema),
@@ -80,6 +101,20 @@ export default function Login({ status, canResetPassword, isDev = false }: Login
                     </CardHeader>
 
                     <CardContent className="space-y-5">
+                        {bookingIntent && (
+                            <div className="border-primary/25 bg-primary/[0.06] flex items-start gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm">
+                                <CalendarCheck2 className="text-primary mt-0.5 h-4 w-4 shrink-0" />
+                                <div className="space-y-0.5">
+                                    <p className="text-foreground font-bold">Sign in to continue booking</p>
+                                    <p className="text-muted-foreground leading-relaxed">
+                                        Log in or create an account to book{' '}
+                                        <strong className="text-foreground">{pendingBookingLabel}</strong> and track its live progress.
+                                        You&apos;ll return automatically right after signing in.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
                         {status && (
                             <div className="border-primary/30 bg-primary/10 text-primary rounded-xl border px-4 py-3 text-xs font-medium sm:text-sm">
                                 {status}
@@ -209,7 +244,7 @@ export default function Login({ status, canResetPassword, isDev = false }: Login
                                     asChild
                                     className="h-12 w-full cursor-pointer rounded-xl text-sm font-semibold"
                                 >
-                                    <a href="/auth/google" className="flex items-center justify-center gap-2.5">
+                                    <a href={googleHref} className="flex items-center justify-center gap-2.5">
                                         <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                                             <path
                                                 fill="#4285F4"
@@ -265,7 +300,7 @@ export default function Login({ status, canResetPassword, isDev = false }: Login
                     <CardFooter className="text-muted-foreground flex flex-wrap items-center justify-center gap-y-1 py-4 text-sm">
                         <span>New to Bismillah Automobile?</span>
                         <Link
-                            href={route('register')}
+                            href={registerHref}
                             className="text-primary ml-1.5 inline-flex min-h-11 items-center rounded-md font-semibold hover:underline"
                         >
                             Create an account

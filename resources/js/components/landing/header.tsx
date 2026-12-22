@@ -1,4 +1,5 @@
 import { QuickBookingModal, openQuickBooking } from '@/components/landing/quick-booking-modal';
+import { clearBookingIntent, matchesCurrentPath, readBookingIntent, redirectToBookingAuth } from '@/lib/booking-draft';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -70,33 +71,74 @@ export function Header({ onSelectBookingMode }: HeaderProps) {
     ];
     const currentPath = currentUrl.split(/[?#]/)[0];
     const isNavActive = (href: string) => currentPath === href || currentPath.startsWith(`${href}/`);
+    const user = auth?.user;
+    const needsEmailVerification = Boolean(user && auth?.emailVerificationRequired && !user.email_verified_at);
+
     const [quickBookingOpen, setQuickBookingOpen] = useState(false);
     const [quickBookingMode, setQuickBookingMode] = useState<'workshop' | 'rental'>('workshop');
     const [quickBookingPreset, setQuickBookingPreset] = useState<string | undefined>(undefined);
     const [returnBookingFocusToMenu, setReturnBookingFocusToMenu] = useState(false);
 
     useEffect(() => {
-        const handleOpenBooking = (event: Event) => {
-            const custom = event as CustomEvent<{ mode?: 'workshop' | 'rental'; preset?: string }>;
-            setQuickBookingMode(custom.detail?.mode ?? 'workshop');
-            setQuickBookingPreset(custom.detail?.preset);
+        const openOrRedirect = (mode: 'workshop' | 'rental', preset?: string) => {
+            if (!user) {
+                redirectToBookingAuth(
+                    {
+                        kind: 'quick',
+                        mode,
+                        preset,
+                        label: preset || (mode === 'rental' ? 'Sky Net Rent A Car' : 'Workshop Service'),
+                    },
+                    'login',
+                );
+                return;
+            }
+
+            if (needsEmailVerification) {
+                redirectToBookingAuth(
+                    {
+                        kind: 'quick',
+                        mode,
+                        preset,
+                        label: preset || (mode === 'rental' ? 'Sky Net Rent A Car' : 'Workshop Service'),
+                    },
+                    'verify-email',
+                );
+                return;
+            }
+
+            setQuickBookingMode(mode);
+            setQuickBookingPreset(preset);
             setReturnBookingFocusToMenu(false);
             setQuickBookingOpen(true);
+        };
+
+        const handleOpenBooking = (event: Event) => {
+            const custom = event as CustomEvent<{ mode?: 'workshop' | 'rental'; preset?: string }>;
+            openOrRedirect(custom.detail?.mode ?? 'workshop', custom.detail?.preset);
         };
 
         window.addEventListener('open-quick-booking', handleOpenBooking);
 
         if (window.location.hash === '#booking') {
-            setQuickBookingMode('workshop');
-            setQuickBookingPreset(undefined);
-            setQuickBookingOpen(true);
             window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            openOrRedirect('workshop', undefined);
         }
 
         return () => window.removeEventListener('open-quick-booking', handleOpenBooking);
-    }, []);
+    }, [user, needsEmailVerification]);
 
-    const user = auth?.user;
+    // Automatically open the booking modal when returning from login/register/Google OAuth
+    useEffect(() => {
+        if (!user || needsEmailVerification || quickBookingOpen) return;
+        const intent = readBookingIntent();
+        if (intent?.kind === 'quick' && matchesCurrentPath(intent.returnPath)) {
+            clearBookingIntent();
+            setQuickBookingMode(intent.mode);
+            setQuickBookingPreset(intent.preset);
+            setQuickBookingOpen(true);
+        }
+    }, [user, needsEmailVerification, quickBookingOpen]);
     const isStaffOrAdmin = Boolean(user && user.role !== 'customer');
     const roleLabel = user?.role ? (ROLE_LABELS[user.role] ?? 'Member') : 'Member';
 

@@ -11,6 +11,7 @@ use App\Models\RentCarCategory;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Services\AdminSidebarCounts;
+use App\Services\AuthenticationSettings;
 use App\Services\SiteSettings;
 use App\Services\Vault\VaultAccess;
 use Illuminate\Foundation\Inspiring;
@@ -61,12 +62,15 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
                 'permissions' => $permissions,
                 'vaultAccess' => $user ? VaultAccess::canEnter($user) : false,
+                'emailVerificationRequired' => AuthenticationSettings::isEmailVerificationEnabled(),
+                'googleEnabled' => filled(config('services.google.client_id')) && filled(config('services.google.client_secret')),
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
                 'orderSuccess' => fn () => $request->session()->get('orderSuccess'),
                 'bookingSuccess' => fn () => $request->session()->get('bookingSuccess'),
+                'rentBookingSuccess' => fn () => $request->session()->get('rentBookingSuccess'),
                 'posInvoice' => fn () => $request->session()->get('posInvoice'),
             ],
             'siteSettings' => fn () => SiteSettings::getFooterConfig(),
