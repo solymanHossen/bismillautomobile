@@ -1,5 +1,5 @@
 import { BRAND_LOGO_SRC } from '@/components/app-logo-icon';
-import { DataList, DataListEmpty, DataListRow } from '@/components/dashboard/data-list';
+import { DataListEmpty } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,8 @@ import {
     ArrowUpRight,
     BookOpenText,
     Check,
-    FileText,
+    ChevronDown,
+    ChevronUp,
     FolderKanban,
     MessageCircle,
     Minus,
@@ -30,9 +31,10 @@ import {
     Trash2,
     User,
     Users,
+    Wallet,
     X,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 type EntryType = 'plus' | 'minus';
@@ -111,59 +113,19 @@ const PAYMENT_OPTIONS: { value: PaymentMethod; label: string }[] = [
     { value: 'due', label: 'Due' },
 ];
 
-const COLOR_OPTIONS: { value: CategoryColor; label: string; dot: string; badge: string }[] = [
-    {
-        value: 'emerald',
-        label: 'Green',
-        dot: 'bg-emerald-500',
-        badge: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-    },
-    {
-        value: 'rose',
-        label: 'Red',
-        dot: 'bg-rose-500',
-        badge: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
-    },
-    {
-        value: 'amber',
-        label: 'Amber',
-        dot: 'bg-amber-500',
-        badge: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-    },
-    {
-        value: 'sky',
-        label: 'Blue',
-        dot: 'bg-sky-500',
-        badge: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
-    },
-    {
-        value: 'violet',
-        label: 'Purple',
-        dot: 'bg-violet-500',
-        badge: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
-    },
-    {
-        value: 'orange',
-        label: 'Orange',
-        dot: 'bg-orange-500',
-        badge: 'border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300',
-    },
-    {
-        value: 'teal',
-        label: 'Teal',
-        dot: 'bg-teal-500',
-        badge: 'border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300',
-    },
-    {
-        value: 'slate',
-        label: 'Neutral',
-        dot: 'bg-slate-500',
-        badge: 'border-border bg-secondary text-muted-foreground',
-    },
+const COLOR_OPTIONS: { value: CategoryColor; label: string; dot: string; soft: string }[] = [
+    { value: 'emerald', label: 'Green', dot: 'bg-emerald-500', soft: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
+    { value: 'rose', label: 'Red', dot: 'bg-rose-500', soft: 'bg-rose-500/10 text-rose-700 dark:text-rose-300' },
+    { value: 'amber', label: 'Amber', dot: 'bg-amber-500', soft: 'bg-amber-500/10 text-amber-700 dark:text-amber-300' },
+    { value: 'sky', label: 'Blue', dot: 'bg-sky-500', soft: 'bg-sky-500/10 text-sky-700 dark:text-sky-300' },
+    { value: 'violet', label: 'Purple', dot: 'bg-violet-500', soft: 'bg-violet-500/10 text-violet-700 dark:text-violet-300' },
+    { value: 'orange', label: 'Orange', dot: 'bg-orange-500', soft: 'bg-orange-500/10 text-orange-700 dark:text-orange-300' },
+    { value: 'teal', label: 'Teal', dot: 'bg-teal-500', soft: 'bg-teal-500/10 text-teal-700 dark:text-teal-300' },
+    { value: 'slate', label: 'Neutral', dot: 'bg-slate-400', soft: 'bg-secondary text-muted-foreground' },
 ];
 
-function categoryBadgeClass(color?: string): string {
-    return COLOR_OPTIONS.find((c) => c.value === color)?.badge ?? COLOR_OPTIONS[COLOR_OPTIONS.length - 1].badge;
+function colorMeta(color?: string) {
+    return COLOR_OPTIONS.find((c) => c.value === color) ?? COLOR_OPTIONS[COLOR_OPTIONS.length - 1];
 }
 
 function formatSignedTaka(amount: number): string {
@@ -184,29 +146,30 @@ function toWhatsappUrl(phone: string, text: string): string {
 
 function todayIso(): string {
     const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function yesterdayIso(): string {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getInitials(name: string): string {
+    return (
+        name
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w[0]?.toUpperCase() ?? '')
+            .join('') || 'P'
+    );
 }
 
 export default function AdminOtherHisab({ entries, categories, partySummaries, summary }: OtherHisabProps) {
     const amountInputRef = useRef<HTMLInputElement | null>(null);
 
-    // Quick-entry form state
-    const [type, setType] = useState<EntryType>('plus');
-    const [amount, setAmount] = useState('');
-    const [title, setTitle] = useState('');
-    const [categoryId, setCategoryId] = useState<string>(categories[0] ? String(categories[0].id) : 'none');
-    const [partyName, setPartyName] = useState('');
-    const [partyPhone, setPartyPhone] = useState('');
-    const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
-    const [entryDate, setEntryDate] = useState<string>(todayIso);
-    const [showNotes, setShowNotes] = useState(false);
-    const [notes, setNotes] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-
-    // View & filter state
+    // View & clean single-row filter state
     const [activeView, setActiveView] = useState<ViewTab>('entries');
     const [search, setSearch] = useState('');
     const [typeFilter, setTypeFilter] = useState<'all' | EntryType>('all');
@@ -214,23 +177,25 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
     const [partyFilter, setPartyFilter] = useState<string>('');
     const [dateRange, setDateRange] = useState<DateRangeFilter>('all');
 
-    // Edit entry modal state
-    const [editTarget, setEditTarget] = useState<LedgerEntryRecord | null>(null);
-    const [editType, setEditType] = useState<EntryType>('plus');
-    const [editAmount, setEditAmount] = useState('');
-    const [editTitle, setEditTitle] = useState('');
-    const [editCategoryId, setEditCategoryId] = useState<string>('none');
-    const [editPartyName, setEditPartyName] = useState('');
-    const [editPartyPhone, setEditPartyPhone] = useState('');
-    const [editPaymentMethod, setEditPaymentMethod] = useState<PaymentMethod>('cash');
-    const [editEntryDate, setEditEntryDate] = useState<string>(todayIso);
-    const [editNotes, setEditNotes] = useState('');
-    const [updating, setUpdating] = useState(false);
+    // Unified Add / Edit Entry Modal state (focused, uncluttered)
+    const [entryModalOpen, setEntryModalOpen] = useState(false);
+    const [editingEntry, setEditingEntry] = useState<LedgerEntryRecord | null>(null);
+    const [entryType, setEntryType] = useState<EntryType>('plus');
+    const [entryAmount, setEntryAmount] = useState('');
+    const [entryTitle, setEntryTitle] = useState('');
+    const [entryCategoryId, setEntryCategoryId] = useState<string>(categories[0] ? String(categories[0].id) : 'none');
+    const [entryPartyName, setEntryPartyName] = useState('');
+    const [entryPartyPhone, setEntryPartyPhone] = useState('');
+    const [entryMethod, setEntryMethod] = useState<PaymentMethod>('cash');
+    const [entryDate, setEntryDate] = useState<string>(todayIso);
+    const [entryNotes, setEntryNotes] = useState('');
+    const [showExtraFields, setShowExtraFields] = useState(false);
+    const [savingEntry, setSavingEntry] = useState(false);
 
     // Delete entry confirmation
     const [deleteTarget, setDeleteTarget] = useState<LedgerEntryRecord | null>(null);
 
-    // Category manager modal state
+    // Category manager modal
     const [catModalOpen, setCatModalOpen] = useState(false);
     const [newCatName, setNewCatName] = useState('');
     const [newCatColor, setNewCatColor] = useState<CategoryColor>('emerald');
@@ -241,7 +206,14 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
     const [deleteCatTarget, setDeleteCatTarget] = useState<LedgerCategoryRecord | null>(null);
     const [moveCatTargetId, setMoveCatTargetId] = useState<string>('none');
 
-    // Map party names -> phone for instant autofill
+    // Focus amount input automatically when opening the entry modal
+    useEffect(() => {
+        if (entryModalOpen) {
+            const timer = window.setTimeout(() => amountInputRef.current?.focus(), 60);
+            return () => window.clearTimeout(timer);
+        }
+    }, [entryModalOpen]);
+
     const partyPhoneMap = useMemo(() => {
         const map = new Map<string, string>();
         for (const p of partySummaries) {
@@ -249,6 +221,81 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
         }
         return map;
     }, [partySummaries]);
+
+    const openCreateModal = (nextType: EntryType, presetParty?: PartySummaryRecord) => {
+        setEditingEntry(null);
+        setEntryType(nextType);
+        setEntryAmount('');
+        setEntryTitle(presetParty ? `${presetParty.partyName} — ${nextType === 'plus' ? 'Joma' : 'Baki / Out'}` : '');
+        const smartCat = categories.find((c) =>
+            nextType === 'plus' ? c.name.toLowerCase().includes('joma') : c.name.toLowerCase().includes('baki'),
+        );
+        setEntryCategoryId(smartCat ? String(smartCat.id) : categories[0] ? String(categories[0].id) : 'none');
+        setEntryPartyName(presetParty?.partyName ?? '');
+        setEntryPartyPhone(presetParty?.partyPhone ?? '');
+        setEntryMethod('cash');
+        setEntryDate(todayIso());
+        setEntryNotes('');
+        setShowExtraFields(Boolean(presetParty));
+        setEntryModalOpen(true);
+    };
+
+    const openEditModal = (entry: LedgerEntryRecord) => {
+        setEditingEntry(entry);
+        setEntryType(entry.type);
+        setEntryAmount(String(entry.amount));
+        setEntryTitle(entry.title);
+        setEntryCategoryId(entry.categoryId ? String(entry.categoryId) : 'none');
+        setEntryPartyName(entry.partyName);
+        setEntryPartyPhone(entry.partyPhone);
+        setEntryMethod(entry.paymentMethod);
+        setEntryDate(entry.entryDate || todayIso());
+        setEntryNotes(entry.notes);
+        setShowExtraFields(Boolean(entry.partyName || entry.partyPhone || entry.notes));
+        setEntryModalOpen(true);
+    };
+
+    const submitEntry = (e: React.FormEvent) => {
+        e.preventDefault();
+        const numericAmount = Math.floor(Number(entryAmount) || 0);
+        if (numericAmount < 1) {
+            toast.error('Please enter an amount greater than ৳0.');
+            return;
+        }
+        if (!entryTitle.trim()) {
+            toast.error('Please enter a short description.');
+            return;
+        }
+
+        setSavingEntry(true);
+        const payload = {
+            type: entryType,
+            amount: numericAmount,
+            title: entryTitle.trim(),
+            category_id: entryCategoryId !== 'none' ? Number(entryCategoryId) : null,
+            party_name: entryPartyName.trim() || null,
+            party_phone: entryPartyPhone.trim() || null,
+            payment_method: entryMethod,
+            entry_date: entryDate || todayIso(),
+            notes: entryNotes.trim() || null,
+        };
+
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => setEntryModalOpen(false),
+            onError: (errors: Record<string, string>) => {
+                const first = Object.values(errors)[0];
+                if (first) toast.error(String(first));
+            },
+            onFinish: () => setSavingEntry(false),
+        };
+
+        if (editingEntry) {
+            router.put(`/admin/other-hisab/${editingEntry.id}`, payload, options);
+        } else {
+            router.post('/admin/other-hisab', payload, options);
+        }
+    };
 
     const filteredEntries = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -293,11 +340,57 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
         return { plus, minus, net: plus - minus };
     }, [filteredEntries]);
 
+    // Group visible entries cleanly by date for calm, effortless scannability
+    const groupedEntries = useMemo(() => {
+        const today = todayIso();
+        const yesterday = yesterdayIso();
+        const groups: {
+            dateKey: string;
+            label: string;
+            dayPlus: number;
+            dayMinus: number;
+            items: LedgerEntryRecord[];
+        }[] = [];
+        const map = new Map<string, (typeof groups)[number]>();
+
+        for (const row of filteredEntries) {
+            const key = row.entryDate || 'unknown';
+            let group = map.get(key);
+            if (!group) {
+                const prefix = key === today ? 'Today · ' : key === yesterday ? 'Yesterday · ' : '';
+                group = {
+                    dateKey: key,
+                    label: `${prefix}${row.entryDateFormatted || key}`,
+                    dayPlus: 0,
+                    dayMinus: 0,
+                    items: [],
+                };
+                map.set(key, group);
+                groups.push(group);
+            }
+            if (row.type === 'plus') group.dayPlus += row.amount;
+            else group.dayMinus += row.amount;
+            group.items.push(row);
+        }
+
+        return groups;
+    }, [filteredEntries]);
+
     const filteredParties = useMemo(() => {
         const q = search.trim().toLowerCase();
         if (!q) return partySummaries;
         return partySummaries.filter((p) => p.partyName.toLowerCase().includes(q) || p.partyPhone.toLowerCase().includes(q));
     }, [partySummaries, search]);
+
+    const partyNetTotals = useMemo(() => {
+        let totalJoma = 0;
+        let totalBaki = 0;
+        for (const p of partySummaries) {
+            if (p.netBalance > 0) totalJoma += p.netBalance;
+            else if (p.netBalance < 0) totalBaki += Math.abs(p.netBalance);
+        }
+        return { totalJoma, totalBaki };
+    }, [partySummaries]);
 
     const categoryBreakdowns = useMemo(() => {
         const map = new Map<string, { key: string; id: number | null; name: string; color: CategoryColor; plus: number; minus: number; count: number }>();
@@ -344,114 +437,6 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
         setCategoryFilter('all');
         setPartyFilter('');
         setDateRange('all');
-    };
-
-    const prefillForParty = (party: PartySummaryRecord, nextType: EntryType) => {
-        setType(nextType);
-        setPartyName(party.partyName);
-        setPartyPhone(party.partyPhone);
-        setTitle(nextType === 'plus' ? `${party.partyName} — Joma` : `${party.partyName} — Baki / Out`);
-        const preferredCat = categories.find((c) =>
-            nextType === 'plus' ? c.name.toLowerCase().includes('joma') : c.name.toLowerCase().includes('baki'),
-        );
-        if (preferredCat) {
-            setCategoryId(String(preferredCat.id));
-        }
-        setAmount('');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setTimeout(() => amountInputRef.current?.focus(), 180);
-    };
-
-    const submitNewEntry = (e: React.FormEvent) => {
-        e.preventDefault();
-        const numericAmount = Math.floor(Number(amount) || 0);
-        if (numericAmount < 1) {
-            toast.error('Please enter a valid amount greater than ৳0.');
-            return;
-        }
-        if (!title.trim()) {
-            toast.error('Please enter a short description or title.');
-            return;
-        }
-
-        setSubmitting(true);
-        router.post(
-            '/admin/other-hisab',
-            {
-                type,
-                amount: numericAmount,
-                title: title.trim(),
-                category_id: categoryId !== 'none' ? Number(categoryId) : null,
-                party_name: partyName.trim() || null,
-                party_phone: partyPhone.trim() || null,
-                payment_method: paymentMethod,
-                entry_date: entryDate || todayIso(),
-                notes: notes.trim() || null,
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setAmount('');
-                    setTitle('');
-                    setPartyName('');
-                    setPartyPhone('');
-                    setNotes('');
-                    setShowNotes(false);
-                },
-                onError: (errors) => {
-                    const first = Object.values(errors)[0];
-                    if (first) toast.error(String(first));
-                },
-                onFinish: () => setSubmitting(false),
-            },
-        );
-    };
-
-    const openEditModal = (entry: LedgerEntryRecord) => {
-        setEditTarget(entry);
-        setEditType(entry.type);
-        setEditAmount(String(entry.amount));
-        setEditTitle(entry.title);
-        setEditCategoryId(entry.categoryId ? String(entry.categoryId) : 'none');
-        setEditPartyName(entry.partyName);
-        setEditPartyPhone(entry.partyPhone);
-        setEditPaymentMethod(entry.paymentMethod);
-        setEditEntryDate(entry.entryDate || todayIso());
-        setEditNotes(entry.notes);
-    };
-
-    const submitEditEntry = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!editTarget) return;
-        const numericAmount = Math.floor(Number(editAmount) || 0);
-        if (numericAmount < 1) {
-            toast.error('Please enter a valid amount greater than ৳0.');
-            return;
-        }
-        setUpdating(true);
-        router.put(
-            `/admin/other-hisab/${editTarget.id}`,
-            {
-                type: editType,
-                amount: numericAmount,
-                title: editTitle.trim(),
-                category_id: editCategoryId !== 'none' ? Number(editCategoryId) : null,
-                party_name: editPartyName.trim() || null,
-                party_phone: editPartyPhone.trim() || null,
-                payment_method: editPaymentMethod,
-                entry_date: editEntryDate || todayIso(),
-                notes: editNotes.trim() || null,
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => setEditTarget(null),
-                onError: (errors) => {
-                    const first = Object.values(errors)[0];
-                    if (first) toast.error(String(first));
-                },
-                onFinish: () => setUpdating(false),
-            },
-        );
     };
 
     const submitNewCategory = (e: React.FormEvent) => {
@@ -521,21 +506,21 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
             .map(
                 (row, idx) => `
                 <tr>
-                    <td style="padding:7px 6px;border-bottom:1px solid #e5e7eb;color:#6b7280;font-family:monospace;">${idx + 1}</td>
-                    <td style="padding:7px 6px;border-bottom:1px solid #e5e7eb;white-space:nowrap;">${escapeHtml(row.entryDateFormatted)}</td>
-                    <td style="padding:7px 6px;border-bottom:1px solid #e5e7eb;">
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;color:#6b7280;font-family:monospace;">${idx + 1}</td>
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;white-space:nowrap;">${escapeHtml(row.entryDateFormatted)}</td>
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;">
                         <div style="font-weight:700;color:#111827;">${escapeHtml(row.title)}</div>
                         <div style="font-size:10px;color:#6b7280;">
                             ${escapeHtml(row.categoryName)}${row.partyName ? ` • ${escapeHtml(row.partyName)}` : ''} • ${escapeHtml(row.paymentMethod.toUpperCase())}${row.notes ? ` • ${escapeHtml(row.notes)}` : ''}
                         </div>
                     </td>
-                    <td style="padding:7px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-family:monospace;font-weight:700;color:#059669;">
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-family:monospace;font-weight:700;color:#059669;">
                         ${row.type === 'plus' ? `+৳${row.amount.toLocaleString()}` : '—'}
                     </td>
-                    <td style="padding:7px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-family:monospace;font-weight:700;color:#dc2626;">
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-family:monospace;font-weight:700;color:#dc2626;">
                         ${row.type === 'minus' ? `−৳${row.amount.toLocaleString()}` : '—'}
                     </td>
-                    <td style="padding:7px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-family:monospace;font-weight:700;">
+                    <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;text-align:right;font-family:monospace;font-weight:700;">
                         ${escapeHtml(formatSignedTaka(row.runningBalance))}
                     </td>
                 </tr>`,
@@ -603,665 +588,491 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
         win.document.close();
     };
 
-    const previewAmount = Math.floor(Number(amount) || 0);
+    const modalPreviewAmount = Math.floor(Number(entryAmount) || 0);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Other Hisab" />
 
-            <DashboardPage className="gap-4">
-                {/* Clean Minimal Header + Compact Live Summary Strip */}
+            <DashboardPage className="gap-5">
+                {/* Serene Minimal Header with Instant + Plus / − Minus Actions */}
                 <DashboardPageHeader className="items-start gap-3 sm:items-center">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="bg-primary/12 text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
-                            <BookOpenText className="h-4.5 w-4.5" />
+                    <div className="flex items-center gap-3">
+                        <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-2xl">
+                            <BookOpenText className="h-5 w-5" />
                         </span>
-                        <DashboardPageTitle>Other Hisab</DashboardPageTitle>
-                        <div className="flex items-center gap-1.5">
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setCatModalOpen(true)}
-                                className="h-8 gap-1.5 rounded-xl px-2.5 text-xs font-bold"
-                            >
-                                <FolderKanban className="text-primary h-3.5 w-3.5" />
-                                Categories
-                            </Button>
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={handlePrintStatement}
-                                className="h-8 gap-1.5 rounded-xl px-2.5 text-xs font-bold"
-                            >
-                                <Printer className="h-3.5 w-3.5" />
-                                Print
-                            </Button>
+                        <div>
+                            <DashboardPageTitle>Other Hisab</DashboardPageTitle>
+                            <p className="text-muted-foreground text-xs font-medium">Simple shop cashbook · Baki, Joma &amp; daily accounts</p>
                         </div>
                     </div>
 
-                    <div className="border-primary/15 from-primary/[0.08] via-primary/[0.04] to-secondary/70 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border bg-gradient-to-r px-4 py-2.5 text-xs shadow-2xs">
-                        <div className="flex items-baseline gap-1.5">
-                            <span className="text-muted-foreground font-semibold">Plus (+)</span>
-                            <span className="font-mono text-sm font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400">
-                                +৳{summary.totalPlus.toLocaleString()}
-                            </span>
-                        </div>
-                        <span className="bg-border hidden h-3.5 w-px sm:inline-block" aria-hidden="true" />
-                        <div className="flex items-baseline gap-1.5">
-                            <span className="text-muted-foreground font-semibold">Minus (−)</span>
-                            <span className="text-destructive font-mono text-sm font-extrabold tabular-nums">
-                                −৳{summary.totalMinus.toLocaleString()}
-                            </span>
-                        </div>
-                        <span className="bg-border hidden h-3.5 w-px sm:inline-block" aria-hidden="true" />
-                        <div className="flex items-baseline gap-1.5">
-                            <span className="text-muted-foreground font-semibold">Balance</span>
-                            <span
-                                className={`font-mono text-sm font-black tabular-nums ${
-                                    summary.netBalance >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'
-                                }`}
-                            >
-                                {formatSignedTaka(summary.netBalance)}
-                            </span>
-                        </div>
-                        <span className="bg-border hidden h-3.5 w-px sm:inline-block" aria-hidden="true" />
-                        <div className="flex items-baseline gap-1.5">
-                            <span className="text-muted-foreground font-semibold">Today</span>
-                            <span className="text-foreground font-mono text-sm font-bold tabular-nums">
-                                {formatSignedTaka(summary.todayNet)}
-                            </span>
-                        </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            type="button"
+                            size="comfortable"
+                            onClick={() => openCreateModal('plus')}
+                            className="h-10 gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-xs hover:bg-emerald-700"
+                        >
+                            <Plus className="h-4 w-4" />
+                            <span>Plus (Joma)</span>
+                        </Button>
+                        <Button
+                            type="button"
+                            size="comfortable"
+                            onClick={() => openCreateModal('minus')}
+                            className="h-10 gap-1.5 rounded-xl px-4 text-sm font-bold shadow-xs"
+                        >
+                            <Minus className="h-4 w-4" />
+                            <span>Minus (Out)</span>
+                        </Button>
+                        <Button
+                            type="button"
+                            size="comfortable"
+                            variant="outline"
+                            onClick={() => setCatModalOpen(true)}
+                            className="h-10 gap-1.5 rounded-xl px-3.5 text-xs font-bold"
+                        >
+                            <FolderKanban className="text-primary h-4 w-4" />
+                            <span className="hidden sm:inline">Categories</span>
+                        </Button>
+                        <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            onClick={handlePrintStatement}
+                            title="Print Hisab Statement"
+                            aria-label="Print Hisab Statement"
+                            className="h-10 w-10 rounded-xl"
+                        >
+                            <Printer className="h-4 w-4" />
+                        </Button>
                     </div>
                 </DashboardPageHeader>
 
-                {/* Main 2-Column Workspace */}
-                <section aria-label="Other Hisab cashbook workspace" className="@container/hisab min-w-0">
-                    <div className="grid min-w-0 items-start gap-4 @5xl/hisab:grid-cols-12">
-                        {/* Left: Fast Plus / Minus Entry Card */}
-                        <Card variant="panel" className="border-border overflow-hidden @5xl/hisab:col-span-4">
-                            <div className="border-primary/15 from-primary/[0.08] via-primary/[0.04] to-secondary/75 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 flex items-center justify-between gap-2 border-b bg-gradient-to-r px-4 py-3.5">
-                                <div className="flex items-center gap-2">
-                                    <span
-                                        className={`flex size-7.5 items-center justify-center rounded-lg text-white shadow-xs ${
-                                            type === 'plus' ? 'bg-emerald-600' : 'bg-primary'
-                                        }`}
-                                    >
-                                        {type === 'plus' ? <Plus className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
-                                    </span>
-                                    <h2 className="text-foreground text-sm font-extrabold tracking-tight">Quick Hisab Entry</h2>
-                                </div>
-                                <Badge
-                                    variant="outline"
-                                    className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
-                                        type === 'plus'
-                                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                                            : 'border-primary/30 bg-primary/10 text-primary'
+                {/* 3 Breathable, High-Clarity Summary Cards */}
+                <div className="grid gap-3.5 sm:grid-cols-3">
+                    <Card variant="panel" className="border-border/90 overflow-hidden">
+                        <CardContent className="flex items-center justify-between gap-3 p-5">
+                            <div className="min-w-0 space-y-1">
+                                <p className="text-muted-foreground text-xs font-semibold">Total Plus (Joma / In)</p>
+                                <p className="font-mono text-2xl font-black tracking-tight text-emerald-600 tabular-nums dark:text-emerald-400">
+                                    +৳{summary.totalPlus.toLocaleString()}
+                                </p>
+                                <p className="text-muted-foreground text-[11px] font-medium">
+                                    {summary.plusCount} {summary.plusCount === 1 ? 'entry' : 'entries'} · Today +৳{summary.todayPlus.toLocaleString()}
+                                </p>
+                            </div>
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                                <ArrowDownLeft className="h-5 w-5" />
+                            </span>
+                        </CardContent>
+                    </Card>
+
+                    <Card variant="panel" className="border-border/90 overflow-hidden">
+                        <CardContent className="flex items-center justify-between gap-3 p-5">
+                            <div className="min-w-0 space-y-1">
+                                <p className="text-muted-foreground text-xs font-semibold">Total Minus (Out / Baki)</p>
+                                <p className="text-destructive font-mono text-2xl font-black tracking-tight tabular-nums">
+                                    −৳{summary.totalMinus.toLocaleString()}
+                                </p>
+                                <p className="text-muted-foreground text-[11px] font-medium">
+                                    {summary.minusCount} {summary.minusCount === 1 ? 'entry' : 'entries'} · Today −৳{summary.todayMinus.toLocaleString()}
+                                </p>
+                            </div>
+                            <span className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-2xl">
+                                <ArrowUpRight className="h-5 w-5" />
+                            </span>
+                        </CardContent>
+                    </Card>
+
+                    <Card
+                        variant="panel"
+                        className="border-primary/20 from-primary/[0.08] via-primary/[0.04] to-secondary/75 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 overflow-hidden bg-gradient-to-br"
+                    >
+                        <CardContent className="flex items-center justify-between gap-3 p-5">
+                            <div className="min-w-0 space-y-1">
+                                <p className="text-muted-foreground text-xs font-semibold">Current Net Balance</p>
+                                <p
+                                    className={`font-mono text-2xl font-black tracking-tight tabular-nums ${
+                                        summary.netBalance >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'
                                     }`}
                                 >
-                                    {type === 'plus' ? 'Joma / In' : 'Out / Baki'}
-                                </Badge>
+                                    {formatSignedTaka(summary.netBalance)}
+                                </p>
+                                <p className="text-muted-foreground text-[11px] font-medium">
+                                    Today: <span className="text-foreground font-mono font-bold">{formatSignedTaka(summary.todayNet)}</span> · Month:{' '}
+                                    <span className="text-foreground font-mono font-bold">{formatSignedTaka(summary.monthNet)}</span>
+                                </p>
                             </div>
+                            <span className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl shadow-xs">
+                                <Wallet className="h-5 w-5" />
+                            </span>
+                        </CardContent>
+                    </Card>
+                </div>
 
-                            <CardContent className="p-4">
-                                <form onSubmit={submitNewEntry} className="space-y-3">
-                                    {/* Tactile Plus (+) vs Minus (-) Toggle */}
-                                    <div className="bg-secondary/85 border-border/70 grid grid-cols-2 gap-1.5 rounded-xl border p-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => setType('plus')}
-                                            className={`flex h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                                                type === 'plus'
-                                                    ? 'bg-emerald-600 text-white shadow-xs'
-                                                    : 'text-foreground/75 hover:bg-card hover:text-emerald-700'
-                                            }`}
-                                        >
-                                            <ArrowDownLeft className="h-4 w-4" />
-                                            <span>Plus (+) Joma</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setType('minus')}
-                                            className={`flex h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                                                type === 'minus'
-                                                    ? 'bg-primary text-primary-foreground shadow-xs'
-                                                    : 'text-foreground/75 hover:bg-card hover:text-primary'
-                                            }`}
-                                        >
-                                            <ArrowUpRight className="h-4 w-4" />
-                                            <span>Minus (−) Out</span>
-                                        </button>
-                                    </div>
-
-                                    {/* Amount */}
-                                    <div className="space-y-1">
-                                        <Label htmlFor="hisab-amount" className="text-xs font-semibold">
-                                            Amount (৳)
-                                        </Label>
-                                        <div className="relative">
-                                            <span
-                                                className={`pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-base font-extrabold ${
-                                                    type === 'plus' ? 'text-emerald-600 dark:text-emerald-400' : 'text-primary'
-                                                }`}
-                                            >
-                                                {type === 'plus' ? '+৳' : '−৳'}
-                                            </span>
-                                            <Input
-                                                ref={amountInputRef}
-                                                id="hisab-amount"
-                                                type="number"
-                                                inputMode="numeric"
-                                                min={1}
-                                                required
-                                                value={amount}
-                                                placeholder="0"
-                                                onChange={(e) => setAmount(e.target.value.replace(/^0+(?=\d)/, ''))}
-                                                className="h-11 pl-10 font-mono text-base font-extrabold tabular-nums"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Title / Description */}
-                                    <div className="space-y-1">
-                                        <Label htmlFor="hisab-title" className="text-xs font-semibold">
-                                            Description / Details
-                                        </Label>
-                                        <Input
-                                            id="hisab-title"
-                                            required
-                                            value={title}
-                                            onChange={(e) => setTitle(e.target.value)}
-                                            placeholder={
-                                                type === 'plus'
-                                                    ? 'e.g. Rahim baki joma, Cash deposit...'
-                                                    : 'e.g. Tea & nasta, Baki given, Advance...'
-                                            }
-                                            className="h-10 text-sm"
-                                        />
-                                    </div>
-
-                                    {/* Category + Quick Manage Button */}
-                                    <div className="space-y-1">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <Label className="text-xs font-semibold">Category</Label>
-                                            <button
-                                                type="button"
-                                                onClick={() => setCatModalOpen(true)}
-                                                className="text-primary text-[11px] font-bold hover:underline"
-                                            >
-                                                + Manage
-                                            </button>
-                                        </div>
-                                        <Select value={categoryId} onValueChange={setCategoryId}>
-                                            <SelectTrigger className="h-10 rounded-xl text-sm">
-                                                <SelectValue placeholder="Choose category" />
-                                            </SelectTrigger>
-                                            <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                                <SelectItem value="none">Uncategorized</SelectItem>
-                                                {categories.map((cat) => (
-                                                    <SelectItem key={cat.id} value={String(cat.id)}>
-                                                        {cat.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-
-                                    {/* Optional Party / Person (Baki-Joma) */}
-                                    <div className="grid gap-2.5 sm:grid-cols-2">
-                                        <div className="space-y-1">
-                                            <Label htmlFor="hisab-party" className="text-xs font-semibold">
-                                                Person / Party (Optional)
-                                            </Label>
-                                            <Input
-                                                id="hisab-party"
-                                                list="hisab-party-suggestions"
-                                                value={partyName}
-                                                onChange={(e) => {
-                                                    const val = e.target.value;
-                                                    setPartyName(val);
-                                                    const knownPhone = partyPhoneMap.get(val.trim().toLowerCase());
-                                                    if (knownPhone && !partyPhone) {
-                                                        setPartyPhone(knownPhone);
-                                                    }
-                                                }}
-                                                placeholder="e.g. Rahim Bhai"
-                                                className="h-9.5 text-sm"
-                                            />
-                                            <datalist id="hisab-party-suggestions">
-                                                {partySummaries.map((p) => (
-                                                    <option key={p.partyName} value={p.partyName} />
-                                                ))}
-                                            </datalist>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label htmlFor="hisab-phone" className="text-xs font-semibold">
-                                                Phone (Optional)
-                                            </Label>
-                                            <Input
-                                                id="hisab-phone"
-                                                value={partyPhone}
-                                                onChange={(e) => setPartyPhone(e.target.value)}
-                                                placeholder="01XXXXXXXXX"
-                                                className="h-9.5 font-mono text-sm"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* 1-Tap Payment Method */}
-                                    <div className="space-y-1">
-                                        <Label className="text-xs font-semibold">Method</Label>
-                                        <div className="bg-secondary/85 border-border/70 grid grid-cols-5 gap-1 rounded-xl border p-1">
-                                            {PAYMENT_OPTIONS.map((opt) => (
-                                                <button
-                                                    key={opt.value}
-                                                    type="button"
-                                                    onClick={() => setPaymentMethod(opt.value)}
-                                                    className={`h-8 rounded-lg text-xs font-bold transition-all ${
-                                                        paymentMethod === opt.value
-                                                            ? 'bg-primary text-primary-foreground shadow-xs'
-                                                            : 'text-foreground/75 hover:bg-card hover:text-foreground'
-                                                    }`}
-                                                >
-                                                    {opt.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    {/* Date + Collapsible Note */}
-                                    <div className="flex items-end gap-2">
-                                        <div className="min-w-0 flex-1 space-y-1">
-                                            <Label className="text-xs font-semibold">Date</Label>
-                                            <DatePicker value={entryDate} onChange={setEntryDate} />
-                                        </div>
-                                        {!showNotes && (
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                onClick={() => setShowNotes(true)}
-                                                className="h-10 shrink-0 gap-1 rounded-xl px-3 text-xs font-semibold"
-                                            >
-                                                <FileText className="h-3.5 w-3.5" />
-                                                Note
-                                            </Button>
-                                        )}
-                                    </div>
-
-                                    {showNotes && (
-                                        <Input
-                                            value={notes}
-                                            onChange={(e) => setNotes(e.target.value)}
-                                            placeholder="Optional remark, slip no, or reference..."
-                                            className="h-9 text-xs"
-                                        />
-                                    )}
-
-                                    <Button
-                                        type="submit"
-                                        disabled={submitting}
-                                        className={`h-11 w-full gap-2 rounded-xl text-sm font-extrabold ${
-                                            type === 'plus' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : ''
+                {/* Single Full-Width Breathable Khata Surface */}
+                <Card variant="panel" className="border-border overflow-hidden">
+                    {/* Single Calm Unified Toolbar */}
+                    <div className="border-primary/15 from-primary/[0.07] via-primary/[0.03] to-secondary/70 dark:from-primary/[0.14] dark:via-primary/[0.06] dark:to-secondary/45 flex flex-col gap-3 border-b bg-gradient-to-r px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+                        {/* Clean 3-Tab Switcher */}
+                        <div className="bg-card/90 border-border/80 inline-flex w-fit items-center gap-1 rounded-xl border p-1 shadow-2xs">
+                            {[
+                                { id: 'entries' as const, label: 'Cashbook', count: entries.length, icon: BookOpenText },
+                                { id: 'parties' as const, label: 'Party Hisab', count: partySummaries.length, icon: Users },
+                                { id: 'categories' as const, label: 'Categories', count: categories.length, icon: Tag },
+                            ].map((tab) => {
+                                const Icon = tab.icon;
+                                const active = activeView === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setActiveView(tab.id)}
+                                        className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-all ${
+                                            active
+                                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                                : 'text-foreground/75 hover:bg-primary/[0.07] hover:text-primary'
                                         }`}
                                     >
-                                        {submitting ? (
-                                            <Spinner className="motion-reduce:animate-none" />
-                                        ) : type === 'plus' ? (
-                                            <Plus className="h-4 w-4" />
-                                        ) : (
-                                            <Minus className="h-4 w-4" />
-                                        )}
-                                        <span>
-                                            {submitting
-                                                ? 'Saving...'
-                                                : type === 'plus'
-                                                  ? `Save Plus (Joma)${previewAmount > 0 ? ` · +৳${previewAmount.toLocaleString()}` : ''}`
-                                                  : `Save Minus (Out)${previewAmount > 0 ? ` · −৳${previewAmount.toLocaleString()}` : ''}`}
+                                        <Icon className="h-3.5 w-3.5" />
+                                        <span>{tab.label}</span>
+                                        <span
+                                            className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-extrabold ${
+                                                active ? 'bg-white/25 text-white' : 'bg-secondary text-muted-foreground'
+                                            }`}
+                                        >
+                                            {tab.count}
                                         </span>
-                                    </Button>
-                                </form>
-                            </CardContent>
-                        </Card>
+                                    </button>
+                                );
+                            })}
+                        </div>
 
-                        {/* Right: Live Khata Ledger, Party Hisab & Category Summary */}
-                        <Card variant="panel" className="border-border overflow-hidden @5xl/hisab:col-span-8">
-                            {/* Theme-Tinted Header Band */}
-                            <div className="border-primary/15 from-primary/[0.08] via-primary/[0.04] to-secondary/75 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 space-y-3 border-b bg-gradient-to-r px-4 py-3.5 sm:px-5">
-                                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                                    {/* 3 Clean View Tabs */}
-                                    <div className="bg-card/85 border-border/80 inline-flex flex-wrap gap-1 rounded-xl border p-1 shadow-2xs">
-                                        {[
-                                            { id: 'entries' as const, label: 'All Entries', count: entries.length, icon: BookOpenText },
-                                            { id: 'parties' as const, label: 'Party Hisab', count: partySummaries.length, icon: Users },
-                                            { id: 'categories' as const, label: 'By Category', count: categories.length, icon: Tag },
-                                        ].map((tab) => {
-                                            const Icon = tab.icon;
-                                            const active = activeView === tab.id;
-                                            return (
-                                                <button
-                                                    key={tab.id}
-                                                    type="button"
-                                                    onClick={() => setActiveView(tab.id)}
-                                                    className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-all ${
-                                                        active
-                                                            ? 'bg-primary text-primary-foreground shadow-xs'
-                                                            : 'text-foreground/75 hover:bg-primary/[0.07] hover:text-primary'
-                                                    }`}
-                                                >
-                                                    <Icon className="h-3.5 w-3.5" />
-                                                    <span>{tab.label}</span>
-                                                    <span
-                                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-extrabold ${
-                                                            active ? 'bg-white/25 text-white' : 'bg-secondary text-muted-foreground'
-                                                        }`}
-                                                    >
-                                                        {tab.count}
-                                                    </span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-
-                                    {/* Search Input */}
-                                    <div className="relative w-full sm:w-64">
-                                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                        <Input
-                                            value={search}
-                                            onChange={(e) => setSearch(e.target.value)}
-                                            placeholder={
-                                                activeView === 'parties'
-                                                    ? 'Search party name or phone...'
-                                                    : 'Search title, party, category...'
-                                            }
-                                            className="bg-card border-border/90 h-9.5 rounded-xl pl-9 pr-8 text-sm shadow-2xs"
-                                        />
-                                        {search && (
-                                            <button
-                                                type="button"
-                                                aria-label="Clear search"
-                                                onClick={() => setSearch('')}
-                                                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5"
-                                            >
-                                                <X className="h-3.5 w-3.5" />
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Compact Filter Bar (Entries View) */}
-                                {activeView === 'entries' && (
-                                    <div className="space-y-2">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            {/* Type Pills */}
-                                            <div className="bg-card/85 border-border/80 inline-flex rounded-xl border p-0.5 text-xs">
-                                                {(
-                                                    [
-                                                        { id: 'all', label: 'All' },
-                                                        { id: 'plus', label: '+ Plus' },
-                                                        { id: 'minus', label: '− Minus' },
-                                                    ] as const
-                                                ).map((pill) => (
-                                                    <button
-                                                        key={pill.id}
-                                                        type="button"
-                                                        onClick={() => setTypeFilter(pill.id)}
-                                                        className={`rounded-lg px-2.5 py-1 font-bold transition-all ${
-                                                            typeFilter === pill.id
-                                                                ? pill.id === 'plus'
-                                                                    ? 'bg-emerald-600 text-white'
-                                                                    : 'bg-primary text-primary-foreground'
-                                                                : 'text-foreground/75 hover:text-foreground'
-                                                        }`}
-                                                    >
-                                                        {pill.label}
-                                                    </button>
-                                                ))}
-                                            </div>
-
-                                            {/* Period Pills */}
-                                            <div className="bg-card/85 border-border/80 inline-flex flex-wrap rounded-xl border p-0.5 text-xs">
-                                                {(
-                                                    [
-                                                        { id: 'all', label: 'All Time' },
-                                                        { id: 'today', label: 'Today' },
-                                                        { id: 'month', label: 'This Month' },
-                                                        { id: '30days', label: '30 Days' },
-                                                    ] as const
-                                                ).map((p) => (
-                                                    <button
-                                                        key={p.id}
-                                                        type="button"
-                                                        onClick={() => setDateRange(p.id)}
-                                                        className={`rounded-lg px-2.5 py-1 font-bold transition-all ${
-                                                            dateRange === p.id
-                                                                ? 'bg-primary text-primary-foreground'
-                                                                : 'text-foreground/75 hover:text-foreground'
-                                                        }`}
-                                                    >
-                                                        {p.label}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        {/* Category Filter Chips + Active Party Chip */}
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => setCategoryFilter('all')}
-                                                className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                                                    categoryFilter === 'all'
-                                                        ? 'border-primary bg-primary text-primary-foreground'
-                                                        : 'border-border bg-card text-foreground/75 hover:border-primary/40'
-                                                }`}
-                                            >
-                                                All Categories
-                                            </button>
-                                            {categories.map((cat) => (
-                                                <button
-                                                    key={cat.id}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setCategoryFilter((prev) => (prev === String(cat.id) ? 'all' : String(cat.id)))
-                                                    }
-                                                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                                                        categoryFilter === String(cat.id)
-                                                            ? 'border-primary bg-primary text-primary-foreground'
-                                                            : 'border-border bg-card text-foreground/75 hover:border-primary/40'
-                                                    }`}
-                                                >
-                                                    {cat.name}
-                                                    {cat.entriesCount > 0 ? ` (${cat.entriesCount})` : ''}
-                                                </button>
-                                            ))}
-                                            {partyFilter && (
-                                                <span className="bg-primary/12 text-primary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold">
-                                                    <User className="h-3 w-3" />
-                                                    Party: {partyFilter}
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setPartyFilter('')}
-                                                        aria-label="Clear party filter"
-                                                        className="hover:text-destructive ml-0.5"
-                                                    >
-                                                        <X className="h-3 w-3" />
-                                                    </button>
-                                                </span>
-                                            )}
-                                            {hasActiveFilters && (
-                                                <button
-                                                    type="button"
-                                                    onClick={clearFilters}
-                                                    className="text-muted-foreground hover:text-destructive ml-auto text-[11px] font-bold underline-offset-2 hover:underline"
-                                                >
-                                                    Reset filters
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
+                        {/* Compact Single-Line Filters (Zero Wrapping Chip Soup) */}
+                        <div className="flex flex-wrap items-center gap-2">
+                            <div className="relative min-w-[200px] flex-1 sm:w-56 sm:flex-none">
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                                <Input
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder={activeView === 'parties' ? 'Search party...' : 'Search hisab...'}
+                                    className="bg-card border-border/90 h-9.5 rounded-xl pl-9 pr-8 text-sm shadow-2xs"
+                                />
+                                {search && (
+                                    <button
+                                        type="button"
+                                        aria-label="Clear search"
+                                        onClick={() => setSearch('')}
+                                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5"
+                                    >
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
                                 )}
                             </div>
 
-                            {/* Filtered Subtotal Strip when filtering entries */}
-                            {activeView === 'entries' && hasActiveFilters && (
-                                <div className="border-border bg-secondary/45 flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2 text-xs">
-                                    <span className="text-muted-foreground font-semibold">
-                                        Filtered ({filteredEntries.length} {filteredEntries.length === 1 ? 'entry' : 'entries'})
-                                    </span>
-                                    <div className="flex flex-wrap items-center gap-3 font-mono font-bold">
-                                        <span className="text-emerald-600 dark:text-emerald-400">+৳{filteredTotals.plus.toLocaleString()}</span>
-                                        <span className="text-destructive">−৳{filteredTotals.minus.toLocaleString()}</span>
-                                        <span
-                                            className={
-                                                filteredTotals.net >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'
-                                            }
-                                        >
-                                            Net {formatSignedTaka(filteredTotals.net)}
-                                        </span>
+                            {activeView === 'entries' && (
+                                <>
+                                    <div className="bg-card/90 border-border/80 inline-flex h-9.5 items-center rounded-xl border p-0.5 text-xs shadow-2xs">
+                                        {(
+                                            [
+                                                { id: 'all', label: 'All' },
+                                                { id: 'plus', label: '+' },
+                                                { id: 'minus', label: '−' },
+                                            ] as const
+                                        ).map((pill) => (
+                                            <button
+                                                key={pill.id}
+                                                type="button"
+                                                onClick={() => setTypeFilter(pill.id)}
+                                                className={`h-8 rounded-lg px-2.5 font-extrabold transition-all ${
+                                                    typeFilter === pill.id
+                                                        ? pill.id === 'plus'
+                                                            ? 'bg-emerald-600 text-white'
+                                                            : 'bg-primary text-primary-foreground'
+                                                        : 'text-foreground/75 hover:text-foreground'
+                                                }`}
+                                            >
+                                                {pill.label}
+                                            </button>
+                                        ))}
                                     </div>
-                                </div>
-                            )}
 
-                            <CardContent className="p-0">
-                                {/* VIEW 1: ALL CHRONOLOGICAL ENTRIES */}
-                                {activeView === 'entries' &&
-                                    (filteredEntries.length === 0 ? (
-                                        <DataListEmpty>
-                                            {hasActiveFilters
-                                                ? 'No entries match your active filters.'
-                                                : 'Your Other Hisab khata is empty. Add your first Plus (+) or Minus (−) entry on the left.'}
-                                        </DataListEmpty>
+                                    <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                                        <SelectTrigger className="bg-card border-border/90 h-9.5 w-[155px] rounded-xl text-xs font-semibold shadow-2xs">
+                                            <SelectValue placeholder="All Categories" />
+                                        </SelectTrigger>
+                                        <SelectContent className="border-border rounded-2xl shadow-lg">
+                                            <SelectItem value="all">All Categories</SelectItem>
+                                            {categories.map((cat) => (
+                                                <SelectItem key={cat.id} value={String(cat.id)}>
+                                                    {cat.name}
+                                                </SelectItem>
+                                            ))}
+                                            <SelectItem value="uncategorized">Uncategorized</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+
+                                    <Select value={dateRange} onValueChange={(v) => setDateRange(v as DateRangeFilter)}>
+                                        <SelectTrigger className="bg-card border-border/90 h-9.5 w-[125px] rounded-xl text-xs font-semibold shadow-2xs">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent className="border-border rounded-2xl shadow-lg">
+                                            <SelectItem value="all">All Time</SelectItem>
+                                            <SelectItem value="today">Today</SelectItem>
+                                            <SelectItem value="month">This Month</SelectItem>
+                                            <SelectItem value="30days">Last 30 Days</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Active Filter Banner (Only shown when filtering) */}
+                    {activeView === 'entries' && hasActiveFilters && (
+                        <div className="border-border bg-secondary/40 flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2.5 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-muted-foreground font-semibold">
+                                    Showing {filteredEntries.length} {filteredEntries.length === 1 ? 'entry' : 'entries'}
+                                </span>
+                                {partyFilter && (
+                                    <span className="bg-primary/12 text-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                                        <User className="h-3 w-3" />
+                                        {partyFilter}
+                                        <button type="button" onClick={() => setPartyFilter('')} aria-label="Clear party filter">
+                                            <X className="h-3 w-3" />
+                                        </button>
+                                    </span>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={clearFilters}
+                                    className="text-muted-foreground hover:text-destructive font-semibold underline-offset-2 hover:underline"
+                                >
+                                    Clear all
+                                </button>
+                            </div>
+                            <div className="flex items-center gap-3 font-mono font-bold">
+                                <span className="text-emerald-600 dark:text-emerald-400">+৳{filteredTotals.plus.toLocaleString()}</span>
+                                <span className="text-destructive">−৳{filteredTotals.minus.toLocaleString()}</span>
+                                <span className={filteredTotals.net >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'}>
+                                    Net {formatSignedTaka(filteredTotals.net)}
+                                </span>
+                            </div>
+                        </div>
+                    )}
+
+                    <CardContent className="p-0">
+                        {/* VIEW 1: CLEAN DATE-GROUPED CASHBOOK */}
+                        {activeView === 'entries' &&
+                            (groupedEntries.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                                    <span className="bg-primary/10 text-primary mb-3 flex size-12 items-center justify-center rounded-2xl">
+                                        <BookOpenText className="h-6 w-6" />
+                                    </span>
+                                    <p className="text-foreground text-base font-bold">
+                                        {hasActiveFilters ? 'No entries match your filter' : 'Your Other Hisab khata is ready'}
+                                    </p>
+                                    <p className="text-muted-foreground mt-1 max-w-sm text-sm">
+                                        {hasActiveFilters
+                                            ? 'Try clearing your search or category filter to see all entries.'
+                                            : 'Record any Plus (+) Joma or Minus (−) Khoroch / Baki in seconds.'}
+                                    </p>
+                                    {!hasActiveFilters ? (
+                                        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                                            <Button
+                                                type="button"
+                                                onClick={() => openCreateModal('plus')}
+                                                className="gap-1.5 rounded-xl bg-emerald-600 font-bold text-white hover:bg-emerald-700"
+                                            >
+                                                <Plus className="h-4 w-4" />
+                                                Add First Plus (Joma)
+                                            </Button>
+                                            <Button type="button" variant="outline" onClick={() => openCreateModal('minus')} className="gap-1.5 rounded-xl font-bold">
+                                                <Minus className="h-4 w-4" />
+                                                Add First Minus (Out)
+                                            </Button>
+                                        </div>
                                     ) : (
-                                        <DataList className="max-h-[640px] overflow-y-auto">
-                                            {filteredEntries.map((row) => (
-                                                <DataListRow
-                                                    key={row.id}
-                                                    className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                                        <Button type="button" variant="outline" onClick={clearFilters} className="mt-4 rounded-xl">
+                                            Reset Filters
+                                        </Button>
+                                    )}
+                                </div>
+                            ) : (
+                                <div>
+                                    {groupedEntries.map((group) => {
+                                        const dayNet = group.dayPlus - group.dayMinus;
+                                        return (
+                                            <div key={group.dateKey}>
+                                                {/* Calm Date Section Header */}
+                                                <div className="border-border/70 bg-secondary/45 flex flex-wrap items-center justify-between gap-2 border-y px-5 py-2 text-xs first:border-t-0">
+                                                    <span className="text-foreground/85 font-bold tracking-tight">{group.label}</span>
+                                                    <div className="flex items-center gap-3 font-mono text-[11px] font-bold">
+                                                        {group.dayPlus > 0 && (
+                                                            <span className="text-emerald-600 dark:text-emerald-400">
+                                                                +৳{group.dayPlus.toLocaleString()}
+                                                            </span>
+                                                        )}
+                                                        {group.dayMinus > 0 && (
+                                                            <span className="text-destructive">−৳{group.dayMinus.toLocaleString()}</span>
+                                                        )}
+                                                        <span className="text-muted-foreground">Day: {formatSignedTaka(dayNet)}</span>
+                                                    </div>
+                                                </div>
+
+                                                {/* Crisp Whisper-Clean Entry Rows */}
+                                                <div className="divide-border/60 divide-y">
+                                                    {group.items.map((row) => {
+                                                        const catColor = colorMeta(row.categoryColor);
+                                                        return (
+                                                            <div
+                                                                key={row.id}
+                                                                className="group hover:bg-secondary/35 flex flex-col gap-3 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
+                                                            >
+                                                                <div className="flex min-w-0 items-center gap-3.5">
+                                                                    <span
+                                                                        className={`flex size-10 shrink-0 items-center justify-center rounded-full ${
+                                                                            row.type === 'plus'
+                                                                                ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                                                                                : 'bg-primary/10 text-primary'
+                                                                        }`}
+                                                                    >
+                                                                        {row.type === 'plus' ? (
+                                                                            <ArrowDownLeft className="h-4.5 w-4.5" />
+                                                                        ) : (
+                                                                            <ArrowUpRight className="h-4.5 w-4.5" />
+                                                                        )}
+                                                                    </span>
+
+                                                                    <div className="min-w-0 space-y-1">
+                                                                        <div className="flex flex-wrap items-center gap-2">
+                                                                            <span className="text-foreground text-sm font-bold">{row.title}</span>
+                                                                            <span
+                                                                                className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${catColor.soft}`}
+                                                                            >
+                                                                                <span className={`h-1.5 w-1.5 rounded-full ${catColor.dot}`} />
+                                                                                {row.categoryName}
+                                                                            </span>
+                                                                        </div>
+                                                                        <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                                                                            <span className="font-semibold uppercase">{row.paymentMethod}</span>
+                                                                            {row.partyName && (
+                                                                                <>
+                                                                                    <span>·</span>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() => setPartyFilter(row.partyName)}
+                                                                                        className="text-foreground hover:text-primary inline-flex items-center gap-1 font-semibold transition-colors"
+                                                                                    >
+                                                                                        <User className="h-3 w-3" />
+                                                                                        {row.partyName}
+                                                                                    </button>
+                                                                                </>
+                                                                            )}
+                                                                            {row.notes && (
+                                                                                <>
+                                                                                    <span>·</span>
+                                                                                    <span className="truncate">{row.notes}</span>
+                                                                                </>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="flex shrink-0 items-center justify-between gap-4 pl-13 sm:justify-end sm:pl-0">
+                                                                    <div className="text-left sm:text-right">
+                                                                        <p
+                                                                            className={`font-mono text-base font-extrabold tabular-nums ${
+                                                                                row.type === 'plus'
+                                                                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                                                                    : 'text-destructive'
+                                                                            }`}
+                                                                        >
+                                                                            {row.type === 'plus'
+                                                                                ? `+৳${row.amount.toLocaleString()}`
+                                                                                : `−৳${row.amount.toLocaleString()}`}
+                                                                        </p>
+                                                                        <p className="text-muted-foreground font-mono text-[11px] font-medium tabular-nums">
+                                                                            Bal {formatSignedTaka(row.runningBalance)}
+                                                                        </p>
+                                                                    </div>
+
+                                                                    <div className="flex items-center gap-1 opacity-100 transition-opacity sm:opacity-70 sm:group-hover:opacity-100">
+                                                                        <Button
+                                                                            type="button"
+                                                                            size="icon"
+                                                                            variant="ghost"
+                                                                            className="h-8 w-8 rounded-lg"
+                                                                            aria-label={`Edit ${row.title}`}
+                                                                            onClick={() => openEditModal(row)}
+                                                                        >
+                                                                            <Pencil className="h-3.5 w-3.5" />
+                                                                        </Button>
+                                                                        <Button
+                                                                            type="button"
+                                                                            size="icon"
+                                                                            variant="ghost"
+                                                                            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive h-8 w-8 rounded-lg"
+                                                                            aria-label={`Delete ${row.title}`}
+                                                                            onClick={() => setDeleteTarget(row)}
+                                                                        >
+                                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                                        </Button>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ))}
+
+                        {/* VIEW 2: PARTY BAKI / JOMA ACCOUNTS */}
+                        {activeView === 'parties' &&
+                            (filteredParties.length === 0 ? (
+                                <DataListEmpty>
+                                    No party accounts yet. Add a <strong>Person / Party</strong> name on any entry to track Baki &amp; Joma per
+                                    person.
+                                </DataListEmpty>
+                            ) : (
+                                <div>
+                                    <div className="border-border bg-secondary/35 flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2.5 text-xs">
+                                        <span className="text-muted-foreground font-semibold">{filteredParties.length} Party Account(s)</span>
+                                        <div className="flex items-center gap-4 font-mono font-bold">
+                                            <span className="text-emerald-600 dark:text-emerald-400">
+                                                Total Joma: +৳{partyNetTotals.totalJoma.toLocaleString()}
+                                            </span>
+                                            <span className="text-destructive">Total Baki: −৳{partyNetTotals.totalBaki.toLocaleString()}</span>
+                                        </div>
+                                    </div>
+                                    <div className="divide-border/60 divide-y">
+                                        {filteredParties.map((party) => {
+                                            const isJoma = party.netBalance > 0;
+                                            const isBaki = party.netBalance < 0;
+                                            return (
+                                                <div
+                                                    key={party.partyName}
+                                                    className="hover:bg-secondary/35 flex flex-col gap-3 px-5 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between"
                                                 >
-                                                    <div className="flex min-w-0 items-start gap-3">
+                                                    <div className="flex min-w-0 items-center gap-3.5">
                                                         <span
-                                                            className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ${
-                                                                row.type === 'plus'
+                                                            className={`flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                                                                isJoma
                                                                     ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400'
-                                                                    : 'bg-primary/12 text-primary'
+                                                                    : isBaki
+                                                                      ? 'bg-primary/12 text-primary'
+                                                                      : 'bg-secondary text-muted-foreground'
                                                             }`}
                                                         >
-                                                            {row.type === 'plus' ? (
-                                                                <ArrowDownLeft className="h-4 w-4" />
-                                                            ) : (
-                                                                <ArrowUpRight className="h-4 w-4" />
-                                                            )}
+                                                            {getInitials(party.partyName)}
                                                         </span>
-                                                        <div className="min-w-0 space-y-1">
-                                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                                <span className="text-foreground text-sm font-bold">{row.title}</span>
-                                                                <Badge
-                                                                    variant="outline"
-                                                                    className={`rounded-md px-1.5 py-0 text-[11px] font-semibold ${categoryBadgeClass(row.categoryColor)}`}
-                                                                >
-                                                                    {row.categoryName}
-                                                                </Badge>
-                                                                <Badge
-                                                                    variant="secondary"
-                                                                    className="rounded-md px-1.5 py-0 text-[10px] font-semibold uppercase"
-                                                                >
-                                                                    {row.paymentMethod}
-                                                                </Badge>
-                                                            </div>
-                                                            <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                                                                <span>{row.entryDateFormatted}</span>
-                                                                {row.partyName && (
-                                                                    <>
-                                                                        <span>•</span>
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => setPartyFilter(row.partyName)}
-                                                                            className="text-primary inline-flex items-center gap-1 font-semibold hover:underline"
-                                                                            title={`Filter entries for ${row.partyName}`}
-                                                                        >
-                                                                            <User className="h-3 w-3" />
-                                                                            {row.partyName}
-                                                                        </button>
-                                                                    </>
-                                                                )}
-                                                                {row.partyPhone && <span className="font-mono">{row.partyPhone}</span>}
-                                                                {row.notes && (
-                                                                    <>
-                                                                        <span>•</span>
-                                                                        <span className="truncate">{row.notes}</span>
-                                                                    </>
-                                                                )}
-                                                                <span>•</span>
-                                                                <span>By {row.actorName}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-                                                        <div className="text-left sm:text-right">
-                                                            <p
-                                                                className={`font-mono text-base font-extrabold tabular-nums ${
-                                                                    row.type === 'plus'
-                                                                        ? 'text-emerald-600 dark:text-emerald-400'
-                                                                        : 'text-destructive'
-                                                                }`}
-                                                            >
-                                                                {row.type === 'plus'
-                                                                    ? `+৳${row.amount.toLocaleString()}`
-                                                                    : `−৳${row.amount.toLocaleString()}`}
-                                                            </p>
-                                                            <p className="text-muted-foreground font-mono text-[11px] font-semibold tabular-nums">
-                                                                Bal: {formatSignedTaka(row.runningBalance)}
-                                                            </p>
-                                                        </div>
-
-                                                        <div className="flex items-center gap-1">
-                                                            <Button
-                                                                type="button"
-                                                                size="icon"
-                                                                variant="outline"
-                                                                className="h-8 w-8 rounded-lg"
-                                                                aria-label={`Edit ${row.title}`}
-                                                                onClick={() => openEditModal(row)}
-                                                            >
-                                                                <Pencil className="h-3.5 w-3.5" />
-                                                            </Button>
-                                                            <Button
-                                                                type="button"
-                                                                size="icon"
-                                                                variant="destructive"
-                                                                className="h-8 w-8 rounded-lg"
-                                                                aria-label={`Delete ${row.title}`}
-                                                                onClick={() => setDeleteTarget(row)}
-                                                            >
-                                                                <Trash2 className="h-3.5 w-3.5" />
-                                                            </Button>
-                                                        </div>
-                                                    </div>
-                                                </DataListRow>
-                                            ))}
-                                        </DataList>
-                                    ))}
-
-                                {/* VIEW 2: PARTY HISAB (BAKI / JOMA TRACKER) */}
-                                {activeView === 'parties' &&
-                                    (filteredParties.length === 0 ? (
-                                        <DataListEmpty>
-                                            No party accounts yet. Enter a <strong>Person / Party</strong> name when recording an entry to track
-                                            individual Baki / Joma automatically.
-                                        </DataListEmpty>
-                                    ) : (
-                                        <DataList className="max-h-[640px] overflow-y-auto">
-                                            {filteredParties.map((party) => {
-                                                const isJoma = party.netBalance > 0;
-                                                const isBaki = party.netBalance < 0;
-                                                return (
-                                                    <DataListRow
-                                                        key={party.partyName}
-                                                        className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-                                                    >
-                                                        <div className="min-w-0 space-y-1">
+                                                        <div className="min-w-0 space-y-0.5">
                                                             <div className="flex flex-wrap items-center gap-2">
                                                                 <span className="text-foreground text-sm font-extrabold">{party.partyName}</span>
                                                                 {party.partyPhone && (
@@ -1269,271 +1080,406 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
                                                                 )}
                                                                 <Badge
                                                                     variant={isJoma ? 'soft' : isBaki ? 'destructive' : 'secondary'}
-                                                                    className="rounded-md px-2 py-0.5 text-[10px] font-bold uppercase"
+                                                                    className="rounded-full px-2 py-0 text-[10px] font-bold uppercase"
                                                                 >
                                                                     {isJoma ? 'Joma (+)' : isBaki ? 'Baki (−)' : 'Settled'}
                                                                 </Badge>
                                                             </div>
                                                             <p className="text-muted-foreground text-xs">
-                                                                Plus:{' '}
-                                                                <strong className="font-mono text-emerald-600 dark:text-emerald-400">
-                                                                    +৳{party.totalPlus.toLocaleString()}
-                                                                </strong>{' '}
-                                                                · Minus:{' '}
-                                                                <strong className="text-destructive font-mono">
-                                                                    −৳{party.totalMinus.toLocaleString()}
-                                                                </strong>{' '}
-                                                                · {party.entriesCount} {party.entriesCount === 1 ? 'entry' : 'entries'} · Last:{' '}
-                                                                {party.lastDate}
+                                                                In <span className="font-mono text-emerald-600 dark:text-emerald-400">+৳{party.totalPlus.toLocaleString()}</span> · Out{' '}
+                                                                <span className="text-destructive font-mono">−৳{party.totalMinus.toLocaleString()}</span> ·{' '}
+                                                                {party.entriesCount} {party.entriesCount === 1 ? 'entry' : 'entries'} · {party.lastDate}
                                                             </p>
                                                         </div>
+                                                    </div>
 
-                                                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                                            <span
-                                                                className={`mr-1 font-mono text-base font-black tabular-nums ${
-                                                                    isJoma
-                                                                        ? 'text-emerald-600 dark:text-emerald-400'
-                                                                        : isBaki
-                                                                          ? 'text-destructive'
-                                                                          : 'text-muted-foreground'
-                                                                }`}
-                                                            >
-                                                                {formatSignedTaka(party.netBalance)}
-                                                            </span>
-                                                            <Button
-                                                                type="button"
-                                                                size="sm"
-                                                                variant="outline"
-                                                                onClick={() => prefillForParty(party, 'plus')}
-                                                                className="h-8 gap-1 rounded-lg border-emerald-500/35 px-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-400"
-                                                            >
-                                                                <Plus className="h-3 w-3" />
-                                                                Joma
-                                                            </Button>
-                                                            <Button
-                                                                type="button"
-                                                                size="sm"
-                                                                variant="outline"
-                                                                onClick={() => prefillForParty(party, 'minus')}
-                                                                className="border-primary/35 text-primary hover:bg-primary/10 h-8 gap-1 rounded-lg px-2.5 text-xs font-bold"
-                                                            >
-                                                                <Minus className="h-3 w-3" />
-                                                                Minus
-                                                            </Button>
-                                                            <Button
-                                                                type="button"
-                                                                size="sm"
-                                                                variant="secondary"
-                                                                onClick={() => {
-                                                                    setPartyFilter(party.partyName);
-                                                                    setActiveView('entries');
-                                                                }}
-                                                                className="h-8 rounded-lg px-2.5 text-xs font-bold"
-                                                            >
-                                                                History
-                                                            </Button>
-                                                            {party.partyPhone && (
-                                                                <Button
-                                                                    type="button"
-                                                                    size="icon"
-                                                                    variant="outline"
-                                                                    asChild
-                                                                    className="h-8 w-8 rounded-lg text-emerald-700 dark:text-emerald-400"
-                                                                    title="Send WhatsApp hisab update"
-                                                                >
-                                                                    <a
-                                                                        href={toWhatsappUrl(
-                                                                            party.partyPhone,
-                                                                            `Assalamu Alaikum ${party.partyName}, Bismillah Automobile Hisab Update — Total Plus: ৳${party.totalPlus.toLocaleString()}, Total Minus: ৳${party.totalMinus.toLocaleString()}, Net Balance: ${formatSignedTaka(party.netBalance)}.`,
-                                                                        )}
-                                                                        target="_blank"
-                                                                        rel="noreferrer"
-                                                                    >
-                                                                        <MessageCircle className="h-3.5 w-3.5" />
-                                                                    </a>
-                                                                </Button>
-                                                            )}
-                                                        </div>
-                                                    </DataListRow>
-                                                );
-                                            })}
-                                        </DataList>
-                                    ))}
-
-                                {/* VIEW 3: BY CATEGORY BREAKDOWN */}
-                                {activeView === 'categories' && (
-                                    <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
-                                        {categoryBreakdowns.map((cat) => {
-                                            const net = cat.plus - cat.minus;
-                                            return (
-                                                <button
-                                                    key={cat.key}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setCategoryFilter(cat.key);
-                                                        setActiveView('entries');
-                                                    }}
-                                                    className="border-border bg-background hover:border-primary/45 flex flex-col gap-2 rounded-xl border p-3.5 text-left transition-colors"
-                                                >
-                                                    <div className="flex items-center justify-between gap-2">
-                                                        <Badge
-                                                            variant="outline"
-                                                            className={`rounded-lg px-2 py-0.5 text-xs font-bold ${categoryBadgeClass(cat.color)}`}
+                                                    <div className="flex shrink-0 flex-wrap items-center gap-2 pl-13 sm:pl-0">
+                                                        <span
+                                                            className={`mr-1 font-mono text-base font-black tabular-nums ${
+                                                                isJoma
+                                                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                                                    : isBaki
+                                                                      ? 'text-destructive'
+                                                                      : 'text-muted-foreground'
+                                                            }`}
                                                         >
-                                                            {cat.name}
-                                                        </Badge>
-                                                        <span className="text-muted-foreground font-mono text-xs font-semibold">
-                                                            {cat.count} {cat.count === 1 ? 'entry' : 'entries'}
+                                                            {formatSignedTaka(party.netBalance)}
                                                         </span>
-                                                    </div>
-                                                    <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
-                                                        <div>
-                                                            <p className="text-muted-foreground text-[10px] font-semibold uppercase">Plus (+)</p>
-                                                            <p className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                                                                +৳{cat.plus.toLocaleString()}
-                                                            </p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-muted-foreground text-[10px] font-semibold uppercase">Minus (−)</p>
-                                                            <p className="text-destructive font-mono font-bold">
-                                                                −৳{cat.minus.toLocaleString()}
-                                                            </p>
-                                                        </div>
-                                                        <div className="text-right">
-                                                            <p className="text-muted-foreground text-[10px] font-semibold uppercase">Net</p>
-                                                            <p
-                                                                className={`font-mono font-extrabold ${
-                                                                    net >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'
-                                                                }`}
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => openCreateModal('plus', party)}
+                                                            className="h-8 gap-1 rounded-lg border-emerald-500/35 px-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-400"
+                                                        >
+                                                            <Plus className="h-3 w-3" />
+                                                            Joma
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => openCreateModal('minus', party)}
+                                                            className="border-primary/35 text-primary hover:bg-primary/10 h-8 gap-1 rounded-lg px-2.5 text-xs font-bold"
+                                                        >
+                                                            <Minus className="h-3 w-3" />
+                                                            Minus
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="secondary"
+                                                            onClick={() => {
+                                                                setPartyFilter(party.partyName);
+                                                                setActiveView('entries');
+                                                            }}
+                                                            className="h-8 rounded-lg px-2.5 text-xs font-bold"
+                                                        >
+                                                            History
+                                                        </Button>
+                                                        {party.partyPhone && (
+                                                            <Button
+                                                                type="button"
+                                                                size="icon"
+                                                                variant="outline"
+                                                                asChild
+                                                                className="h-8 w-8 rounded-lg text-emerald-700 dark:text-emerald-400"
+                                                                title="Send WhatsApp update"
                                                             >
-                                                                {formatSignedTaka(net)}
-                                                            </p>
-                                                        </div>
+                                                                <a
+                                                                    href={toWhatsappUrl(
+                                                                        party.partyPhone,
+                                                                        `Assalamu Alaikum ${party.partyName}, Bismillah Automobile Hisab Update — Plus: ৳${party.totalPlus.toLocaleString()}, Minus: ৳${party.totalMinus.toLocaleString()}, Net Balance: ${formatSignedTaka(party.netBalance)}.`,
+                                                                    )}
+                                                                    target="_blank"
+                                                                    rel="noreferrer"
+                                                                >
+                                                                    <MessageCircle className="h-3.5 w-3.5" />
+                                                                </a>
+                                                            </Button>
+                                                        )}
                                                     </div>
-                                                </button>
+                                                </div>
                                             );
                                         })}
                                     </div>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </div>
-                </section>
+                                </div>
+                            ))}
+
+                        {/* VIEW 3: CLEAN CATEGORY GRID */}
+                        {activeView === 'categories' && (
+                            <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
+                                {categoryBreakdowns.map((cat) => {
+                                    const net = cat.plus - cat.minus;
+                                    const cm = colorMeta(cat.color);
+                                    return (
+                                        <button
+                                            key={cat.key}
+                                            type="button"
+                                            onClick={() => {
+                                                setCategoryFilter(cat.key);
+                                                setActiveView('entries');
+                                            }}
+                                            className="border-border bg-card hover:border-primary/45 hover:bg-secondary/30 flex flex-col justify-between gap-3 rounded-2xl border p-4 text-left transition-all"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="flex items-center gap-2 text-sm font-extrabold">
+                                                    <span className={`h-2.5 w-2.5 rounded-full ${cm.dot}`} />
+                                                    {cat.name}
+                                                </span>
+                                                <span className="text-muted-foreground font-mono text-xs font-semibold">{cat.count}</span>
+                                            </div>
+                                            <div className="flex items-baseline justify-between gap-2">
+                                                <div className="space-x-2.5 font-mono text-xs font-semibold">
+                                                    <span className="text-emerald-600 dark:text-emerald-400">+৳{cat.plus.toLocaleString()}</span>
+                                                    <span className="text-destructive">−৳{cat.minus.toLocaleString()}</span>
+                                                </div>
+                                                <span
+                                                    className={`font-mono text-sm font-black ${
+                                                        net >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'
+                                                    }`}
+                                                >
+                                                    {formatSignedTaka(net)}
+                                                </span>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setCatModalOpen(true)}
+                                    className="border-border/90 text-muted-foreground hover:border-primary/50 hover:text-primary flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed p-4 text-xs font-bold transition-colors"
+                                >
+                                    <Plus className="h-5 w-5" />
+                                    <span>Add / Manage Categories</span>
+                                </button>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
             </DashboardPage>
 
-            {/* Edit Entry Modal */}
-            <Dialog open={Boolean(editTarget)} onOpenChange={(open) => !open && !updating && setEditTarget(null)}>
-                <DialogContent variant="panel" className="sm:max-w-lg">
-                    <DialogHeader className="gap-1 space-y-0 pr-7 text-left">
-                        <DialogTitle className="text-lg font-extrabold tracking-tight">Edit Hisab Entry</DialogTitle>
-                        <DialogDescription className="text-xs">Update amount, Plus/Minus type, category, or party details.</DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={submitEditEntry} className="space-y-3">
-                        <div className="bg-secondary/85 border-border/70 grid grid-cols-2 gap-1.5 rounded-xl border p-1">
-                            <button
-                                type="button"
-                                onClick={() => setEditType('plus')}
-                                className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                                    editType === 'plus' ? 'bg-emerald-600 text-white shadow-xs' : 'text-foreground/75'
+            {/* Focused, Ultra-Fast Add / Edit Entry Modal */}
+            <Dialog open={entryModalOpen} onOpenChange={(open) => !savingEntry && setEntryModalOpen(open)}>
+                <DialogContent
+                    closeDisabled={savingEntry}
+                    className="border-border bg-card max-h-[92dvh] w-[calc(100vw-1.5rem)] gap-0 overflow-hidden rounded-2xl p-0 shadow-xl sm:max-w-md sm:rounded-2xl"
+                >
+                    {/* Compact Theme Header */}
+                    <div className="border-primary/15 from-primary/[0.08] via-primary/[0.04] to-secondary/75 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 flex items-center justify-between gap-2 border-b bg-gradient-to-r px-4 py-3 pr-11">
+                        <div className="flex items-center gap-2">
+                            <span
+                                className={`flex size-7 items-center justify-center rounded-lg text-white ${
+                                    entryType === 'plus' ? 'bg-emerald-600' : 'bg-primary'
                                 }`}
                             >
-                                <ArrowDownLeft className="h-3.5 w-3.5" />
-                                Plus (+) Joma
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setEditType('minus')}
-                                className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition-all ${
-                                    editType === 'minus' ? 'bg-primary text-primary-foreground shadow-xs' : 'text-foreground/75'
-                                }`}
-                            >
-                                <ArrowUpRight className="h-3.5 w-3.5" />
-                                Minus (−) Out
-                            </button>
+                                {entryType === 'plus' ? <Plus className="h-3.5 w-3.5" /> : <Minus className="h-3.5 w-3.5" />}
+                            </span>
+                            <div>
+                                <DialogTitle className="text-foreground text-sm font-extrabold tracking-tight">
+                                    {editingEntry ? 'Edit Hisab Entry' : entryType === 'plus' ? 'Add Plus (Joma / In)' : 'Add Minus (Out / Baki)'}
+                                </DialogTitle>
+                                <DialogDescription className="sr-only">
+                                    Record a plus or minus entry in your Other Hisab cashbook.
+                                </DialogDescription>
+                            </div>
                         </div>
+                    </div>
 
-                        <div className="grid gap-3 sm:grid-cols-2">
+                    <form onSubmit={submitEntry}>
+                        <div className="max-h-[70dvh] space-y-3.5 overflow-y-auto px-4 py-4">
+                            {/* Clean 2-Way Plus / Minus Switch */}
+                            <div className="bg-secondary/85 border-border/70 grid grid-cols-2 gap-1 rounded-xl border p-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setEntryType('plus')}
+                                    className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                                        entryType === 'plus'
+                                            ? 'bg-emerald-600 text-white shadow-xs'
+                                            : 'text-foreground/75 hover:bg-card hover:text-emerald-700'
+                                    }`}
+                                >
+                                    <ArrowDownLeft className="h-3.5 w-3.5" />
+                                    Plus (+) Joma
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setEntryType('minus')}
+                                    className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                                        entryType === 'minus'
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'text-foreground/75 hover:bg-card hover:text-primary'
+                                    }`}
+                                >
+                                    <ArrowUpRight className="h-3.5 w-3.5" />
+                                    Minus (−) Out
+                                </button>
+                            </div>
+
+                            {/* Hero Amount Field */}
                             <div className="space-y-1">
-                                <Label className="text-xs font-semibold">Amount (৳)</Label>
+                                <Label htmlFor="modal-hisab-amount" className="text-xs font-semibold">
+                                    Amount (৳)
+                                </Label>
+                                <div className="relative">
+                                    <span
+                                        className={`pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-mono text-lg font-black ${
+                                            entryType === 'plus' ? 'text-emerald-600 dark:text-emerald-400' : 'text-primary'
+                                        }`}
+                                    >
+                                        {entryType === 'plus' ? '+৳' : '−৳'}
+                                    </span>
+                                    <Input
+                                        ref={amountInputRef}
+                                        id="modal-hisab-amount"
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={1}
+                                        required
+                                        value={entryAmount}
+                                        placeholder="0"
+                                        onChange={(e) => setEntryAmount(e.target.value.replace(/^0+(?=\d)/, ''))}
+                                        className="h-12 pl-12 font-mono text-xl font-black tabular-nums"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Description */}
+                            <div className="space-y-1">
+                                <Label htmlFor="modal-hisab-title" className="text-xs font-semibold">
+                                    Description
+                                </Label>
                                 <Input
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={1}
+                                    id="modal-hisab-title"
                                     required
-                                    value={editAmount}
-                                    onChange={(e) => setEditAmount(e.target.value.replace(/^0+(?=\d)/, ''))}
-                                    className="h-10 font-mono text-sm font-bold"
+                                    value={entryTitle}
+                                    onChange={(e) => setEntryTitle(e.target.value)}
+                                    placeholder={
+                                        entryType === 'plus'
+                                            ? 'e.g. Rahim baki joma, Cash deposit...'
+                                            : 'e.g. Shop tea, Baki given, Owner draw...'
+                                    }
+                                    className="h-10 text-sm"
                                 />
                             </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs font-semibold">Category</Label>
-                                <Select value={editCategoryId} onValueChange={setEditCategoryId}>
-                                    <SelectTrigger className="h-10 rounded-xl text-sm">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                        <SelectItem value="none">Uncategorized</SelectItem>
-                                        {categories.map((cat) => (
-                                            <SelectItem key={cat.id} value={String(cat.id)}>
-                                                {cat.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
 
-                        <div className="space-y-1">
-                            <Label className="text-xs font-semibold">Description / Title</Label>
-                            <Input required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="h-10 text-sm" />
-                        </div>
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1">
-                                <Label className="text-xs font-semibold">Person / Party</Label>
-                                <Input value={editPartyName} onChange={(e) => setEditPartyName(e.target.value)} className="h-9.5 text-sm" />
+                            {/* Category + Date side by side */}
+                            <div className="grid gap-2.5 sm:grid-cols-2">
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="text-xs font-semibold">Category</Label>
+                                        <button
+                                            type="button"
+                                            onClick={() => setCatModalOpen(true)}
+                                            className="text-primary text-[11px] font-bold hover:underline"
+                                        >
+                                            + New
+                                        </button>
+                                    </div>
+                                    <Select value={entryCategoryId} onValueChange={setEntryCategoryId}>
+                                        <SelectTrigger className="h-10 rounded-xl text-sm">
+                                            <SelectValue placeholder="Choose" />
+                                        </SelectTrigger>
+                                        <SelectContent className="border-border rounded-2xl shadow-lg">
+                                            <SelectItem value="none">Uncategorized</SelectItem>
+                                            {categories.map((cat) => (
+                                                <SelectItem key={cat.id} value={String(cat.id)}>
+                                                    {cat.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-xs font-semibold">Date</Label>
+                                    <DatePicker value={entryDate} onChange={setEntryDate} />
+                                </div>
                             </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs font-semibold">Phone</Label>
-                                <Input value={editPartyPhone} onChange={(e) => setEditPartyPhone(e.target.value)} className="h-9.5 font-mono text-sm" />
-                            </div>
-                        </div>
 
-                        <div className="grid gap-3 sm:grid-cols-2">
+                            {/* 1-Tap Method Pills */}
                             <div className="space-y-1">
                                 <Label className="text-xs font-semibold">Method</Label>
-                                <Select value={editPaymentMethod} onValueChange={(v) => setEditPaymentMethod(v as PaymentMethod)}>
-                                    <SelectTrigger className="h-10 rounded-xl text-sm">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent className="border-border rounded-2xl shadow-lg">
-                                        {PAYMENT_OPTIONS.map((opt) => (
-                                            <SelectItem key={opt.value} value={opt.value}>
-                                                {opt.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <div className="bg-secondary/85 border-border/70 grid grid-cols-5 gap-1 rounded-xl border p-1">
+                                    {PAYMENT_OPTIONS.map((opt) => (
+                                        <button
+                                            key={opt.value}
+                                            type="button"
+                                            onClick={() => setEntryMethod(opt.value)}
+                                            className={`h-8 rounded-lg text-xs font-bold transition-all ${
+                                                entryMethod === opt.value
+                                                    ? 'bg-primary text-primary-foreground shadow-xs'
+                                                    : 'text-foreground/75 hover:bg-card hover:text-foreground'
+                                            }`}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="space-y-1">
-                                <Label className="text-xs font-semibold">Date</Label>
-                                <DatePicker value={editEntryDate} onChange={setEditEntryDate} />
+
+                            {/* Clean Collapsible Party & Note Section */}
+                            <div className="border-border/80 bg-secondary/30 rounded-xl border">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowExtraFields((prev) => !prev)}
+                                    className="text-foreground/85 flex w-full items-center justify-between px-3 py-2 text-xs font-bold"
+                                >
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <User className="text-primary h-3.5 w-3.5" />
+                                        Party (Baki / Joma) &amp; Note
+                                        {(entryPartyName.trim() || entryNotes.trim()) && (
+                                            <span className="bg-primary/12 text-primary rounded-full px-1.5 py-0 text-[10px]">Added</span>
+                                        )}
+                                    </span>
+                                    {showExtraFields ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                                </button>
+                                {showExtraFields && (
+                                    <div className="border-border/60 space-y-2.5 border-t px-3 py-2.5">
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            <div className="space-y-1">
+                                                <Label htmlFor="modal-hisab-party" className="text-[11px] font-semibold">
+                                                    Person / Party Name
+                                                </Label>
+                                                <Input
+                                                    id="modal-hisab-party"
+                                                    list="hisab-party-list"
+                                                    value={entryPartyName}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setEntryPartyName(val);
+                                                        const knownPhone = partyPhoneMap.get(val.trim().toLowerCase());
+                                                        if (knownPhone && !entryPartyPhone) setEntryPartyPhone(knownPhone);
+                                                    }}
+                                                    placeholder="e.g. Rahim Bhai"
+                                                    className="bg-card h-9 text-xs"
+                                                />
+                                                <datalist id="hisab-party-list">
+                                                    {partySummaries.map((p) => (
+                                                        <option key={p.partyName} value={p.partyName} />
+                                                    ))}
+                                                </datalist>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label htmlFor="modal-hisab-phone" className="text-[11px] font-semibold">
+                                                    Phone (Optional)
+                                                </Label>
+                                                <Input
+                                                    id="modal-hisab-phone"
+                                                    value={entryPartyPhone}
+                                                    onChange={(e) => setEntryPartyPhone(e.target.value)}
+                                                    placeholder="01XXXXXXXXX"
+                                                    className="bg-card h-9 font-mono text-xs"
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label htmlFor="modal-hisab-note" className="text-[11px] font-semibold">
+                                                Note (Optional)
+                                            </Label>
+                                            <Input
+                                                id="modal-hisab-note"
+                                                value={entryNotes}
+                                                onChange={(e) => setEntryNotes(e.target.value)}
+                                                placeholder="Slip no, reference, or extra detail..."
+                                                className="bg-card h-9 text-xs"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
-                        <div className="space-y-1">
-                            <Label className="text-xs font-semibold">Notes</Label>
-                            <Input value={editNotes} onChange={(e) => setEditNotes(e.target.value)} className="h-9.5 text-sm" />
-                        </div>
-
-                        <DialogFooter className="gap-2 pt-1">
-                            <Button type="button" variant="outline" disabled={updating} onClick={() => setEditTarget(null)}>
+                        {/* Compact Modal Footer */}
+                        <div className="border-border bg-secondary/35 flex items-center justify-end gap-2 border-t px-4 py-2.5">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={savingEntry}
+                                onClick={() => setEntryModalOpen(false)}
+                                className="h-9 rounded-xl px-3.5 text-xs font-bold"
+                            >
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={updating}>
-                                {updating ? 'Saving...' : 'Save Changes'}
+                            <Button
+                                type="submit"
+                                disabled={savingEntry}
+                                className={`h-9 gap-1.5 rounded-xl px-4 text-xs font-extrabold ${
+                                    entryType === 'plus' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : ''
+                                }`}
+                            >
+                                {savingEntry ? <Spinner className="motion-reduce:animate-none" /> : null}
+                                <span>
+                                    {savingEntry
+                                        ? 'Saving...'
+                                        : editingEntry
+                                          ? 'Save Changes'
+                                          : entryType === 'plus'
+                                            ? `Save Plus${modalPreviewAmount > 0 ? ` · +৳${modalPreviewAmount.toLocaleString()}` : ''}`
+                                            : `Save Minus${modalPreviewAmount > 0 ? ` · −৳${modalPreviewAmount.toLocaleString()}` : ''}`}
+                                </span>
                             </Button>
-                        </DialogFooter>
+                        </div>
                     </form>
                 </DialogContent>
             </Dialog>
@@ -1544,11 +1490,10 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
                     <DialogHeader className="gap-1 space-y-0 pr-7 text-left">
                         <DialogTitle className="text-lg font-extrabold tracking-tight">Manage Hisab Categories</DialogTitle>
                         <DialogDescription className="text-xs">
-                            Create custom categories for your Baki, Joma, Personal, or Shop cashbook entries.
+                            Create, rename, or color-tag categories for your Baki, Joma, Personal, or Shop cashbook.
                         </DialogDescription>
                     </DialogHeader>
 
-                    {/* Add New Category Form */}
                     <form onSubmit={submitNewCategory} className="border-border bg-secondary/35 space-y-2.5 rounded-xl border p-3">
                         <div className="flex gap-2">
                             <Input
@@ -1580,10 +1525,10 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
                         </div>
                     </form>
 
-                    {/* Existing Categories List */}
                     <div className="divide-border max-h-72 divide-y overflow-y-auto rounded-xl border">
                         {categories.map((cat) => {
                             const isEditing = editingCatId === cat.id;
+                            const cm = colorMeta(cat.color);
                             return (
                                 <div key={cat.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
                                     {isEditing ? (
@@ -1621,15 +1566,11 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
                                     ) : (
                                         <>
                                             <div className="flex min-w-0 items-center gap-2">
-                                                <Badge
-                                                    variant="outline"
-                                                    className={`rounded-md px-2 py-0.5 text-xs font-bold ${categoryBadgeClass(cat.color)}`}
-                                                >
+                                                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${cm.soft}`}>
+                                                    <span className={`h-2 w-2 rounded-full ${cm.dot}`} />
                                                     {cat.name}
-                                                </Badge>
-                                                <span className="text-muted-foreground font-mono text-[11px]">
-                                                    {cat.entriesCount} {cat.entriesCount === 1 ? 'entry' : 'entries'}
                                                 </span>
+                                                <span className="text-muted-foreground font-mono text-[11px]">{cat.entriesCount}</span>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-1">
                                                 <Button
@@ -1676,7 +1617,7 @@ export default function AdminOtherHisab({ entries, categories, partySummaries, s
                         </DialogTitle>
                         <DialogDescription className="text-sm">
                             {deleteCatTarget && deleteCatTarget.entriesCount > 0
-                                ? `${deleteCatTarget.entriesCount} existing entry(ies) use this category. Choose where to move them (your entries are never deleted).`
+                                ? `${deleteCatTarget.entriesCount} entry(ies) use this category. Choose where to move them (entries are never deleted).`
                                 : 'Remove this category from your Other Hisab list?'}
                         </DialogDescription>
                     </DialogHeader>
