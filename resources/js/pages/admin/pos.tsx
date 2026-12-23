@@ -9,7 +9,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { type AutoProduct } from '@/data/products';
@@ -78,7 +77,11 @@ interface BillableRecord {
     paidAmount: number;
     dueAmount: number;
     discount: number;
+    linkedInvoiceId?: number | null;
     linkedInvoiceCode: string;
+    linkedInvoiceStatus?: string;
+    linkedInvoiceTotal?: number;
+    linkedInvoiceDue?: number;
     createdAt: string;
     items: BillableLineItem[];
 }
@@ -145,6 +148,7 @@ interface AdminPosProps {
     products: AutoProduct[];
     services?: PosServiceOption[];
     billableRecords?: BillableRecord[];
+    linkedInvoicesMap?: Record<number, PosInvoiceRecord>;
     initialSource?: { sourceType: string; sourceId: number } | null;
     recentInvoices: PosInvoiceRecord[];
     todayStats: PosStats;
@@ -198,6 +202,7 @@ export default function AdminPos({
     products,
     services = [],
     billableRecords = [],
+    linkedInvoicesMap = {},
     initialSource = null,
     recentInvoices,
     todayStats,
@@ -207,6 +212,7 @@ export default function AdminPos({
     const totals = overallStats ?? todayStats;
 
     const [activeTab, setActiveTab] = useState<PickerTab>('parts');
+    const [queueFilter, setQueueFilter] = useState<'pending' | 'settled'>('pending');
     const [search, setSearch] = useState('');
     const [invoiceSearch, setInvoiceSearch] = useState('');
     const [linkedSource, setLinkedSource] = useState<BillableRecord | null>(null);
@@ -245,41 +251,85 @@ export default function AdminPos({
         }
     }, [pageProps.flash?.posInvoice]);
 
-    const loadSourceIntoBill = useCallback((record: BillableRecord) => {
-        if (saleRequestRef.current) return;
-
-        setLinkedSource(record);
-        setCustomerName(record.customerName);
-        setCustomerPhone(record.customerPhone);
-        setCustomerEmail(record.customerEmail);
-        setEmailAutoFilled(Boolean(record.customerEmail));
-        setSendEmail(true);
-        setDiscountType('fixed');
-        setDiscount(record.discount > 0 ? String(record.discount) : '');
-        setDiscountPercent('');
-        setPaidAmount('');
-        setPaymentMethod('cash');
-        setNotes(`Billed against ${record.referenceCode}`);
-        setShowNotes(false);
-        setSearch('');
-
-        setCart(
-            record.items.map((item, idx) => ({
-                key: `src-${record.sourceType}-${record.sourceId}-${idx}-${Date.now()}`,
-                productId: item.productId,
-                itemType: item.itemType,
-                itemName: item.itemName,
-                sku: item.sku,
-                unitPrice: item.unitPrice,
-                priceInput: item.unitPrice > 0 ? String(item.unitPrice) : '',
-                quantity: Math.max(1, item.quantity),
-                maxStock: null,
-                deductStock: item.deductStock,
-            })),
-        );
-
-        toast.success(`Loaded ${record.referenceCode} into bill.`);
+    const isPendingBilling = useCallback((rec: BillableRecord): boolean => {
+        return !rec.linkedInvoiceCode && rec.paymentStatus !== 'paid';
     }, []);
+
+    const openLinkedReceipt = useCallback(
+        (rec: BillableRecord) => {
+            const fromMap = rec.linkedInvoiceId ? linkedInvoicesMap[rec.linkedInvoiceId] : undefined;
+            const found =
+                fromMap ??
+                recentInvoices.find(
+                    (inv) => (rec.linkedInvoiceId && inv.id === rec.linkedInvoiceId) || (rec.linkedInvoiceCode && inv.invoiceCode === rec.linkedInvoiceCode),
+                );
+            if (found) {
+                setReceiptInvoice(found);
+            } else {
+                toast.info(`Billed under ${rec.linkedInvoiceCode}. Find it in Recent Invoices below.`);
+            }
+        },
+        [linkedInvoicesMap, recentInvoices],
+    );
+
+    const collectLinkedDue = useCallback((rec: BillableRecord) => {
+        if (!rec.linkedInvoiceId || !rec.linkedInvoiceTotal) return;
+        router.patch(
+            `/admin/pos/${rec.linkedInvoiceId}/payment`,
+            { paid_amount: rec.linkedInvoiceTotal },
+            { preserveScroll: true },
+        );
+    }, []);
+
+    const loadSourceIntoBill = useCallback(
+        (record: BillableRecord) => {
+            if (saleRequestRef.current) return;
+
+            if (record.linkedInvoiceCode) {
+                openLinkedReceipt(record);
+                toast.info(`${record.referenceCode} is already billed under ${record.linkedInvoiceCode}.`);
+                return;
+            }
+
+            if (record.paymentStatus === 'paid') {
+                toast.info(`${record.referenceCode} is already marked Paid.`);
+                return;
+            }
+
+            setLinkedSource(record);
+            setCustomerName(record.customerName);
+            setCustomerPhone(record.customerPhone);
+            setCustomerEmail(record.customerEmail);
+            setEmailAutoFilled(Boolean(record.customerEmail));
+            setSendEmail(true);
+            setDiscountType('fixed');
+            setDiscount(record.discount > 0 ? String(record.discount) : '');
+            setDiscountPercent('');
+            setPaidAmount('');
+            setPaymentMethod('cash');
+            setNotes(`Billed against ${record.referenceCode}`);
+            setShowNotes(false);
+            setSearch('');
+
+            setCart(
+                record.items.map((item, idx) => ({
+                    key: `src-${record.sourceType}-${record.sourceId}-${idx}-${Date.now()}`,
+                    productId: item.productId,
+                    itemType: item.itemType,
+                    itemName: item.itemName,
+                    sku: item.sku,
+                    unitPrice: item.unitPrice,
+                    priceInput: item.unitPrice > 0 ? String(item.unitPrice) : '',
+                    quantity: Math.max(1, item.quantity),
+                    maxStock: null,
+                    deductStock: item.deductStock,
+                })),
+            );
+
+            toast.success(`Loaded ${record.referenceCode} into bill.`);
+        },
+        [openLinkedReceipt],
+    );
 
     useEffect(() => {
         if (initialSourceLoadedRef.current || !initialSource) return;
@@ -313,6 +363,10 @@ export default function AdminPos({
         () => billableRecords.filter((r) => r.sourceType === 'job_card' || r.sourceType === 'booking'),
         [billableRecords],
     );
+
+    const pendingOrderCount = useMemo(() => orderRecords.filter(isPendingBilling).length, [orderRecords, isPendingBilling]);
+    const pendingRentCount = useMemo(() => rentRecords.filter(isPendingBilling).length, [rentRecords, isPendingBilling]);
+    const pendingWorkshopCount = useMemo(() => workshopRecords.filter(isPendingBilling).length, [workshopRecords, isPendingBilling]);
 
     // Smart cross-tab match when typing an Order/Rent/JobCard/Booking ID or phone inside the single search box
     const instantIdMatches = useMemo(() => {
@@ -581,80 +635,174 @@ export default function AdminPos({
         );
     };
 
-    const renderBillableList = (records: BillableRecord[], emptyText: string) => {
-        if (records.length === 0) {
-            return <DataListEmpty>{emptyText}</DataListEmpty>;
+    const renderBillableAction = (rec: BillableRecord, compact = false) => {
+        const pending = isPendingBilling(rec);
+        const isSelected = linkedSource?.sourceType === rec.sourceType && linkedSource?.sourceId === rec.sourceId;
+
+        if (pending) {
+            return (
+                <Button
+                    type="button"
+                    size="sm"
+                    variant={isSelected ? 'secondary' : 'default'}
+                    disabled={submitting}
+                    onClick={() => loadSourceIntoBill(rec)}
+                    className={compact ? 'h-7 gap-1 rounded-lg px-2.5 text-xs font-bold' : 'h-8 gap-1 rounded-lg px-3 text-xs font-bold'}
+                >
+                    <Link2 className="h-3 w-3" />
+                    {isSelected ? 'Loaded' : 'Load'}
+                </Button>
+            );
+        }
+
+        if (rec.linkedInvoiceId) {
+            const hasDue = (rec.linkedInvoiceDue ?? 0) > 0;
+            return (
+                <div className="flex items-center gap-1.5">
+                    {hasDue && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="default"
+                            disabled={submitting}
+                            onClick={() => collectLinkedDue(rec)}
+                            className={compact ? 'h-7 gap-1 rounded-lg px-2 text-xs font-bold' : 'h-8 gap-1 rounded-lg px-2.5 text-xs font-bold'}
+                        >
+                            <CheckCircle2 className="h-3 w-3" />
+                            Collect ৳{(rec.linkedInvoiceDue ?? 0).toLocaleString()}
+                        </Button>
+                    )}
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => openLinkedReceipt(rec)}
+                        className={compact ? 'h-7 gap-1 rounded-lg px-2.5 text-xs font-bold' : 'h-8 gap-1 rounded-lg px-3 text-xs font-bold'}
+                    >
+                        <Printer className="h-3 w-3" />
+                        Receipt
+                    </Button>
+                </div>
+            );
         }
 
         return (
-            <div className="max-h-[460px] space-y-2 overflow-y-auto pr-0.5">
-                {records.map((rec) => {
-                    const isSelected = linkedSource?.sourceType === rec.sourceType && linkedSource?.sourceId === rec.sourceId;
-                    const badge = sourceBadgeMeta(rec.sourceType);
-                    return (
-                        <div
-                            key={`${rec.sourceType}-${rec.sourceId}`}
-                            className={`flex flex-col justify-between gap-2.5 rounded-xl border px-3.5 py-3 transition-colors @lg/picker:flex-row @lg/picker:items-center ${
-                                isSelected ? 'border-primary bg-primary/[0.04]' : 'border-border bg-background hover:border-primary/40'
-                            }`}
-                        >
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="text-primary font-mono text-xs font-extrabold">{rec.referenceCode}</span>
-                                    <Badge variant="outline" className={`rounded-md px-1.5 py-0 text-[10px] font-semibold ${badge.className}`}>
-                                        {badge.label}
-                                    </Badge>
-                                    <Badge
-                                        variant={rec.paymentStatus === 'paid' ? 'soft' : rec.paymentStatus === 'partial' ? 'secondary' : 'outline'}
-                                        className="rounded-md px-1.5 py-0 text-[10px] font-semibold capitalize"
-                                    >
-                                        {rec.paymentStatus.replace('_', ' ')}
-                                    </Badge>
-                                    {rec.linkedInvoiceCode && (
-                                        <Badge variant="secondary" className="rounded-md px-1.5 py-0 font-mono text-[10px] font-semibold">
-                                            {rec.linkedInvoiceCode}
-                                        </Badge>
-                                    )}
-                                </div>
-                                <p className="text-foreground truncate text-sm font-bold">{rec.title}</p>
-                                <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-                                    <span className="text-foreground/90 font-medium">{rec.customerName}</span>
-                                    {rec.customerPhone && <span className="font-mono">{rec.customerPhone}</span>}
-                                    {rec.customerEmail && (
-                                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                                            <Mail className="h-3 w-3" />
-                                            {rec.customerEmail}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
+            <Badge
+                variant="outline"
+                className="rounded-lg border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400"
+            >
+                <CheckCircle2 className="mr-1 h-3 w-3" />
+                Paid
+            </Badge>
+        );
+    };
 
-                            <div className="flex shrink-0 items-center justify-between gap-3 @lg/picker:justify-end">
-                                <div className="text-left @lg/picker:text-right">
-                                    <p className="text-primary font-mono text-sm font-extrabold tabular-nums">
-                                        {rec.totalAmount > 0 ? `৳${rec.totalAmount.toLocaleString()}` : 'Custom'}
-                                    </p>
-                                    {rec.dueAmount > 0 && (
-                                        <p className="text-destructive font-mono text-[11px] font-semibold tabular-nums">
-                                            Due ৳{rec.dueAmount.toLocaleString()}
-                                        </p>
-                                    )}
-                                </div>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant={isSelected ? 'secondary' : 'default'}
-                                    disabled={submitting}
-                                    onClick={() => loadSourceIntoBill(rec)}
-                                    className="h-8 gap-1 rounded-lg px-3 text-xs font-bold"
-                                >
-                                    <Link2 className="h-3.5 w-3.5" />
-                                    {isSelected ? 'Loaded' : 'Load'}
-                                </Button>
-                            </div>
+    const renderBillableList = (allRecords: BillableRecord[], label: string) => {
+        const pendingList = allRecords.filter(isPendingBilling);
+        const settledList = allRecords.filter((r) => !isPendingBilling(r));
+        const isSearching = search.trim() !== '';
+        const visibleRecords = isSearching ? allRecords : queueFilter === 'pending' ? pendingList : settledList;
+
+        return (
+            <div className="space-y-3">
+                {!isSearching && settledList.length > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="inline-flex rounded-xl bg-slate-200/80 p-1 text-xs dark:bg-muted">
+                            <button
+                                type="button"
+                                onClick={() => setQueueFilter('pending')}
+                                className={`rounded-lg px-3 py-1.5 font-bold transition-all ${
+                                    queueFilter === 'pending'
+                                        ? 'bg-slate-900 text-white shadow-xs dark:bg-card dark:text-foreground'
+                                        : 'text-slate-600 hover:text-slate-900 dark:text-muted-foreground dark:hover:text-foreground'
+                                }`}
+                            >
+                                Pending ({pendingList.length})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setQueueFilter('settled')}
+                                className={`rounded-lg px-3 py-1.5 font-bold transition-all ${
+                                    queueFilter === 'settled'
+                                        ? 'bg-slate-900 text-white shadow-xs dark:bg-card dark:text-foreground'
+                                        : 'text-slate-600 hover:text-slate-900 dark:text-muted-foreground dark:hover:text-foreground'
+                                }`}
+                            >
+                                Billed / Paid ({settledList.length})
+                            </button>
                         </div>
-                    );
-                })}
+                    </div>
+                )}
+
+                {visibleRecords.length === 0 ? (
+                    <DataListEmpty>
+                        {isSearching
+                            ? `No ${label} match your search.`
+                            : queueFilter === 'pending'
+                              ? `All ${label} are billed & settled.`
+                              : `No billed or paid ${label} yet.`}
+                    </DataListEmpty>
+                ) : (
+                    <div className="max-h-[440px] space-y-2 overflow-y-auto pr-0.5">
+                        {visibleRecords.map((rec) => {
+                            const isSelected = linkedSource?.sourceType === rec.sourceType && linkedSource?.sourceId === rec.sourceId;
+                            const badge = sourceBadgeMeta(rec.sourceType);
+                            return (
+                                <div
+                                    key={`${rec.sourceType}-${rec.sourceId}`}
+                                    className={`flex flex-col justify-between gap-2.5 rounded-xl border px-3.5 py-3 transition-colors @lg/picker:flex-row @lg/picker:items-center ${
+                                        isSelected ? 'border-primary bg-primary/[0.04]' : 'border-border bg-background hover:border-primary/40'
+                                    }`}
+                                >
+                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <span className="text-primary font-mono text-xs font-extrabold">{rec.referenceCode}</span>
+                                            <Badge variant="outline" className={`rounded-md px-1.5 py-0 text-[10px] font-semibold ${badge.className}`}>
+                                                {badge.label}
+                                            </Badge>
+                                            <Badge
+                                                variant={rec.paymentStatus === 'paid' ? 'soft' : rec.paymentStatus === 'partial' ? 'secondary' : 'outline'}
+                                                className="rounded-md px-1.5 py-0 text-[10px] font-semibold capitalize"
+                                            >
+                                                {rec.paymentStatus.replace('_', ' ')}
+                                            </Badge>
+                                            {rec.linkedInvoiceCode && (
+                                                <Badge variant="secondary" className="rounded-md px-1.5 py-0 font-mono text-[10px] font-semibold">
+                                                    {rec.linkedInvoiceCode}
+                                                </Badge>
+                                            )}
+                                        </div>
+                                        <p className="text-foreground truncate text-sm font-bold">{rec.title}</p>
+                                        <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+                                            <span className="text-foreground/90 font-medium">{rec.customerName}</span>
+                                            {rec.customerPhone && <span className="font-mono">{rec.customerPhone}</span>}
+                                            {rec.customerEmail && (
+                                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                                                    <Mail className="h-3 w-3" />
+                                                    {rec.customerEmail}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="flex shrink-0 items-center justify-between gap-3 @lg/picker:justify-end">
+                                        <div className="text-left @lg/picker:text-right">
+                                            <p className="text-primary font-mono text-sm font-extrabold tabular-nums">
+                                                {rec.totalAmount > 0 ? `৳${rec.totalAmount.toLocaleString()}` : 'Custom'}
+                                            </p>
+                                            {rec.dueAmount > 0 && (
+                                                <p className="text-destructive font-mono text-[11px] font-semibold tabular-nums">
+                                                    Due ৳{rec.dueAmount.toLocaleString()}
+                                                </p>
+                                            )}
+                                        </div>
+                                        {renderBillableAction(rec)}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         );
     };
@@ -662,9 +810,9 @@ export default function AdminPos({
     const pickerTabs: { id: PickerTab; label: string; count: number; icon: typeof Package }[] = [
         { id: 'parts', label: 'Parts', count: products.length, icon: Package },
         { id: 'services', label: 'Services', count: services.length, icon: Wrench },
-        { id: 'orders', label: 'Orders', count: orderRecords.length, icon: ShoppingBag },
-        { id: 'rentals', label: 'Rentals', count: rentRecords.length, icon: Car },
-        { id: 'workshop', label: 'Workshop', count: workshopRecords.length, icon: ClipboardList },
+        { id: 'orders', label: 'Orders', count: pendingOrderCount, icon: ShoppingBag },
+        { id: 'rentals', label: 'Rentals', count: pendingRentCount, icon: Car },
+        { id: 'workshop', label: 'Workshop', count: pendingWorkshopCount, icon: ClipboardList },
     ];
 
     return (
@@ -676,34 +824,36 @@ export default function AdminPos({
                 <DashboardPageHeader className="items-start gap-3 sm:items-center">
                     <DashboardPageTitle>POS Counter</DashboardPageTitle>
 
-                    <div className="bg-card border-border/80 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border px-4 py-2 text-xs shadow-2xs">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border border-slate-800/80 bg-slate-900 px-4 py-2.5 text-xs text-slate-200 shadow-sm dark:border-border dark:bg-slate-950">
                         <div className="flex items-baseline gap-1.5">
-                            <span className="text-muted-foreground font-medium">Total Sold</span>
-                            <span className="text-primary font-mono text-sm font-extrabold tabular-nums">
+                            <span className="font-medium text-slate-400">Total Sold</span>
+                            <span className="font-mono text-sm font-extrabold text-white tabular-nums">
                                 ৳{totals.salesTotal.toLocaleString()}
                             </span>
-                            <span className="text-muted-foreground font-mono text-[11px]">({totals.count})</span>
+                            <span className="rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-300">
+                                {totals.count} {totals.count === 1 ? 'bill' : 'bills'}
+                            </span>
                         </div>
-                        <span className="bg-border hidden h-3.5 w-px sm:inline-block" aria-hidden="true" />
+                        <span className="hidden h-3.5 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
                         <div className="flex items-baseline gap-1.5">
-                            <span className="text-muted-foreground font-medium">Today</span>
-                            <span className="text-foreground font-mono text-sm font-bold tabular-nums">
+                            <span className="font-medium text-slate-400">Today</span>
+                            <span className="font-mono text-sm font-bold text-slate-100 tabular-nums">
                                 ৳{todayStats.salesTotal.toLocaleString()}
                             </span>
                         </div>
-                        <span className="bg-border hidden h-3.5 w-px sm:inline-block" aria-hidden="true" />
+                        <span className="hidden h-3.5 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
                         <div className="flex items-baseline gap-1.5">
-                            <span className="text-muted-foreground font-medium">Collected</span>
-                            <span className="font-mono text-sm font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                            <span className="font-medium text-slate-400">Collected</span>
+                            <span className="font-mono text-sm font-bold text-emerald-400 tabular-nums">
                                 ৳{totals.collectedTotal.toLocaleString()}
                             </span>
                         </div>
                         {totals.dueTotal > 0 && (
                             <>
-                                <span className="bg-border hidden h-3.5 w-px sm:inline-block" aria-hidden="true" />
+                                <span className="hidden h-3.5 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
                                 <div className="flex items-baseline gap-1.5">
-                                    <span className="text-muted-foreground font-medium">Due</span>
-                                    <span className="text-destructive font-mono text-sm font-bold tabular-nums">
+                                    <span className="font-medium text-slate-400">Due</span>
+                                    <span className="font-mono text-sm font-bold text-rose-400 tabular-nums">
                                         ৳{totals.dueTotal.toLocaleString()}
                                     </span>
                                 </div>
@@ -716,67 +866,80 @@ export default function AdminPos({
                 <section aria-label="Counter sale workspace" className="@container/pos min-w-0">
                     <div className="grid min-w-0 items-start gap-4 @5xl/pos:grid-cols-12">
                         {/* Left: Unified Catalog & Reference Picker */}
-                        <Card variant="panel" className="@container/picker overflow-hidden @5xl/pos:col-span-7">
-                            <div className="space-y-3 p-4 sm:p-5">
-                                {/* Top Row: Tabs + Unified Search (searches catalog AND pulls ORD-/SKY-/JC-/BA- IDs) */}
-                                <div className="flex flex-col gap-2.5 @2xl/picker:flex-row @2xl/picker:items-center @2xl/picker:justify-between">
-                                    <div className="bg-muted/60 inline-flex flex-wrap gap-1 rounded-xl p-1">
-                                        {pickerTabs.map((tab) => {
-                                            const Icon = tab.icon;
-                                            const active = activeTab === tab.id;
-                                            return (
-                                                <button
-                                                    key={tab.id}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setActiveTab(tab.id);
-                                                        setSearch('');
-                                                    }}
-                                                    className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all ${
+                        <Card variant="panel" className="@container/picker border-slate-200/90 dark:border-border overflow-hidden @5xl/pos:col-span-7">
+                            {/* Deep High-Contrast Header Band */}
+                            <div className="space-y-3 bg-gradient-to-r from-slate-900 via-slate-900 to-slate-800 px-4 py-4 text-white sm:px-5 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
+                                {/* Full-width Crisp Search Bar (no clipped placeholder) */}
+                                <div className="relative w-full">
+                                    <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                    <Input
+                                        density="comfortable"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' && instantIdMatches.length > 0) {
+                                                e.preventDefault();
+                                                loadSourceIntoBill(instantIdMatches[0]);
+                                            }
+                                        }}
+                                        placeholder="Search parts, services, or pull Order (ORD-), Rent (SKY-), Job Card (JC-), phone..."
+                                        className="h-10.5 w-full rounded-xl border-white/15 bg-white/10 pl-10 pr-9 text-sm text-white placeholder:text-slate-400 focus-visible:border-white/40 focus-visible:bg-white/15 focus-visible:ring-0"
+                                    />
+                                    {search && (
+                                        <button
+                                            type="button"
+                                            aria-label="Clear search"
+                                            onClick={() => setSearch('')}
+                                            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 text-slate-300 transition-colors hover:bg-white/15 hover:text-white"
+                                        >
+                                            <X className="h-3.5 w-3.5" />
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* High-Contrast Category Tabs */}
+                                <div className="flex flex-wrap gap-1.5 rounded-xl bg-black/25 p-1">
+                                    {pickerTabs.map((tab) => {
+                                        const Icon = tab.icon;
+                                        const active = activeTab === tab.id;
+                                        const isPendingQueueTab = tab.id === 'orders' || tab.id === 'rentals' || tab.id === 'workshop';
+                                        const hasPendingAlert = isPendingQueueTab && tab.count > 0;
+                                        return (
+                                            <button
+                                                key={tab.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setActiveTab(tab.id);
+                                                    setQueueFilter('pending');
+                                                    setSearch('');
+                                                }}
+                                                className={`inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold whitespace-nowrap transition-all sm:flex-none sm:px-3 ${
+                                                    active
+                                                        ? 'bg-primary text-white shadow-sm ring-1 ring-white/15'
+                                                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                                                }`}
+                                            >
+                                                <Icon className="h-3.5 w-3.5 shrink-0" />
+                                                <span>{tab.label}</span>
+                                                <span
+                                                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-extrabold ${
                                                         active
-                                                            ? 'bg-card text-primary shadow-xs'
-                                                            : 'text-muted-foreground hover:text-foreground'
+                                                            ? 'bg-white/25 text-white'
+                                                            : hasPendingAlert
+                                                              ? 'bg-amber-400/20 text-amber-300'
+                                                              : 'bg-white/10 text-slate-300'
                                                     }`}
                                                 >
-                                                    <Icon className="h-3.5 w-3.5" />
-                                                    <span>{tab.label}</span>
-                                                    <span className="font-mono text-[10px] opacity-70">{tab.count}</span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-
-                                    <div className="relative w-full @2xl/picker:w-64 @2xl/picker:shrink-0">
-                                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                                        <Input
-                                            density="comfortable"
-                                            value={search}
-                                            onChange={(e) => setSearch(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' && instantIdMatches.length > 0) {
-                                                    e.preventDefault();
-                                                    loadSourceIntoBill(instantIdMatches[0]);
-                                                }
-                                            }}
-                                            placeholder="Search item or ORD- / SKY- / JC- ID..."
-                                            className="h-10 pl-9 pr-8 text-sm"
-                                        />
-                                        {search && (
-                                            <button
-                                                type="button"
-                                                aria-label="Clear search"
-                                                onClick={() => setSearch('')}
-                                                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2"
-                                            >
-                                                <X className="h-3.5 w-3.5" />
+                                                    {tab.count}
+                                                </span>
                                             </button>
-                                        )}
-                                    </div>
+                                        );
+                                    })}
                                 </div>
 
                                 {/* Instant Cross-Tab Match Banner when typing an Order/Rent/JobCard/Booking ID or phone */}
                                 {instantIdMatches.length > 0 && (
-                                    <div className="border-primary/25 bg-primary/[0.04] divide-border/60 divide-y rounded-xl border">
+                                    <div className="divide-y divide-white/10 rounded-xl border border-white/15 bg-slate-950/70">
                                         {instantIdMatches.map((match) => {
                                             const badge = sourceBadgeMeta(match.sourceType);
                                             return (
@@ -785,78 +948,80 @@ export default function AdminPos({
                                                     className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
                                                 >
                                                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-                                                        <span className="text-primary font-mono font-extrabold">{match.referenceCode}</span>
+                                                        <span className="font-mono font-extrabold text-rose-300">{match.referenceCode}</span>
                                                         <Badge
                                                             variant="outline"
                                                             className={`rounded-md px-1.5 py-0 text-[10px] font-semibold ${badge.className}`}
                                                         >
                                                             {badge.label}
                                                         </Badge>
-                                                        <span className="text-foreground font-semibold">{match.customerName}</span>
-                                                        <span className="text-muted-foreground truncate">· {match.title}</span>
+                                                        {match.linkedInvoiceCode && (
+                                                            <Badge variant="secondary" className="rounded-md px-1.5 py-0 font-mono text-[10px]">
+                                                                {match.linkedInvoiceCode}
+                                                            </Badge>
+                                                        )}
+                                                        <span className="font-semibold text-white">{match.customerName}</span>
+                                                        <span className="truncate text-slate-300">· {match.title}</span>
                                                     </div>
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        onClick={() => loadSourceIntoBill(match)}
-                                                        className="h-7 gap-1 rounded-lg px-2.5 text-xs font-bold"
-                                                    >
-                                                        <Link2 className="h-3 w-3" />
-                                                        Load
-                                                    </Button>
+                                                    {renderBillableAction(match, true)}
                                                 </div>
                                             );
                                         })}
                                     </div>
                                 )}
+                            </div>
 
-                                {/* Compact Quick Custom Service / Labor Row */}
-                                {(activeTab === 'parts' || activeTab === 'services') && (
-                                    <div className="flex min-w-0 flex-col gap-2 @lg/picker:flex-row @lg/picker:items-center">
+                            {/* Anchored Custom Service / Labor Quick-Add Bar */}
+                            {(activeTab === 'parts' || activeTab === 'services') && (
+                                <div className="border-border bg-slate-100/80 flex min-w-0 flex-col gap-2 border-b px-4 py-3 sm:px-5 @lg/picker:flex-row @lg/picker:items-center dark:bg-muted/35">
+                                    <Input
+                                        density="comfortable"
+                                        value={customName}
+                                        onChange={(e) => setCustomName(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                addCustomItemToCart();
+                                            }
+                                        }}
+                                        placeholder="+ Custom service or labor (e.g. Oil Change Labor, Scanning)..."
+                                        className="bg-background border-slate-300/80 dark:border-border h-9.5 min-w-0 flex-1 text-sm"
+                                    />
+                                    <div className="flex gap-2">
                                         <Input
                                             density="comfortable"
-                                            value={customName}
-                                            onChange={(e) => setCustomName(e.target.value)}
+                                            type="number"
+                                            min={0}
+                                            value={customPrice}
+                                            onChange={(e) => setCustomPrice(e.target.value)}
                                             onKeyDown={(e) => {
                                                 if (e.key === 'Enter') {
                                                     e.preventDefault();
                                                     addCustomItemToCart();
                                                 }
                                             }}
-                                            placeholder="+ Quick custom service or labor..."
-                                            className="bg-muted/30 h-10 min-w-0 flex-1 text-sm"
+                                            placeholder="৳ Price"
+                                            className="bg-background border-slate-300/80 dark:border-border h-9.5 w-28 font-mono text-sm"
                                         />
-                                        <div className="flex gap-2">
-                                            <Input
-                                                density="comfortable"
-                                                type="number"
-                                                min={0}
-                                                value={customPrice}
-                                                onChange={(e) => setCustomPrice(e.target.value)}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter') {
-                                                        e.preventDefault();
-                                                        addCustomItemToCart();
-                                                    }
-                                                }}
-                                                placeholder="৳ Price"
-                                                className="bg-muted/30 h-10 w-28 font-mono text-sm"
-                                            />
-                                            <Button type="button" variant="secondary" onClick={addCustomItemToCart} className="h-10 gap-1 px-3.5 text-xs font-bold">
-                                                <Plus className="h-3.5 w-3.5" />
-                                                Add
-                                            </Button>
-                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="default"
+                                            onClick={addCustomItemToCart}
+                                            className="h-9.5 gap-1 rounded-xl px-4 text-xs font-bold"
+                                        >
+                                            <Plus className="h-3.5 w-3.5" />
+                                            Add
+                                        </Button>
                                     </div>
-                                )}
-                            </div>
-                            <Separator />
+                                </div>
+                            )}
+
                             <CardContent className="p-4 sm:p-5">
                                 {activeTab === 'parts' &&
                                     (filteredProducts.length === 0 ? (
                                         <DataListEmpty>No parts match your search.</DataListEmpty>
                                     ) : (
-                                        <div className="grid max-h-[460px] min-w-0 gap-2 overflow-y-auto pr-0.5 @xl/picker:grid-cols-2">
+                                        <div className="grid max-h-[460px] min-w-0 gap-2.5 overflow-y-auto pr-0.5 @xl/picker:grid-cols-2">
                                             {filteredProducts.map((product) => {
                                                 const stock = product.stockQty ?? 0;
                                                 const inCart = product.id ? (productQtyInCart.get(product.id) ?? 0) : 0;
@@ -868,29 +1033,40 @@ export default function AdminPos({
                                                         type="button"
                                                         disabled={submitting || stock <= 0}
                                                         onClick={() => addProductToCart(product)}
-                                                        className={`h-auto min-h-15 w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-left whitespace-normal shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                                                        className={`h-auto min-h-16 w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3.5 py-3 text-left whitespace-normal shadow-none transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                                                             inCart > 0
-                                                                ? 'border-primary/50 bg-primary/[0.03]'
-                                                                : 'border-border bg-background hover:border-primary/40 hover:bg-muted/20'
+                                                                ? 'border-primary bg-primary/[0.05] ring-primary/20 ring-1'
+                                                                : 'border-slate-200/90 bg-background hover:border-primary/50 hover:bg-slate-50/80 dark:border-border dark:hover:bg-muted/30'
                                                         }`}
                                                     >
-                                                        <div className="min-w-0 space-y-0.5">
+                                                        <div className="min-w-0 space-y-1">
                                                             <p className="text-foreground truncate text-sm font-bold">{product.name}</p>
-                                                            <div className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
-                                                                <span className="font-mono">{product.sku}</span>
-                                                                <span>·</span>
-                                                                <span className={stock <= 5 ? 'font-bold text-amber-600' : ''}>Stock {stock}</span>
+                                                            <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+                                                                <span className="bg-muted rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold">
+                                                                    {product.sku}
+                                                                </span>
+                                                                <span
+                                                                    className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
+                                                                        stock <= 0
+                                                                            ? 'bg-rose-500/10 text-rose-600'
+                                                                            : stock <= 5
+                                                                              ? 'bg-amber-500/12 text-amber-700 dark:text-amber-400'
+                                                                              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                                                    }`}
+                                                                >
+                                                                    Stock: {stock}
+                                                                </span>
                                                             </div>
                                                         </div>
-                                                        <div className="flex shrink-0 items-center gap-1.5">
-                                                            {inCart > 0 && (
-                                                                <span className="bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-extrabold">
-                                                                    ×{inCart}
-                                                                </span>
-                                                            )}
+                                                        <div className="flex shrink-0 flex-col items-end gap-1">
                                                             <span className="text-primary font-mono text-sm font-extrabold tabular-nums">
                                                                 {product.price}
                                                             </span>
+                                                            {inCart > 0 && (
+                                                                <span className="bg-primary text-primary-foreground rounded-full px-2 py-0.5 font-mono text-[10px] leading-none font-extrabold">
+                                                                    ×{inCart} in bill
+                                                                </span>
+                                                            )}
                                                         </div>
                                                     </Button>
                                                 );
@@ -902,7 +1078,7 @@ export default function AdminPos({
                                     (filteredServices.length === 0 ? (
                                         <DataListEmpty>No active workshop services found.</DataListEmpty>
                                     ) : (
-                                        <div className="grid max-h-[460px] min-w-0 gap-2 overflow-y-auto pr-0.5 @xl/picker:grid-cols-2">
+                                        <div className="grid max-h-[460px] min-w-0 gap-2.5 overflow-y-auto pr-0.5 @xl/picker:grid-cols-2">
                                             {filteredServices.map((service) => (
                                                 <Button
                                                     variant="outline"
@@ -910,16 +1086,18 @@ export default function AdminPos({
                                                     type="button"
                                                     disabled={submitting}
                                                     onClick={() => addServiceToCart(service)}
-                                                    className="border-border bg-background hover:border-primary/40 hover:bg-muted/20 h-auto min-h-15 w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-left whitespace-normal shadow-none transition-colors"
+                                                    className="border-slate-200/90 bg-background hover:border-primary/50 hover:bg-slate-50/80 dark:border-border dark:hover:bg-muted/30 h-auto min-h-16 w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3.5 py-3 text-left whitespace-normal shadow-none transition-all"
                                                 >
-                                                    <div className="min-w-0 space-y-0.5">
-                                                        <p className="text-foreground flex items-center gap-1.5 truncate text-sm font-bold">
-                                                            <Wrench className="text-primary h-3.5 w-3.5 shrink-0" />
-                                                            {service.title}
-                                                        </p>
-                                                        <p className="text-muted-foreground truncate text-xs">{service.subtitle}</p>
+                                                    <div className="flex min-w-0 items-center gap-2.5">
+                                                        <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+                                                            <Wrench className="h-4 w-4" />
+                                                        </span>
+                                                        <div className="min-w-0">
+                                                            <p className="text-foreground truncate text-sm font-bold">{service.title}</p>
+                                                            <p className="text-muted-foreground truncate text-xs">{service.subtitle}</p>
+                                                        </div>
                                                     </div>
-                                                    <span className="text-primary inline-flex shrink-0 items-center gap-0.5 text-xs font-bold">
+                                                    <span className="bg-primary/10 text-primary inline-flex shrink-0 items-center gap-0.5 rounded-lg px-2.5 py-1 text-xs font-bold">
                                                         <Plus className="h-3.5 w-3.5" />
                                                         Add
                                                     </span>
@@ -928,25 +1106,27 @@ export default function AdminPos({
                                         </div>
                                     ))}
 
-                                {activeTab === 'orders' && renderBillableList(filteredOrders, 'No active product orders found.')}
+                                {activeTab === 'orders' && renderBillableList(filteredOrders, 'product orders')}
 
-                                {activeTab === 'rentals' && renderBillableList(filteredRentals, 'No active rent bookings found.')}
+                                {activeTab === 'rentals' && renderBillableList(filteredRentals, 'rent bookings')}
 
-                                {activeTab === 'workshop' &&
-                                    renderBillableList(filteredWorkshop, 'No active job cards or workshop bookings found.')}
+                                {activeTab === 'workshop' && renderBillableList(filteredWorkshop, 'job cards or workshop bookings')}
                             </CardContent>
                         </Card>
 
                         {/* Right: Clean Counter Bill & Checkout */}
-                        <Card variant="panel" className="@container/checkout overflow-hidden @5xl/pos:col-span-5">
-                            <div className="flex items-center justify-between gap-2 px-5 py-3.5">
-                                <div className="flex min-w-0 items-center gap-2">
-                                    <ShoppingCart className="text-primary h-4 w-4 shrink-0" />
-                                    <h2 className="text-base font-extrabold tracking-tight">Counter Bill</h2>
+                        <Card variant="panel" className="@container/checkout border-slate-200/90 dark:border-border overflow-hidden @5xl/pos:col-span-5">
+                            {/* Matching Deep High-Contrast Header Band */}
+                            <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-slate-900 to-slate-800 px-5 py-3.5 text-white dark:from-slate-950 dark:to-slate-900">
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                    <span className="bg-primary flex size-8 shrink-0 items-center justify-center rounded-lg text-white shadow-xs">
+                                        <ShoppingCart className="h-4 w-4" />
+                                    </span>
+                                    <h2 className="text-base font-extrabold tracking-tight text-white">Counter Bill</h2>
                                     {cart.length > 0 && (
-                                        <Badge variant="secondary" className="rounded-full px-2 py-0 font-mono text-xs font-bold">
+                                        <span className="rounded-full bg-white/15 px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                                             {cart.length}
-                                        </Badge>
+                                        </span>
                                     )}
                                 </div>
                                 {(cart.length > 0 || linkedSource) && (
@@ -956,7 +1136,7 @@ export default function AdminPos({
                                         size="sm"
                                         disabled={submitting}
                                         onClick={resetBill}
-                                        className="text-muted-foreground hover:text-destructive h-8 px-2 text-xs font-semibold"
+                                        className="h-8 rounded-lg px-2.5 text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white"
                                     >
                                         Clear
                                     </Button>
@@ -964,7 +1144,7 @@ export default function AdminPos({
                             </div>
 
                             {linkedSource && (
-                                <div className="border-border bg-primary/[0.04] flex items-center justify-between gap-2 border-t px-5 py-2 text-xs">
+                                <div className="border-primary/20 bg-primary/[0.06] flex items-center justify-between gap-2 border-b px-5 py-2.5 text-xs">
                                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                         <Link2 className="text-primary h-3.5 w-3.5 shrink-0" />
                                         <Badge
@@ -987,7 +1167,6 @@ export default function AdminPos({
                                 </div>
                             )}
 
-                            <Separator />
                             <CardContent className="p-0">
                                 <form onSubmit={completeSale} aria-busy={submitting}>
                                     <fieldset disabled={submitting} className="min-w-0">
@@ -1146,19 +1325,19 @@ export default function AdminPos({
                                                         }}
                                                         disabled={submitting}
                                                         aria-label="Discount type"
-                                                        className="bg-muted/80 gap-0.5 rounded-lg p-0.5"
+                                                        className="gap-0.5 rounded-lg bg-slate-200/85 p-0.5 dark:bg-muted"
                                                     >
                                                         <ToggleGroupItem
                                                             value="fixed"
                                                             aria-label="Discount in taka"
-                                                            className="data-[state=on]:bg-card data-[state=on]:text-primary h-7 rounded-md px-2.5 text-xs font-bold data-[state=on]:shadow-2xs"
+                                                            className="data-[state=on]:bg-slate-900 data-[state=on]:text-white dark:data-[state=on]:bg-card dark:data-[state=on]:text-primary h-7 rounded-md px-2.5 text-xs font-bold data-[state=on]:shadow-2xs"
                                                         >
                                                             ৳
                                                         </ToggleGroupItem>
                                                         <ToggleGroupItem
                                                             value="percentage"
                                                             aria-label="Discount in percent"
-                                                            className="data-[state=on]:bg-card data-[state=on]:text-primary h-7 rounded-md px-2.5 text-xs font-bold data-[state=on]:shadow-2xs"
+                                                            className="data-[state=on]:bg-slate-900 data-[state=on]:text-white dark:data-[state=on]:bg-card dark:data-[state=on]:text-primary h-7 rounded-md px-2.5 text-xs font-bold data-[state=on]:shadow-2xs"
                                                         >
                                                             %
                                                         </ToggleGroupItem>
@@ -1208,7 +1387,7 @@ export default function AdminPos({
                                             {/* 1-Tap Payment Method Pills + Paid Input */}
                                             <div className="space-y-2">
                                                 <Label className="text-xs font-semibold">Payment</Label>
-                                                <div className="grid grid-cols-5 gap-1">
+                                                <div className="grid grid-cols-5 gap-1.5 rounded-xl bg-slate-200/75 p-1 dark:bg-muted/70">
                                                     {PAYMENT_OPTIONS.map((opt) => {
                                                         const active = paymentMethod === opt.value;
                                                         return (
@@ -1216,10 +1395,10 @@ export default function AdminPos({
                                                                 key={opt.value}
                                                                 type="button"
                                                                 onClick={() => setPaymentMethod(opt.value)}
-                                                                className={`h-9 rounded-lg border text-xs font-bold transition-colors ${
+                                                                className={`h-8.5 rounded-lg text-xs font-bold transition-all ${
                                                                     active
-                                                                        ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
-                                                                        : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
+                                                                        ? 'bg-slate-900 text-white shadow-xs dark:bg-primary dark:text-primary-foreground'
+                                                                        : 'text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-muted-foreground dark:hover:bg-background/60 dark:hover:text-foreground'
                                                                 }`}
                                                             >
                                                                 {opt.label}
@@ -1265,25 +1444,27 @@ export default function AdminPos({
                                                 )}
                                             </div>
 
-                                            {/* Totals & Action */}
-                                            <div className="border-border bg-muted/30 space-y-1 rounded-xl border px-3.5 py-2.5 text-sm">
-                                                <div className="flex justify-between text-xs">
-                                                    <span className="text-muted-foreground">Subtotal</span>
-                                                    <span className="font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
+                                            {/* High-Contrast Totals Summary */}
+                                            <div className="space-y-1.5 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xs dark:bg-slate-950">
+                                                <div className="flex justify-between text-xs text-slate-300">
+                                                    <span>Subtotal</span>
+                                                    <span className="font-mono font-semibold text-slate-100">৳{subtotal.toLocaleString()}</span>
                                                 </div>
                                                 {discountNum > 0 && (
-                                                    <div className="flex justify-between text-xs text-emerald-600 dark:text-emerald-400">
+                                                    <div className="flex justify-between text-xs text-emerald-400">
                                                         <span>Discount</span>
                                                         <span className="font-mono font-semibold">-৳{discountNum.toLocaleString()}</span>
                                                     </div>
                                                 )}
-                                                <Separator className="my-1" />
-                                                <div className="flex justify-between text-base font-extrabold">
+                                                <div className="my-1.5 h-px bg-white/15" />
+                                                <div className="flex items-baseline justify-between text-base font-extrabold">
                                                     <span>Net Payable</span>
-                                                    <span className="text-primary font-mono tabular-nums">৳{totalAmount.toLocaleString()}</span>
+                                                    <span className="font-mono text-lg text-white tabular-nums">
+                                                        ৳{totalAmount.toLocaleString()}
+                                                    </span>
                                                 </div>
                                                 {liveDue > 0 && (
-                                                    <div className="text-destructive flex justify-between text-xs font-bold">
+                                                    <div className="flex justify-between text-xs font-bold text-amber-300">
                                                         <span>Balance Due</span>
                                                         <span className="font-mono tabular-nums">৳{liveDue.toLocaleString()}</span>
                                                     </div>
@@ -1320,20 +1501,24 @@ export default function AdminPos({
                 </section>
 
                 {/* Recent POS Invoices */}
-                <Card variant="panel" className="overflow-hidden">
-                    <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                        <h2 className="text-base font-extrabold tracking-tight">Recent Invoices ({filteredInvoices.length})</h2>
-                        <div className="relative w-full sm:w-64">
-                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                <Card variant="panel" className="border-slate-200/90 dark:border-border overflow-hidden">
+                    <div className="flex flex-col gap-3 bg-gradient-to-r from-slate-900 to-slate-800 px-5 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between dark:from-slate-950 dark:to-slate-900">
+                        <div className="flex items-center gap-2">
+                            <Receipt className="text-primary h-4 w-4" />
+                            <h2 className="text-base font-extrabold tracking-tight text-white">
+                                Recent Invoices ({filteredInvoices.length})
+                            </h2>
+                        </div>
+                        <div className="relative w-full sm:w-72">
+                            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
                             <Input
                                 value={invoiceSearch}
                                 onChange={(e) => setInvoiceSearch(e.target.value)}
                                 placeholder="Search invoice, ref, customer..."
-                                className="h-9 pl-9 text-sm"
+                                className="h-9 rounded-xl border-white/15 bg-white/10 pl-9 text-sm text-white placeholder:text-slate-400 focus-visible:border-white/40 focus-visible:bg-white/15 focus-visible:ring-0"
                             />
                         </div>
                     </div>
-                    <Separator />
                     <CardContent className="p-0">
                         {filteredInvoices.length === 0 ? (
                             <DataListEmpty>No POS invoices found.</DataListEmpty>

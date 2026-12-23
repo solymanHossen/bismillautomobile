@@ -348,7 +348,7 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                                 </SelectContent>
                                             </Select>
 
-                                            {canUsePos && jc.stage !== 'cancelled' && (
+                                            {canUsePos && jc.stage !== 'cancelled' && jc.paymentStatus !== 'paid' && (
                                                 <Button
                                                     type="button"
                                                     size="comfortable"

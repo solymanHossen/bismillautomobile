@@ -67,14 +67,19 @@ class PosController extends Controller
 
         // Map already-linked invoices by "source_type:source_id" so cashiers immediately see what's billed
         $linkedInvoicesByKey = PosInvoice::query()
+            ->with('items')
             ->whereNotNull('source_type')
             ->whereNotNull('source_id')
             ->latest()
-            ->get(['source_type', 'source_id', 'invoice_code', 'payment_status'])
+            ->get()
             ->unique(fn (PosInvoice $inv): string => "{$inv->source_type}:{$inv->source_id}")
             ->keyBy(fn (PosInvoice $inv): string => "{$inv->source_type}:{$inv->source_id}");
 
         $billableRecords = $this->buildBillableRecords($linkedInvoicesByKey);
+
+        $linkedInvoicesMap = $linkedInvoicesByKey
+            ->mapWithKeys(fn (PosInvoice $inv): array => [$inv->id => $inv->toFrontendArray()])
+            ->all();
 
         $initialSource = null;
         $reqSourceType = trim((string) $request->query('source_type', ''));
@@ -102,6 +107,7 @@ class PosController extends Controller
             'products' => $products,
             'services' => $services,
             'billableRecords' => $billableRecords,
+            'linkedInvoicesMap' => $linkedInvoicesMap,
             'initialSource' => $initialSource,
             'recentInvoices' => $recentInvoices,
             'todayStats' => [
@@ -166,6 +172,20 @@ class PosController extends Controller
             return back()->withErrors([
                 'source_id' => 'The selected Order / Rent / Job Card / Booking could not be found.',
             ]);
+        }
+
+        // Prevent duplicate POS invoices for the same linked Order / Rent / Job Card / Booking
+        if ($sourceType !== null && $sourceId !== null) {
+            $existingInvoice = PosInvoice::query()
+                ->where('source_type', $sourceType)
+                ->where('source_id', $sourceId)
+                ->first();
+
+            if ($existingInvoice) {
+                return back()->withErrors([
+                    'source_id' => "{$resolvedSource['reference']} is already billed under {$existingInvoice->invoice_code}. Use Collect Due or View Receipt on that invoice instead.",
+                ]);
+            }
         }
 
         $invoiceCode = 'INV-'.strtoupper(Str::random(6));
@@ -448,7 +468,11 @@ class PosController extends Controller
                 'paidAmount' => $paid,
                 'dueAmount' => max(0, $total - $paid),
                 'discount' => (int) ($order->discount ?? 0),
+                'linkedInvoiceId' => $linked?->id,
                 'linkedInvoiceCode' => $linked?->invoice_code ?? '',
+                'linkedInvoiceStatus' => $linked?->payment_status ?? '',
+                'linkedInvoiceTotal' => $linked ? (int) $linked->total_amount : 0,
+                'linkedInvoiceDue' => $linked ? max(0, (int) $linked->total_amount - (int) $linked->paid_amount) : 0,
                 'createdAt' => $order->created_at?->format('d M Y') ?? '',
                 'items' => $items,
             ];
@@ -491,7 +515,11 @@ class PosController extends Controller
                 'paidAmount' => $paid,
                 'dueAmount' => max(0, $total - $paid),
                 'discount' => 0,
+                'linkedInvoiceId' => $linked?->id,
                 'linkedInvoiceCode' => $linked?->invoice_code ?? '',
+                'linkedInvoiceStatus' => $linked?->payment_status ?? '',
+                'linkedInvoiceTotal' => $linked ? (int) $linked->total_amount : 0,
+                'linkedInvoiceDue' => $linked ? max(0, (int) $linked->total_amount - (int) $linked->paid_amount) : 0,
                 'createdAt' => $rent->pickup_date?->format('d M Y') ?? ($rent->created_at?->format('d M Y') ?? ''),
                 'items' => [[
                     'productId' => null,
@@ -573,7 +601,11 @@ class PosController extends Controller
                 'paidAmount' => (int) $jc->paid_amount,
                 'dueAmount' => max(0, (int) $jc->total_amount - (int) $jc->paid_amount),
                 'discount' => (int) $jc->discount,
+                'linkedInvoiceId' => $linked?->id,
                 'linkedInvoiceCode' => $linked?->invoice_code ?? '',
+                'linkedInvoiceStatus' => $linked?->payment_status ?? '',
+                'linkedInvoiceTotal' => $linked ? (int) $linked->total_amount : 0,
+                'linkedInvoiceDue' => $linked ? max(0, (int) $linked->total_amount - (int) $linked->paid_amount) : 0,
                 'createdAt' => $jc->created_at?->format('d M Y') ?? '',
                 'items' => $items,
             ];
@@ -610,7 +642,11 @@ class PosController extends Controller
                 'paidAmount' => 0,
                 'dueAmount' => 0,
                 'discount' => 0,
+                'linkedInvoiceId' => $linked?->id,
                 'linkedInvoiceCode' => $linked?->invoice_code ?? '',
+                'linkedInvoiceStatus' => $linked?->payment_status ?? '',
+                'linkedInvoiceTotal' => $linked ? (int) $linked->total_amount : 0,
+                'linkedInvoiceDue' => $linked ? max(0, (int) $linked->total_amount - (int) $linked->paid_amount) : 0,
                 'createdAt' => $booking->preferred_date ?: ($booking->created_at?->format('d M Y') ?? ''),
                 'items' => [[
                     'productId' => null,

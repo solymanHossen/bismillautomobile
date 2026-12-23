@@ -483,7 +483,7 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                     </SelectContent>
                                                 </Select>
 
-                                                {canUsePos && order.orderStatus !== 'cancelled' && (
+                                                {canUsePos && order.orderStatus !== 'cancelled' && order.paymentStatus !== 'paid' && (
                                                     <Button
                                                         variant="secondary"
                                                         size="comfortable"

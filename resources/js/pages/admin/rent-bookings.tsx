@@ -508,7 +508,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                     </SelectContent>
                                                 </Select>
 
-                                                {canUsePos && trip.tripStatus !== 'cancelled' && (
+                                                {canUsePos && trip.tripStatus !== 'cancelled' && trip.paymentStatus !== 'paid' && (
                                                     <Button
                                                         variant="secondary"
                                                         size="comfortable"
