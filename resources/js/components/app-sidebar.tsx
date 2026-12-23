@@ -69,7 +69,7 @@ export function AppSidebar() {
         },
         ...(auth.vaultAccess ? [{ title: 'Secure Vault', url: '/admin/vault', icon: LockKeyhole }] : []),
         ...(isSuperAdmin || permissions.manage_pos_accounts
-            ? [{ title: 'Other Hisab', url: '/admin/other-hisab', icon: BookOpenText }]
+            ? [{ title: 'Cashbook', url: '/admin/cashbook', icon: BookOpenText }]
             : []),
         ...(isSuperAdmin || permissions.manage_services || permissions.manage_bookings
             ? [

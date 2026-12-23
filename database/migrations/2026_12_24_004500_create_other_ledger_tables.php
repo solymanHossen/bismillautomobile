@@ -38,14 +38,14 @@ return new class extends Migration
 
         $now = now();
         $defaults = [
-            ['name' => 'Baki / Due', 'color' => 'amber'],
-            ['name' => 'Joma / Deposit', 'color' => 'emerald'],
+            ['name' => 'Customer Due', 'color' => 'amber'],
+            ['name' => 'Cash Deposit', 'color' => 'emerald'],
             ['name' => 'Shop Cash', 'color' => 'sky'],
-            ['name' => 'Personal / Owner', 'color' => 'violet'],
-            ['name' => 'Advance / Loan', 'color' => 'orange'],
-            ['name' => 'Tea & Daily', 'color' => 'teal'],
-            ['name' => 'Maintenance', 'color' => 'rose'],
-            ['name' => 'Miscellaneous', 'color' => 'slate'],
+            ['name' => 'Owner Draw', 'color' => 'violet'],
+            ['name' => 'Advance & Loan', 'color' => 'orange'],
+            ['name' => 'Daily Refreshments', 'color' => 'teal'],
+            ['name' => 'Repairs & Maintenance', 'color' => 'rose'],
+            ['name' => 'General', 'color' => 'slate'],
         ];
 
         $rows = [];

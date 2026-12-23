@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AuditReportController;
 use App\Http\Controllers\Admin\AuthenticationSettingsController;
+use App\Http\Controllers\Admin\CashbookController;
 use App\Http\Controllers\Admin\EmployeeAttendanceController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\EmployeeLeaveController;
@@ -10,7 +11,6 @@ use App\Http\Controllers\Admin\EmployeePaymentController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\JobCardController;
-use App\Http\Controllers\Admin\OtherHisabController;
 use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\ProductCategoryController;
 use App\Http\Controllers\Admin\ProductController;
@@ -661,13 +661,14 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     });
 
     Route::middleware('permission:manage_pos_accounts')->group(function () {
-        Route::get('other-hisab', [OtherHisabController::class, 'index'])->name('other-hisab.index');
-        Route::post('other-hisab', [OtherHisabController::class, 'store'])->name('other-hisab.store');
-        Route::put('other-hisab/{ledgerEntry}', [OtherHisabController::class, 'update'])->name('other-hisab.update');
-        Route::delete('other-hisab/{ledgerEntry}', [OtherHisabController::class, 'destroy'])->name('other-hisab.destroy');
-        Route::post('other-hisab/categories', [OtherHisabController::class, 'storeCategory'])->name('other-hisab.categories.store');
-        Route::put('other-hisab/categories/{ledgerCategory}', [OtherHisabController::class, 'updateCategory'])->name('other-hisab.categories.update');
-        Route::delete('other-hisab/categories/{ledgerCategory}', [OtherHisabController::class, 'destroyCategory'])->name('other-hisab.categories.destroy');
+        Route::redirect('other-hisab', '/admin/cashbook');
+        Route::get('cashbook', [CashbookController::class, 'index'])->name('cashbook.index');
+        Route::post('cashbook', [CashbookController::class, 'store'])->name('cashbook.store');
+        Route::put('cashbook/{ledgerEntry}', [CashbookController::class, 'update'])->name('cashbook.update');
+        Route::delete('cashbook/{ledgerEntry}', [CashbookController::class, 'destroy'])->name('cashbook.destroy');
+        Route::post('cashbook/categories', [CashbookController::class, 'storeCategory'])->name('cashbook.categories.store');
+        Route::put('cashbook/categories/{ledgerCategory}', [CashbookController::class, 'updateCategory'])->name('cashbook.categories.update');
+        Route::delete('cashbook/categories/{ledgerCategory}', [CashbookController::class, 'destroyCategory'])->name('cashbook.categories.destroy');
 
         Route::get('pos', [PosController::class, 'index'])->name('pos.index');
         Route::post('pos', [PosController::class, 'store'])->name('pos.store');

@@ -34,7 +34,7 @@ class LedgerEntry extends Model
 
     public function auditModuleName(): string
     {
-        return 'other_hisab';
+        return 'cashbook';
     }
 
     /** @return list<string> */

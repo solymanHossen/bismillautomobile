@@ -30,7 +30,7 @@ class LedgerCategory extends Model
 
     public function auditModuleName(): string
     {
-        return 'other_hisab_categories';
+        return 'cashbook_categories';
     }
 
     /** @return list<string> */

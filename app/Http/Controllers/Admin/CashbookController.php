@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class OtherHisabController extends Controller
+class CashbookController extends Controller
 {
     public function index(): Response
     {
@@ -36,43 +36,43 @@ class OtherHisabController extends Controller
         $monthStartStr = now()->startOfMonth()->toDateString();
         $monthEndStr = now()->endOfMonth()->toDateString();
 
-        $totalPlus = 0;
-        $plusCount = 0;
-        $totalMinus = 0;
-        $minusCount = 0;
-        $todayPlus = 0;
-        $todayMinus = 0;
-        $monthPlus = 0;
-        $monthMinus = 0;
+        $totalIn = 0;
+        $inCount = 0;
+        $totalOut = 0;
+        $outCount = 0;
+        $todayIn = 0;
+        $todayOut = 0;
+        $monthIn = 0;
+        $monthOut = 0;
 
-        /** @var array<string, array{partyName: string, partyPhone: string, totalPlus: int, totalMinus: int, netBalance: int, entriesCount: int, lastDate: string}> $partyMap */
+        /** @var array<string, array{partyName: string, partyPhone: string, totalIn: int, totalOut: int, netBalance: int, entriesCount: int, lastDate: string}> $partyMap */
         $partyMap = [];
         $entriesWithBalance = [];
 
         foreach ($chronological as $entry) {
             $amt = (int) $entry->amount;
-            $isPlus = $entry->type === 'plus';
-            $running += $isPlus ? $amt : -$amt;
+            $isIn = $entry->type === 'plus';
+            $running += $isIn ? $amt : -$amt;
 
             $dateStr = $entry->entry_date?->format('Y-m-d') ?? '';
 
-            if ($isPlus) {
-                $totalPlus += $amt;
-                $plusCount++;
+            if ($isIn) {
+                $totalIn += $amt;
+                $inCount++;
                 if ($dateStr === $todayStr) {
-                    $todayPlus += $amt;
+                    $todayIn += $amt;
                 }
                 if ($dateStr >= $monthStartStr && $dateStr <= $monthEndStr) {
-                    $monthPlus += $amt;
+                    $monthIn += $amt;
                 }
             } else {
-                $totalMinus += $amt;
-                $minusCount++;
+                $totalOut += $amt;
+                $outCount++;
                 if ($dateStr === $todayStr) {
-                    $todayMinus += $amt;
+                    $todayOut += $amt;
                 }
                 if ($dateStr >= $monthStartStr && $dateStr <= $monthEndStr) {
-                    $monthMinus += $amt;
+                    $monthOut += $amt;
                 }
             }
 
@@ -83,8 +83,8 @@ class OtherHisabController extends Controller
                     $partyMap[$key] = [
                         'partyName' => $party,
                         'partyPhone' => trim((string) ($entry->party_phone ?? '')),
-                        'totalPlus' => 0,
-                        'totalMinus' => 0,
+                        'totalIn' => 0,
+                        'totalOut' => 0,
                         'netBalance' => 0,
                         'entriesCount' => 0,
                         'lastDate' => $entry->entry_date?->format('d M Y') ?? '',
@@ -93,11 +93,11 @@ class OtherHisabController extends Controller
                 if ($partyMap[$key]['partyPhone'] === '' && filled($entry->party_phone)) {
                     $partyMap[$key]['partyPhone'] = trim((string) $entry->party_phone);
                 }
-                if ($isPlus) {
-                    $partyMap[$key]['totalPlus'] += $amt;
+                if ($isIn) {
+                    $partyMap[$key]['totalIn'] += $amt;
                     $partyMap[$key]['netBalance'] += $amt;
                 } else {
-                    $partyMap[$key]['totalMinus'] += $amt;
+                    $partyMap[$key]['totalOut'] += $amt;
                     $partyMap[$key]['netBalance'] -= $amt;
                 }
                 $partyMap[$key]['entriesCount']++;
@@ -122,22 +122,22 @@ class OtherHisabController extends Controller
             return abs($b['netBalance']) <=> abs($a['netBalance']);
         });
 
-        return Inertia::render('admin/other-hisab', [
+        return Inertia::render('admin/cashbook', [
             'entries' => $entries,
             'categories' => $categories,
             'partySummaries' => $partySummaries,
             'summary' => [
-                'totalPlus' => $totalPlus,
-                'plusCount' => $plusCount,
-                'totalMinus' => $totalMinus,
-                'minusCount' => $minusCount,
-                'netBalance' => $totalPlus - $totalMinus,
-                'todayPlus' => $todayPlus,
-                'todayMinus' => $todayMinus,
-                'todayNet' => $todayPlus - $todayMinus,
-                'monthPlus' => $monthPlus,
-                'monthMinus' => $monthMinus,
-                'monthNet' => $monthPlus - $monthMinus,
+                'totalIn' => $totalIn,
+                'inCount' => $inCount,
+                'totalOut' => $totalOut,
+                'outCount' => $outCount,
+                'netBalance' => $totalIn - $totalOut,
+                'todayIn' => $todayIn,
+                'todayOut' => $todayOut,
+                'todayNet' => $todayIn - $todayOut,
+                'monthIn' => $monthIn,
+                'monthOut' => $monthOut,
+                'monthNet' => $monthIn - $monthOut,
             ],
         ]);
     }
@@ -170,7 +170,7 @@ class OtherHisabController extends Controller
         ]);
 
         $sign = $entry->type === 'plus' ? '+' : '−';
-        $label = $entry->type === 'plus' ? 'Plus (Joma)' : 'Minus (Out)';
+        $label = $entry->type === 'plus' ? 'Cash In' : 'Cash Out';
 
         return back()->with('success', "{$label} {$sign}৳".number_format($entry->amount)." recorded ({$entry->title}).");
     }
