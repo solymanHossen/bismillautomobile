@@ -47,6 +47,14 @@ interface MechanicOption {
     name: string;
 }
 
+interface AssignedJobCardMeta {
+    id: number;
+    jobCode: string;
+    stage: string;
+    paymentStatus: string;
+    totalAmount: number;
+}
+
 interface DashboardProps {
     analytics?: BusinessAnalyticsData | null;
     range?: string;
@@ -60,6 +68,7 @@ interface DashboardProps {
     lowStockProducts?: LowStockProductRow[];
     mechanics?: MechanicOption[];
     assignedBookingIds?: number[];
+    assignedJobCardsByBooking?: Record<number, AssignedJobCardMeta>;
 }
 
 export default function Dashboard({
@@ -70,17 +79,19 @@ export default function Dashboard({
     lowStockProducts = [],
     mechanics = [],
     assignedBookingIds = [],
+    assignedJobCardsByBooking = {},
 }: DashboardProps) {
     const { auth } = usePage<SharedData>().props;
     const userRole = auth.user?.role ?? 'customer';
     const permissions = auth.permissions ?? {};
     const isAdminOrStaff = userRole === 'super-admin' || userRole === 'staff';
     const canAssignBookings = userRole === 'super-admin' || Boolean(permissions.manage_bookings);
+    const canUsePos = userRole === 'super-admin' || Boolean(permissions.manage_pos_accounts);
 
     const [assignTarget, setAssignTarget] = useState<BookingRow | null>(null);
     const [mechanicId, setMechanicId] = useState<string>(mechanics[0] ? String(mechanics[0].id) : '');
     const [vehicleNumber, setVehicleNumber] = useState('');
-    const [serviceCharge, setServiceCharge] = useState('0');
+    const [serviceCharge, setServiceCharge] = useState('');
     const [estimatedDelivery, setEstimatedDelivery] = useState('');
     const [assigning, setAssigning] = useState(false);
 
@@ -88,7 +99,7 @@ export default function Dashboard({
         setAssignTarget(booking);
         setMechanicId(mechanics[0] ? String(mechanics[0].id) : '');
         setVehicleNumber('');
-        setServiceCharge('0');
+        setServiceCharge('');
         setEstimatedDelivery(booking.preferred_date ?? '');
     };
 
@@ -349,19 +360,46 @@ export default function Dashboard({
                                                 {canAssignBookings &&
                                                     booking.division === 'workshop' &&
                                                     (assignedBookingIds.includes(booking.id) ? (
-                                                        <Button size="comfortable" variant="outline" asChild>
-                                                            <Link href="/admin/job-cards">View job card</Link>
-                                                        </Button>
+                                                        <>
+                                                            <Button size="comfortable" variant="outline" asChild>
+                                                                <Link href="/admin/job-cards">
+                                                                    {assignedJobCardsByBooking[booking.id]?.jobCode ?? 'View job card'}
+                                                                </Link>
+                                                            </Button>
+                                                            {canUsePos &&
+                                                                assignedJobCardsByBooking[booking.id] &&
+                                                                assignedJobCardsByBooking[booking.id].paymentStatus !== 'paid' &&
+                                                                assignedJobCardsByBooking[booking.id].stage !== 'cancelled' && (
+                                                                    <Button size="comfortable" variant="secondary" asChild className="gap-1.5 font-bold">
+                                                                        <Link
+                                                                            href={`/admin/pos?source_type=job_card&source_id=${assignedJobCardsByBooking[booking.id].id}`}
+                                                                        >
+                                                                            <Receipt className="text-primary size-4" aria-hidden="true" />
+                                                                            Bill in POS
+                                                                        </Link>
+                                                                    </Button>
+                                                                )}
+                                                        </>
                                                     ) : (
-                                                        <Button
-                                                            size="comfortable"
-                                                            type="button"
-                                                            variant="outline"
-                                                            onClick={() => openAssignDialog(booking)}
-                                                        >
-                                                            <UserCheck className="size-4" aria-hidden="true" />
-                                                            Assign mechanic
-                                                        </Button>
+                                                        <>
+                                                            <Button
+                                                                size="comfortable"
+                                                                type="button"
+                                                                variant="outline"
+                                                                onClick={() => openAssignDialog(booking)}
+                                                            >
+                                                                <UserCheck className="size-4" aria-hidden="true" />
+                                                                Assign mechanic
+                                                            </Button>
+                                                            {canUsePos && booking.status !== 'cancelled' && (
+                                                                <Button size="comfortable" variant="secondary" asChild className="gap-1.5 font-bold">
+                                                                    <Link href={`/admin/pos?source_type=booking&source_id=${booking.id}`}>
+                                                                        <Receipt className="text-primary size-4" aria-hidden="true" />
+                                                                        Bill in POS
+                                                                    </Link>
+                                                                </Button>
+                                                            )}
+                                                        </>
                                                     ))}
                                             </div>
                                         </DataListRow>
@@ -484,7 +522,8 @@ export default function Dashboard({
                                     type="number"
                                     min={0}
                                     value={serviceCharge}
-                                    onChange={(e) => setServiceCharge(e.target.value)}
+                                    placeholder="0"
+                                    onChange={(e) => setServiceCharge(e.target.value.replace(/^0+(?=\d)/, ''))}
                                 />
                             </div>
                         </div>

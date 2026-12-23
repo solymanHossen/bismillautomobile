@@ -235,9 +235,23 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
                 ->orderBy('name')
                 ->get(['id', 'name'])
             : [];
-        $assignedBookingIds = $canAssignBookings
-            ? JobCard::query()->whereNotNull('booking_id')->pluck('booking_id')->values()->all()
-            : [];
+        $assignedJobCards = $canAssignBookings
+            ? JobCard::query()
+                ->whereNotNull('booking_id')
+                ->get(['id', 'booking_id', 'job_code', 'stage', 'payment_status', 'total_amount'])
+            : collect();
+        $assignedBookingIds = $assignedJobCards->pluck('booking_id')->values()->all();
+        $assignedJobCardsByBooking = $assignedJobCards
+            ->mapWithKeys(fn (JobCard $jc): array => [
+                $jc->booking_id => [
+                    'id' => $jc->id,
+                    'jobCode' => $jc->job_code,
+                    'stage' => $jc->stage,
+                    'paymentStatus' => $jc->payment_status,
+                    'totalAmount' => $jc->total_amount,
+                ],
+            ])
+            ->all();
 
         request()->validate(['range' => ['nullable', 'in:today,week,month,quarter,year']]);
         $range = request()->query('range', 'month');
@@ -275,6 +289,7 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
             'lowStockProducts' => $lowStockProducts,
             'mechanics' => $mechanics,
             'assignedBookingIds' => $assignedBookingIds,
+            'assignedJobCardsByBooking' => $assignedJobCardsByBooking,
         ]);
     })->name('dashboard');
 

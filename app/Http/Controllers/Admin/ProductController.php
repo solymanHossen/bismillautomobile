@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\PosInvoice;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductOrder;
@@ -43,8 +44,19 @@ class ProductController extends Controller
             ->where('order_status', '!=', 'cancelled')
             ->sum('total_amount');
 
+        $linkedInvoices = PosInvoice::query()
+            ->with('items')
+            ->where('source_type', 'product_order')
+            ->whereIn('source_id', $orders->pluck('id'))
+            ->latest()
+            ->get()
+            ->unique('source_id')
+            ->mapWithKeys(fn (PosInvoice $inv): array => [$inv->source_id => $inv->toFrontendArray()])
+            ->all();
+
         return Inertia::render('admin/product-orders', [
             'orders' => $orders->map->toFrontendArray()->values(),
+            'linkedInvoices' => $linkedInvoices,
             'products' => Product::query()->ordered()->get()->map->toFrontendArray()->values(),
             'stats' => [
                 'paidRevenue' => $paidRevenue,

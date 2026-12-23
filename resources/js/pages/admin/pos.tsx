@@ -1850,7 +1850,17 @@ export default function AdminPos({
             </Dialog>
 
             {/* Printable Receipt Modal */}
-            <PosReceiptModal invoice={receiptInvoice} onClose={() => setReceiptInvoice(null)} />
+            <PosReceiptModal
+                invoice={receiptInvoice}
+                onClose={() => setReceiptInvoice(null)}
+                onEmail={(inv) => {
+                    if (inv.id) {
+                        const found = recentInvoices.find((r) => r.id === inv.id) ?? (inv as PosInvoiceRecord);
+                        setEmailDialogInvoice(found);
+                        setEmailDialogAddress(found.customerEmail ?? '');
+                    }
+                }}
+            />
 
             {/* Send / Resend Email Receipt Modal */}
             <Dialog open={Boolean(emailDialogInvoice)} onOpenChange={(open) => !open && setEmailDialogInvoice(null)}>

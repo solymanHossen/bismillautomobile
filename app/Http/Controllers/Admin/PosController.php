@@ -134,6 +134,7 @@ class PosController extends Controller
             'customer_phone' => ['nullable', 'string', 'max:30'],
             'customer_email' => ['nullable', 'email', 'max:255'],
             'send_email' => ['nullable', 'boolean'],
+            'return_back' => ['nullable', 'boolean'],
             'discount' => ['nullable', 'integer', 'min:0'],
             'discount_type' => ['required_with:discount_value', Rule::in(['fixed', 'percentage'])],
             'discount_value' => ['required_with:discount_type', 'numeric', 'min:0', ...($request->input('discount_type') === 'percentage' ? ['max:100', 'decimal:0,2'] : ['integer'])],
@@ -308,7 +309,9 @@ class PosController extends Controller
             $message .= '.';
         }
 
-        return to_route('admin.pos.index')
+        $redirect = ! empty($validated['return_back']) ? back() : to_route('admin.pos.index');
+
+        return $redirect
             ->with('success', $message)
             ->with('posInvoice', $invoice->fresh('items')->toFrontendArray());
     }

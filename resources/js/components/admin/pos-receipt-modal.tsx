@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MapPin, Phone, Printer, Receipt, ShieldCheck } from 'lucide-react';
+import { Mail, MapPin, Phone, Printer, Receipt, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 export interface PosReceiptItem {
@@ -18,6 +18,7 @@ export interface PosReceiptItem {
 }
 
 export interface PosReceiptData {
+    id?: number;
     invoiceCode: string;
     sourceType?: string | null;
     sourceReference?: string;
@@ -41,13 +42,14 @@ export interface PosReceiptData {
 interface PosReceiptModalProps {
     invoice: PosReceiptData | null;
     onClose: () => void;
+    onEmail?: (invoice: PosReceiptData) => void;
 }
 
 function escapeHtml(text: string): string {
     return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
+export function PosReceiptModal({ invoice, onClose, onEmail }: PosReceiptModalProps) {
     const [paperSize, setPaperSize] = useState<'standard' | 'thermal'>('standard');
 
     const handlePrint = () => {
@@ -345,6 +347,12 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                     <Button size="comfortable" type="button" variant="outline" onClick={onClose}>
                         Close
                     </Button>
+                    {onEmail && invoice && (
+                        <Button size="comfortable" type="button" variant="secondary" onClick={() => onEmail(invoice)} className="gap-1.5">
+                            <Mail className="h-4 w-4" />
+                            <span>{invoice.emailSentAt ? 'Resend Email' : 'Email Bill'}</span>
+                        </Button>
+                    )}
                     <Button size="comfortable" type="button" onClick={handlePrint} className="gap-1.5">
                         <Printer className="h-4 w-4" />
                         <span>Print {paperSize === 'thermal' ? '80mm Receipt' : 'A4 Invoice'}</span>

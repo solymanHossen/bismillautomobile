@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\PosInvoice;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
@@ -31,8 +32,19 @@ class RentBookingController extends Controller
             ->where('trip_status', '!=', 'cancelled')
             ->sum('fare_amount');
 
+        $linkedInvoices = PosInvoice::query()
+            ->with('items')
+            ->where('source_type', 'rent_booking')
+            ->whereIn('source_id', $allBookings->pluck('id'))
+            ->latest()
+            ->get()
+            ->unique('source_id')
+            ->mapWithKeys(fn (PosInvoice $inv): array => [$inv->source_id => $inv->toFrontendArray()])
+            ->all();
+
         return Inertia::render('admin/rent-bookings', [
             'bookings' => $allBookings->map->toFrontendArray()->values(),
+            'linkedInvoices' => $linkedInvoices,
             'cars' => RentCar::query()->ordered()->get()->map->toFrontendArray()->values(),
             'routes' => RentCarRoute::query()->with('rentCar')->latest()->get()->map->toFrontendArray()->values(),
             'stats' => [

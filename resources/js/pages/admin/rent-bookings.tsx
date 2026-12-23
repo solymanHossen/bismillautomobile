@@ -1,3 +1,10 @@
+import { PosReceiptModal, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
+import {
+    PosInvoiceEmailModal,
+    QuickPosBillModal,
+    type LinkedPosInvoice,
+    type QuickPosBillSource,
+} from '@/components/admin/quick-pos-bill-modal';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -13,9 +20,9 @@ import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowRight, Mail, MapPin, MessageCircle, Pencil, Plus, Receipt, Search, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { ArrowRight, CheckCircle2, Mail, MailCheck, MapPin, MessageCircle, Pencil, Plus, Printer, Receipt, Search, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 interface RentBookingItem {
@@ -45,6 +52,7 @@ interface RentBookingItem {
 
 interface AdminRentBookingsProps {
     bookings: RentBookingItem[];
+    linkedInvoices?: Record<number, LinkedPosInvoice>;
     cars: RentalVehicle[];
     routes: RentCarRouteItem[];
     stats: {
@@ -53,6 +61,33 @@ interface AdminRentBookingsProps {
         completedTrips: number;
         paidRevenue: number;
         pendingCollection: number;
+    };
+}
+
+function buildRentBillSource(trip: RentBookingItem): QuickPosBillSource {
+    const tripLabel = trip.tripType === 'round_trip' ? 'Round Trip' : 'One Way';
+
+    return {
+        sourceType: 'rent_booking',
+        sourceId: trip.id,
+        referenceCode: trip.referenceCode,
+        sourceLabel: 'Rent',
+        customerName: trip.customerName,
+        customerPhone: trip.customerPhone,
+        customerEmail: trip.customerEmail ?? '',
+        discount: 0,
+        alreadyPaid: trip.paymentStatus === 'paid',
+        items: [
+            {
+                productId: null,
+                itemType: 'rental',
+                itemName: `${trip.carName} — ${trip.fromLocation} → ${trip.toLocation} (${tripLabel})`,
+                sku: trip.referenceCode,
+                unitPrice: trip.fareAmount,
+                quantity: 1,
+                deductStock: false,
+            },
+        ],
     };
 }
 
@@ -67,9 +102,22 @@ function paymentBadgeVariant(status: RentBookingItem['paymentStatus']): 'default
     return 'outline';
 }
 
-export default function AdminRentBookings({ bookings, cars, routes, stats }: AdminRentBookingsProps) {
-    const { auth } = usePage<SharedData>().props;
+export default function AdminRentBookings({ bookings, linkedInvoices = {}, cars, routes, stats }: AdminRentBookingsProps) {
+    const pageProps = usePage<SharedData & { flash?: { posInvoice?: LinkedPosInvoice } }>().props;
+    const { auth } = pageProps;
     const canUsePos = auth?.user?.role === 'super-admin' || Boolean(auth?.permissions?.manage_pos_accounts);
+    const [billSource, setBillSource] = useState<QuickPosBillSource | null>(null);
+    const [receiptInvoice, setReceiptInvoice] = useState<PosReceiptData | null>(null);
+    const [emailInvoice, setEmailInvoice] = useState<LinkedPosInvoice | null>(null);
+    const lastFlashInvoiceIdRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        const flashed = pageProps.flash?.posInvoice;
+        if (flashed && flashed.id !== lastFlashInvoiceIdRef.current) {
+            lastFlashInvoiceIdRef.current = flashed.id;
+            setReceiptInvoice(flashed);
+        }
+    }, [pageProps.flash?.posInvoice]);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | RentBookingItem['tripStatus']>('all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -401,6 +449,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
 
                                 {filteredBookings.map((trip) => {
                                     const isSelected = selectedIds.includes(trip.id);
+                                    const linkedInvoice = linkedInvoices[trip.id] ?? null;
                                     return (
                                         <DataListRow
                                             key={trip.id}
@@ -431,6 +480,26 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                         >
                                                             {trip.paymentStatus}
                                                         </Badge>
+                                                        {linkedInvoice && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setReceiptInvoice(linkedInvoice)}
+                                                                className="bg-primary/10 text-primary hover:bg-primary/15 inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-xs font-bold transition-colors"
+                                                                title="Open printable receipt"
+                                                            >
+                                                                <Receipt className="h-3 w-3" />
+                                                                {linkedInvoice.invoiceCode}
+                                                            </button>
+                                                        )}
+                                                        {linkedInvoice?.emailSentAt && (
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="gap-1 rounded-lg border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400"
+                                                            >
+                                                                <MailCheck className="h-3 w-3" />
+                                                                Emailed
+                                                            </Badge>
+                                                        )}
                                                     </div>
 
                                                     <div className="text-foreground flex flex-wrap items-center gap-1.5 text-sm font-medium">
@@ -508,19 +577,61 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                     </SelectContent>
                                                 </Select>
 
-                                                {canUsePos && trip.tripStatus !== 'cancelled' && trip.paymentStatus !== 'paid' && (
+                                                {canUsePos && trip.tripStatus !== 'cancelled' && !linkedInvoice && (
                                                     <Button
-                                                        variant="secondary"
+                                                        type="button"
+                                                        variant={trip.paymentStatus !== 'paid' ? 'default' : 'secondary'}
                                                         size="comfortable"
-                                                        asChild
-                                                        className="gap-1.5"
-                                                        title="Open this rental trip in POS for counter billing & email receipt"
+                                                        onClick={() => setBillSource(buildRentBillSource(trip))}
+                                                        className="gap-1.5 font-bold"
+                                                        title="Open instant POS billing, payment & printable receipt"
                                                     >
-                                                        <Link href={`/admin/pos?source_type=rent_booking&source_id=${trip.id}`}>
-                                                            <Receipt className="text-primary h-3.5 w-3.5" />
-                                                            <span>Bill in POS</span>
-                                                        </Link>
+                                                        <Receipt className={trip.paymentStatus !== 'paid' ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
+                                                        <span>{trip.paymentStatus === 'paid' ? 'Generate Receipt' : 'Bill & Receipt'}</span>
                                                     </Button>
+                                                )}
+
+                                                {canUsePos && linkedInvoice && (
+                                                    <>
+                                                        {linkedInvoice.dueAmount > 0 && trip.tripStatus !== 'cancelled' && (
+                                                            <Button
+                                                                type="button"
+                                                                size="comfortable"
+                                                                variant="default"
+                                                                onClick={() =>
+                                                                    router.patch(
+                                                                        `/admin/pos/${linkedInvoice.id}/payment`,
+                                                                        { paid_amount: linkedInvoice.totalAmount },
+                                                                        { preserveScroll: true },
+                                                                    )
+                                                                }
+                                                                className="gap-1 font-bold"
+                                                            >
+                                                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                                                <span>Collect ৳{linkedInvoice.dueAmount.toLocaleString()}</span>
+                                                            </Button>
+                                                        )}
+                                                        <Button
+                                                            type="button"
+                                                            size="comfortable"
+                                                            variant="secondary"
+                                                            onClick={() => setReceiptInvoice(linkedInvoice)}
+                                                            className="gap-1.5 font-bold"
+                                                            title="Print A4 invoice or 80mm POS receipt"
+                                                        >
+                                                            <Printer className="text-primary h-3.5 w-3.5" />
+                                                            <span>Receipt</span>
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="icon-lg"
+                                                            variant="outline"
+                                                            onClick={() => setEmailInvoice(linkedInvoice)}
+                                                            title={linkedInvoice.emailSentAt ? 'Resend receipt email' : 'Email receipt'}
+                                                        >
+                                                            <Mail className="h-4 w-4" />
+                                                        </Button>
+                                                    </>
                                                 )}
 
                                                 <Button
@@ -866,6 +977,14 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <QuickPosBillModal source={billSource} onClose={() => setBillSource(null)} />
+            <PosReceiptModal
+                invoice={receiptInvoice}
+                onClose={() => setReceiptInvoice(null)}
+                onEmail={canUsePos ? (inv) => inv.id && setEmailInvoice(inv as LinkedPosInvoice) : undefined}
+            />
+            <PosInvoiceEmailModal invoice={emailInvoice} onClose={() => setEmailInvoice(null)} />
         </AppLayout>
     );
 }
