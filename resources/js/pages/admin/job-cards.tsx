@@ -4,6 +4,7 @@ import { DashboardPage, DashboardPageDescription, DashboardPageHeader, Dashboard
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,8 +13,8 @@ import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, router, usePage } from '@inertiajs/react';
-import { CheckCircle2, MessageCircle, Plus, Search, Trash2, Wrench } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { CheckCircle2, Mail, MessageCircle, Plus, Receipt, Search, Trash2, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -35,6 +36,7 @@ interface JobCardRecord {
     vehicleModel: string;
     customerName: string;
     customerPhone: string;
+    customerEmail?: string;
     assignedMechanicId: number | null;
     mechanicName: string;
     stage: 'inspection' | 'working' | 'painting' | 'ready' | 'delivered' | 'cancelled';
@@ -61,6 +63,7 @@ interface PendingBookingOption {
     reference_code: string;
     full_name: string;
     phone: string;
+    email?: string;
     service_or_vehicle: string;
     vehicle_model_or_pickup: string | null;
 }
@@ -86,6 +89,7 @@ function toWhatsappUrl(phone: string, text: string): string {
 export default function AdminJobCards({ jobCards, mechanics, products, pendingBookings }: AdminJobCardsProps) {
     const { auth } = usePage<SharedData>().props;
     const currentUserId = auth?.user?.id;
+    const canUsePos = auth?.user?.role === 'super-admin' || Boolean(auth?.permissions?.manage_pos_accounts);
     const [search, setSearch] = useState('');
     const [stageFilter, setStageFilter] = useState<'all' | JobCardRecord['stage']>('all');
     const [onlyMine, setOnlyMine] = useState(false);
@@ -96,6 +100,8 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
     const [vehicleModel, setVehicleModel] = useState('');
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
+    const [customerEmail, setCustomerEmail] = useState('');
+    const [sendEmail, setSendEmail] = useState(true);
     const [mechanicId, setMechanicId] = useState('');
     const [serviceCharge, setServiceCharge] = useState('0');
     const [discount, setDiscount] = useState('0');
@@ -116,7 +122,8 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                 jc.vehicleNumber.toLowerCase().includes(q) ||
                 jc.vehicleModel.toLowerCase().includes(q) ||
                 jc.customerName.toLowerCase().includes(q) ||
-                jc.customerPhone.toLowerCase().includes(q)
+                jc.customerPhone.toLowerCase().includes(q) ||
+                (jc.customerEmail ?? '').toLowerCase().includes(q)
             );
         });
     }, [jobCards, search]);
@@ -162,6 +169,8 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                 vehicle_model: vehicleModel,
                 customer_name: customerName,
                 customer_phone: customerPhone,
+                customer_email: customerEmail.trim() || null,
+                send_email: Boolean(customerEmail.trim()) && sendEmail,
                 assigned_mechanic_id: mechanicId ? Number(mechanicId) : null,
                 service_charge: Number(serviceCharge || 0),
                 discount: Number(discount || 0),
@@ -184,6 +193,8 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                     setVehicleModel('');
                     setCustomerName('');
                     setCustomerPhone('');
+                    setCustomerEmail('');
+                    setSendEmail(true);
                     setMechanicId('');
                     setServiceCharge('0');
                     setDiscount('0');
@@ -295,8 +306,19 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                                 </Badge>
                                             </div>
                                             <p className="text-muted-foreground text-sm">
-                                                Owner: <strong className="text-foreground">{jc.customerName}</strong> ({jc.customerPhone}) • Mechanic:{' '}
-                                                <strong className="text-foreground">{jc.mechanicName}</strong> • Parts: {jc.items.length}
+                                                Owner: <strong className="text-foreground">{jc.customerName}</strong> ({jc.customerPhone})
+                                                {jc.customerEmail && (
+                                                    <>
+                                                        {' '}
+                                                        •{' '}
+                                                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                                                            <Mail className="h-3.5 w-3.5" />
+                                                            {jc.customerEmail}
+                                                        </span>
+                                                    </>
+                                                )}{' '}
+                                                • Mechanic: <strong className="text-foreground">{jc.mechanicName}</strong> • Parts:{' '}
+                                                {jc.items.length}
                                             </p>
                                             <p className="text-muted-foreground text-sm">
                                                 Service: ৳{jc.serviceCharge.toLocaleString()} + Parts: ৳{jc.partsTotal.toLocaleString()} = Total:{' '}
@@ -325,6 +347,22 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                                     <SelectItem value="cancelled">Cancelled</SelectItem>
                                                 </SelectContent>
                                             </Select>
+
+                                            {canUsePos && jc.stage !== 'cancelled' && (
+                                                <Button
+                                                    type="button"
+                                                    size="comfortable"
+                                                    variant="secondary"
+                                                    asChild
+                                                    className="gap-1.5"
+                                                    title="Open this job card in POS for counter billing & email receipt"
+                                                >
+                                                    <Link href={`/admin/pos?source_type=job_card&source_id=${jc.id}`}>
+                                                        <Receipt className="text-primary h-3.5 w-3.5" />
+                                                        Bill in POS
+                                                    </Link>
+                                                </Button>
+                                            )}
 
                                             {jc.dueAmount > 0 && jc.stage !== 'cancelled' && (
                                                 <Button
@@ -398,6 +436,7 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                         if (found) {
                                             setCustomerName(found.full_name);
                                             setCustomerPhone(found.phone);
+                                            setCustomerEmail(found.email ?? '');
                                             setVehicleModel(found.vehicle_model_or_pickup ?? found.service_or_vehicle);
                                         }
                                     }}
@@ -463,6 +502,32 @@ export default function AdminJobCards({ jobCards, mechanics, products, pendingBo
                                     </SelectContent>
                                 </Select>
                             </div>
+                        </div>
+
+                        <div className="border-border/70 bg-muted/25 space-y-2 rounded-xl border p-3">
+                            <Label htmlFor="job-card-customer-email" className="flex items-center gap-1.5 text-sm leading-6 font-semibold">
+                                <Mail className="text-primary h-3.5 w-3.5" />
+                                Customer Email (Optional — Confirmation &amp; Billing Updates)
+                            </Label>
+                            <Input
+                                id="job-card-customer-email"
+                                density="comfortable"
+                                type="email"
+                                value={customerEmail}
+                                onChange={(e) => setCustomerEmail(e.target.value)}
+                                placeholder="customer@example.com"
+                                className="bg-background"
+                            />
+                            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                                <Checkbox
+                                    checked={Boolean(customerEmail.trim()) && sendEmail}
+                                    disabled={!customerEmail.trim()}
+                                    onCheckedChange={(checked) => setSendEmail(Boolean(checked))}
+                                />
+                                <span className={customerEmail.trim() ? 'text-foreground' : 'text-muted-foreground'}>
+                                    Email job card confirmation &amp; billing summary automatically
+                                </span>
+                            </label>
                         </div>
 
                         {/* Parts Used (Auto Stock Deduct) */}

@@ -144,6 +144,7 @@ class ProductOrderPublicController extends Controller
 
         $user = $request->user();
         $userId = $user?->id;
+        $userEmail = $user?->email;
 
         if ($user && ! filled($user->phone) && filled($validated['customer_phone'])) {
             $user->forceFill(['phone' => trim($validated['customer_phone'])])->saveQuietly();
@@ -154,6 +155,7 @@ class ProductOrderPublicController extends Controller
         DB::transaction(function () use (
             &$order,
             $userId,
+            $userEmail,
             $resolvedLines,
             $summaryProductId,
             $summaryProductName,
@@ -184,6 +186,7 @@ class ProductOrderPublicController extends Controller
                 'total_amount' => $totalAmount,
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'],
+                'customer_email' => $userEmail,
                 'delivery_address' => $validated['delivery_address'],
                 'order_status' => 'pending',
                 'payment_status' => $paymentStatus,

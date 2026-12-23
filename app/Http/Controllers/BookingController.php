@@ -78,6 +78,7 @@ class BookingController extends Controller
                 'fare_amount' => 0,
                 'customer_name' => $validated['full_name'],
                 'customer_phone' => $validated['phone'],
+                'customer_email' => $validated['email'] ?? $user?->email,
                 'pickup_date' => ! empty($validated['preferred_date']) ? $validated['preferred_date'] : null,
                 'trip_status' => 'pending',
                 'payment_status' => 'unpaid',

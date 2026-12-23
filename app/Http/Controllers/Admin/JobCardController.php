@@ -24,7 +24,7 @@ class JobCardController extends Controller
     public function index(): Response
     {
         $jobCards = JobCard::query()
-            ->with(['items', 'mechanic:id,name'])
+            ->with(['items', 'mechanic:id,name', 'booking.user:id,email'])
             ->latest()
             ->get()
             ->map
@@ -54,12 +54,24 @@ class JobCardController extends Controller
             ->pluck('booking_id');
 
         $pendingBookings = Booking::query()
+            ->with('user:id,email')
             ->where('division', 'workshop')
             ->whereIn('status', ['pending', 'confirmed'])
             ->whereNotIn('id', $assignedBookingIds)
             ->latest()
             ->limit(20)
-            ->get(['id', 'reference_code', 'full_name', 'phone', 'service_or_vehicle', 'vehicle_model_or_pickup', 'preferred_date']);
+            ->get(['id', 'user_id', 'reference_code', 'full_name', 'phone', 'email', 'service_or_vehicle', 'vehicle_model_or_pickup', 'preferred_date'])
+            ->map(fn (Booking $b): array => [
+                'id' => $b->id,
+                'reference_code' => $b->reference_code,
+                'full_name' => $b->full_name,
+                'phone' => $b->phone,
+                'email' => $b->email ?: ($b->user?->email ?? ''),
+                'service_or_vehicle' => $b->service_or_vehicle,
+                'vehicle_model_or_pickup' => $b->vehicle_model_or_pickup,
+                'preferred_date' => $b->preferred_date,
+            ])
+            ->values();
 
         return Inertia::render('admin/job-cards', [
             'jobCards' => $jobCards,
@@ -77,6 +89,8 @@ class JobCardController extends Controller
             'vehicle_model' => ['required', 'string', 'max:120'],
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_phone' => ['required', 'string', 'max:30'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+            'send_email' => ['nullable', 'boolean'],
             'assigned_mechanic_id' => ['nullable', 'exists:users,id'],
             'service_charge' => ['required', 'integer', 'min:0'],
             'discount' => ['nullable', 'integer', 'min:0'],
@@ -104,8 +118,14 @@ class JobCardController extends Controller
 
         $jobCode = 'JC-'.strtoupper(Str::random(6));
         $actorName = $request->user()?->name ?? 'Staff';
+        $linkedBooking = ! empty($validated['booking_id'])
+            ? Booking::with('user:id,email')->find($validated['booking_id'])
+            : null;
+        $resolvedEmail = trim((string) ($validated['customer_email'] ?? ''))
+            ?: ($linkedBooking?->email ?: $linkedBooking?->user?->email);
 
-        DB::transaction(function () use ($validated, $jobCode, $actorName): void {
+        /** @var JobCard $jobCard */
+        $jobCard = DB::transaction(function () use ($validated, $jobCode, $actorName, $resolvedEmail): JobCard {
             $partsTotal = 0;
             $preparedItems = [];
 
@@ -143,6 +163,7 @@ class JobCardController extends Controller
                 'vehicle_model' => trim($validated['vehicle_model']),
                 'customer_name' => trim($validated['customer_name']),
                 'customer_phone' => trim($validated['customer_phone']),
+                'customer_email' => $resolvedEmail ?: null,
                 'assigned_mechanic_id' => $validated['assigned_mechanic_id'] ?? null,
                 'stage' => 'inspection',
                 'service_charge' => $serviceCharge,
@@ -180,9 +201,17 @@ class JobCardController extends Controller
             if (! empty($validated['booking_id'])) {
                 Booking::whereKey($validated['booking_id'])->update(['status' => 'confirmed']);
             }
+
+            return $jobCard->load(['items', 'mechanic:id,name']);
         });
 
-        return back()->with('success', "Job Card {$jobCode} created.");
+        $shouldSendEmail = array_key_exists('send_email', $validated) ? (bool) $validated['send_email'] : true;
+        $emailed = false;
+        if ($shouldSendEmail && filled($jobCard->customer_email)) {
+            $emailed = $this->notifyCustomerStage($jobCard, $linkedBooking, isNewAssignment: true);
+        }
+
+        return back()->with('success', "Job Card {$jobCode} created".($emailed ? " and emailed to {$jobCard->customer_email}." : '.'));
     }
 
     public function assignFromBooking(Request $request, Booking $booking): RedirectResponse
@@ -206,6 +235,7 @@ class JobCardController extends Controller
             $serviceCharge = (int) ($validated['service_charge'] ?? 0);
             $vehicleNumber = trim((string) ($validated['vehicle_number'] ?? ''));
 
+            $booking->loadMissing('user:id,email');
             $jobCard = DB::transaction(function () use ($booking, $validated, $jobCode, $serviceCharge, $vehicleNumber): JobCard {
                 $created = JobCard::create([
                     'job_code' => $jobCode,
@@ -214,6 +244,7 @@ class JobCardController extends Controller
                     'vehicle_model' => $booking->vehicle_model_or_pickup ?: $booking->service_or_vehicle,
                     'customer_name' => $booking->full_name,
                     'customer_phone' => $booking->phone,
+                    'customer_email' => $booking->email ?: $booking->user?->email,
                     'assigned_mechanic_id' => (int) $validated['assigned_mechanic_id'],
                     'stage' => 'inspection',
                     'service_charge' => $serviceCharge,
@@ -321,17 +352,21 @@ class JobCardController extends Controller
         return back()->with('success', "Job Card {$jobCard->job_code} updated.");
     }
 
-    private function notifyCustomerStage(JobCard $jobCard, ?Booking $booking, bool $isNewAssignment): void
+    private function notifyCustomerStage(JobCard $jobCard, ?Booking $booking, bool $isNewAssignment): bool
     {
-        $email = $booking?->email ?: $booking?->user?->email;
+        $email = $jobCard->customer_email ?: ($booking?->email ?: $booking?->user?->email);
         if (! filled($email)) {
-            return;
+            return false;
         }
 
         try {
             Notification::route('mail', $email)->notify(new JobCardStageMail($jobCard, $isNewAssignment));
+
+            return true;
         } catch (\Throwable $e) {
             report($e);
+
+            return false;
         }
     }
 

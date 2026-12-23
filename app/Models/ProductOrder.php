@@ -27,6 +27,7 @@ class ProductOrder extends Model
         'paid_amount',
         'customer_name',
         'customer_phone',
+        'customer_email',
         'delivery_address',
         'order_status',
         'payment_status',
@@ -67,6 +68,11 @@ class ProductOrder extends Model
         return ['order_status', 'payment_status', 'total_amount'];
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
@@ -95,10 +101,13 @@ class ProductOrder extends Model
             'itemType' => $this->item_type,
             'unitPrice' => $this->unit_price,
             'deliveryFee' => $this->delivery_fee ?? 0,
+            'discount' => (int) ($this->discount ?? 0),
             'quantity' => $this->quantity,
             'totalAmount' => $this->total_amount,
+            'paidAmount' => (int) ($this->paid_amount ?? 0),
             'customerName' => $this->customer_name,
             'customerPhone' => $this->customer_phone,
+            'customerEmail' => $this->customer_email ?: ($this->relationLoaded('user') ? ($this->user?->email ?? '') : ''),
             'deliveryAddress' => $this->delivery_address ?? '',
             'orderStatus' => $this->order_status,
             'paymentStatus' => $this->payment_status,

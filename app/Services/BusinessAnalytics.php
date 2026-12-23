@@ -18,7 +18,12 @@ class BusinessAnalytics
 {
     public function build(?Carbon $start, ?Carbon $end): array
     {
-        $posQuery = PosInvoice::query();
+        // Exclude POS invoices linked to orders, rentals, or job cards because their revenue/cost
+        // is already reconciled and counted under their respective channels.
+        $posQuery = PosInvoice::query()->where(function ($query) {
+            $query->whereNull('source_type')
+                ->orWhereNotIn('source_type', ['product_order', 'rent_booking', 'job_card']);
+        });
         $orderQuery = ProductOrder::query()->where('order_status', '!=', 'cancelled');
         $jobCardQuery = JobCard::query()->where('stage', '!=', 'cancelled');
         $rentQuery = RentCarBooking::query()->where('trip_status', '!=', 'cancelled');

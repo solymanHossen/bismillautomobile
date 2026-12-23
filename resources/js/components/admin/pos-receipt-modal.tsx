@@ -19,8 +19,11 @@ export interface PosReceiptItem {
 
 export interface PosReceiptData {
     invoiceCode: string;
+    sourceType?: string | null;
+    sourceReference?: string;
     customerName: string;
     customerPhone?: string;
+    customerEmail?: string;
     subtotal: number;
     discount: number;
     totalAmount: number;
@@ -28,7 +31,9 @@ export interface PosReceiptData {
     dueAmount: number;
     paymentMethod: string;
     paymentStatus: 'paid' | 'partial' | 'unpaid';
+    notes?: string;
     actorName?: string;
+    emailSentAt?: string;
     items: PosReceiptItem[];
     createdAt: string;
 }
@@ -119,6 +124,7 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
             <div class="meta-right">
                 <div class="inv-tag">Official Receipt</div>
                 <div class="inv-code">${escapeHtml(invoice.invoiceCode)}</div>
+                ${invoice.sourceReference ? `<div style="font-size:11px;font-family:monospace;color:#4b5563;margin-top:2px;">Ref: ${escapeHtml(invoice.sourceReference)}</div>` : ''}
                 <span class="badge">${escapeHtml(invoice.paymentStatus)}</span>
             </div>
         </div>
@@ -128,6 +134,7 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                 <div style="font-size:10px;text-transform:uppercase;color:#6b7280;font-weight:700;">Billed To</div>
                 <div style="font-weight:700;margin-top:2px;">${escapeHtml(invoice.customerName)}</div>
                 ${invoice.customerPhone ? `<div style="font-family:monospace;color:#4b5563;">${escapeHtml(invoice.customerPhone)}</div>` : ''}
+                ${invoice.customerEmail ? `<div style="color:#4b5563;font-size:11px;">${escapeHtml(invoice.customerEmail)}</div>` : ''}
             </div>
             <div style="${isThermal ? '' : 'text-align:right;'}">
                 <div style="font-size:10px;text-transform:uppercase;color:#6b7280;font-weight:700;">Invoice Details</div>
@@ -226,6 +233,9 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                                         Official Tax &amp; Sales Receipt
                                     </p>
                                     <p className="text-foreground font-mono text-lg font-black">{invoice.invoiceCode}</p>
+                                    {invoice.sourceReference && (
+                                        <p className="text-muted-foreground font-mono text-[11px] font-semibold">Ref: {invoice.sourceReference}</p>
+                                    )}
                                     <Badge
                                         variant={invoice.paymentStatus === 'paid' ? 'soft' : 'secondary'}
                                         className="mt-1 max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] text-[10px] leading-snug font-semibold uppercase"
@@ -241,6 +251,7 @@ export function PosReceiptModal({ invoice, onClose }: PosReceiptModalProps) {
                                     <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">Billed To</p>
                                     <p className="text-foreground text-sm font-bold">{invoice.customerName}</p>
                                     {invoice.customerPhone && <p className="text-muted-foreground font-mono">{invoice.customerPhone}</p>}
+                                    {invoice.customerEmail && <p className="text-muted-foreground break-all">{invoice.customerEmail}</p>}
                                 </div>
                                 <div className="space-y-0.5 sm:text-right">
                                     <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">Receipt Info</p>

@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductOrder;
 use App\Models\StockMovement;
+use App\Notifications\OrderConfirmationMail;
 use App\Services\AuditLogger;
 use App\Services\PaymentSettings;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -34,7 +36,7 @@ class ProductController extends Controller
     {
         request()->user()?->markNotificationCategorySeen('orders');
 
-        $orders = ProductOrder::query()->with('items')->latest()->get();
+        $orders = ProductOrder::query()->with(['items', 'user:id,email'])->latest()->get();
         $paidRevenue = (int) $orders->where('payment_status', 'paid')->sum('total_amount');
         $pendingDue = (int) $orders
             ->where('payment_status', '!=', 'paid')
@@ -375,6 +377,8 @@ class ProductController extends Controller
             'quantity' => ['required', 'integer', 'min:1'],
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_phone' => ['required', 'string', 'max:30'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+            'send_email' => ['nullable', 'boolean'],
             'delivery_address' => ['nullable', 'string', 'max:255'],
             'order_status' => ['required', Rule::in(['pending', 'confirmed', 'delivered', 'cancelled'])],
             'payment_status' => ['required', Rule::in(['unpaid', 'pending_verification', 'paid'])],
@@ -387,9 +391,12 @@ class ProductController extends Controller
         $orderCode = 'ORD-'.strtoupper(Str::random(6));
         $unitPrice = (int) $validated['unit_price'];
         $qty = (int) $validated['quantity'];
+        $totalAmount = $unitPrice * $qty;
+        $customerEmail = trim((string) ($validated['customer_email'] ?? '')) ?: null;
 
-        DB::transaction(function () use ($product, $orderCode, $unitPrice, $qty, $validated): void {
-            ProductOrder::create([
+        /** @var ProductOrder $order */
+        $order = DB::transaction(function () use ($product, $orderCode, $unitPrice, $qty, $totalAmount, $customerEmail, $validated): ProductOrder {
+            $created = ProductOrder::create([
                 'order_code' => $orderCode,
                 'product_id' => $product?->id,
                 'product_name' => $product?->name ?? ($validated['product_name'] ?: 'Custom Product'),
@@ -399,9 +406,11 @@ class ProductController extends Controller
                 'cost_price' => (int) ($product?->cost_price ?? 0),
                 'delivery_fee' => 0,
                 'quantity' => $qty,
-                'total_amount' => $unitPrice * $qty,
+                'total_amount' => $totalAmount,
+                'paid_amount' => $validated['payment_status'] === 'paid' ? $totalAmount : 0,
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'],
+                'customer_email' => $customerEmail,
                 'delivery_address' => $validated['delivery_address'] ?? null,
                 'order_status' => $validated['order_status'],
                 'payment_status' => $validated['payment_status'],
@@ -418,9 +427,22 @@ class ProductController extends Controller
                     type: 'out',
                 );
             }
+
+            return $created;
         });
 
-        return back()->with('success', "Order {$orderCode} recorded.");
+        $shouldSendEmail = array_key_exists('send_email', $validated) ? (bool) $validated['send_email'] : true;
+        $emailed = false;
+        if ($shouldSendEmail && filled($customerEmail)) {
+            try {
+                Notification::route('mail', $customerEmail)->notify(new OrderConfirmationMail($order));
+                $emailed = true;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return back()->with('success', "Order {$orderCode} recorded".($emailed ? " and emailed to {$customerEmail}." : '.'));
     }
 
     public function updateOrder(Request $request, ProductOrder $productOrder): RedirectResponse

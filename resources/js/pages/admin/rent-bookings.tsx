@@ -12,9 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router } from '@inertiajs/react';
-import { ArrowRight, MapPin, MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ArrowRight, Mail, MapPin, MessageCircle, Pencil, Plus, Receipt, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -34,6 +34,7 @@ interface RentBookingItem {
     netTripProfit?: number;
     customerName: string;
     customerPhone: string;
+    customerEmail?: string;
     pickupDate: string | null;
     pickupTime: string;
     tripStatus: 'pending' | 'confirmed' | 'on_trip' | 'completed' | 'cancelled';
@@ -67,6 +68,8 @@ function paymentBadgeVariant(status: RentBookingItem['paymentStatus']): 'default
 }
 
 export default function AdminRentBookings({ bookings, cars, routes, stats }: AdminRentBookingsProps) {
+    const { auth } = usePage<SharedData>().props;
+    const canUsePos = auth?.user?.role === 'super-admin' || Boolean(auth?.permissions?.manage_pos_accounts);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | RentBookingItem['tripStatus']>('all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -86,6 +89,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
     const [driverAllowance, setDriverAllowance] = useState<string>('0');
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
+    const [customerEmail, setCustomerEmail] = useState('');
+    const [sendEmail, setSendEmail] = useState(true);
     const [pickupDate, setPickupDate] = useState('');
     const [tripStatus, setTripStatus] = useState<RentBookingItem['tripStatus']>('confirmed');
     const [paymentStatus, setPaymentStatus] = useState<RentBookingItem['paymentStatus']>('unpaid');
@@ -108,6 +113,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                 b.referenceCode.toLowerCase().includes(q) ||
                 b.customerName.toLowerCase().includes(q) ||
                 b.customerPhone.toLowerCase().includes(q) ||
+                (b.customerEmail ?? '').toLowerCase().includes(q) ||
                 b.carName.toLowerCase().includes(q) ||
                 b.fromLocation.toLowerCase().includes(q) ||
                 b.toLocation.toLowerCase().includes(q);
@@ -130,6 +136,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
         setDriverAllowance('0');
         setCustomerName('');
         setCustomerPhone('');
+        setCustomerEmail('');
+        setSendEmail(true);
         setPickupDate('');
         setTripStatus('confirmed');
         setPaymentStatus('unpaid');
@@ -148,6 +156,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
         setDriverAllowance(String(trip.driverAllowance ?? 0));
         setCustomerName(trip.customerName);
         setCustomerPhone(trip.customerPhone);
+        setCustomerEmail(trip.customerEmail ?? '');
+        setSendEmail(true);
         setPickupDate(trip.pickupDate ?? '');
         setTripStatus(trip.tripStatus);
         setPaymentStatus(trip.paymentStatus);
@@ -185,6 +195,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
             driver_allowance: Number(driverAllowance || 0),
             customer_name: customerName,
             customer_phone: customerPhone,
+            customer_email: customerEmail.trim() || null,
+            send_email: Boolean(customerEmail.trim()) && sendEmail,
             pickup_date: pickupDate || null,
             trip_status: tripStatus,
             payment_status: paymentStatus,
@@ -432,6 +444,15 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                         <span className="text-foreground font-semibold">{trip.customerName}</span>
                                                         <span>•</span>
                                                         <span>{trip.customerPhone}</span>
+                                                        {trip.customerEmail && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                                                                    <Mail className="h-3.5 w-3.5" />
+                                                                    {trip.customerEmail}
+                                                                </span>
+                                                            </>
+                                                        )}
                                                         {trip.pickupDate && (
                                                             <>
                                                                 <span>•</span>
@@ -486,6 +507,21 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                         <SelectItem value="paid">Paid</SelectItem>
                                                     </SelectContent>
                                                 </Select>
+
+                                                {canUsePos && trip.tripStatus !== 'cancelled' && (
+                                                    <Button
+                                                        variant="secondary"
+                                                        size="comfortable"
+                                                        asChild
+                                                        className="gap-1.5"
+                                                        title="Open this rental trip in POS for counter billing & email receipt"
+                                                    >
+                                                        <Link href={`/admin/pos?source_type=rent_booking&source_id=${trip.id}`}>
+                                                            <Receipt className="text-primary h-3.5 w-3.5" />
+                                                            <span>Bill in POS</span>
+                                                        </Link>
+                                                    </Button>
+                                                )}
 
                                                 <Button
                                                     variant="outline"
@@ -630,6 +666,33 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                     disabled={Boolean(editingTrip)}
                                 />
                             </div>
+                        </div>
+
+                        <div className="border-border/70 bg-muted/25 space-y-2 rounded-xl border p-3">
+                            <label className="flex items-center gap-1.5 text-sm font-semibold">
+                                <Mail className="text-primary h-3.5 w-3.5" />
+                                Customer Email (Optional — Confirmation &amp; Billing)
+                            </label>
+                            <Input
+                                density="comfortable"
+                                type="email"
+                                value={customerEmail}
+                                onChange={(e) => setCustomerEmail(e.target.value)}
+                                placeholder="customer@example.com"
+                                className="bg-background"
+                            />
+                            {!editingTrip && (
+                                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                                    <Checkbox
+                                        checked={Boolean(customerEmail.trim()) && sendEmail}
+                                        disabled={!customerEmail.trim()}
+                                        onCheckedChange={(checked) => setSendEmail(Boolean(checked))}
+                                    />
+                                    <span className={customerEmail.trim() ? 'text-foreground' : 'text-muted-foreground'}>
+                                        Send booking confirmation &amp; fare email automatically
+                                    </span>
+                                </label>
+                            )}
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-3">

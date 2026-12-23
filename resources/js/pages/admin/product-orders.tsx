@@ -12,9 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
-import { Banknote, MessageCircle, Plus, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Banknote, Mail, MessageCircle, Plus, Receipt, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -62,6 +62,7 @@ interface ProductOrderItem {
     totalAmount: number;
     customerName: string;
     customerPhone: string;
+    customerEmail?: string;
     deliveryAddress: string;
     orderStatus: 'pending' | 'confirmed' | 'delivered' | 'cancelled';
     paymentStatus: 'unpaid' | 'pending_verification' | 'paid';
@@ -104,6 +105,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function AdminProductOrders({ orders, products, stats, paymentSettings }: AdminProductOrdersProps) {
+    const { auth } = usePage<SharedData>().props;
+    const canUsePos = auth?.user?.role === 'super-admin' || Boolean(auth?.permissions?.manage_pos_accounts);
     const [orderSearch, setOrderSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | ProductOrderItem['orderStatus']>('all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -145,6 +148,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
     const [quantity, setQuantity] = useState<string>('1');
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
+    const [customerEmail, setCustomerEmail] = useState('');
+    const [sendEmail, setSendEmail] = useState(true);
     const [deliveryAddress, setDeliveryAddress] = useState('Counter Pickup — Porabari Bazar');
     const [paymentStatus, setPaymentStatus] = useState<'unpaid' | 'paid'>('paid');
     const [submitting, setSubmitting] = useState(false);
@@ -158,7 +163,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                 o.productName.toLowerCase().includes(q) ||
                 Boolean(o.items?.some((line) => line.productName.toLowerCase().includes(q) || line.productSku.toLowerCase().includes(q))) ||
                 o.customerName.toLowerCase().includes(q) ||
-                o.customerPhone.toLowerCase().includes(q);
+                o.customerPhone.toLowerCase().includes(q) ||
+                (o.customerEmail ?? '').toLowerCase().includes(q);
             return matchesSearch;
         });
     }, [orders, orderSearch]);
@@ -197,6 +203,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
         setQuantity('1');
         setCustomerName('');
         setCustomerPhone('');
+        setCustomerEmail('');
+        setSendEmail(true);
         setDeliveryAddress('Counter Pickup — Porabari Bazar');
         setPaymentStatus('paid');
         setOrderDialogOpen(true);
@@ -213,6 +221,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                 quantity: Number(quantity || 1),
                 customer_name: customerName,
                 customer_phone: customerPhone,
+                customer_email: customerEmail.trim() || null,
+                send_email: Boolean(customerEmail.trim()) && sendEmail,
                 delivery_address: deliveryAddress,
                 order_status: 'confirmed',
                 payment_status: paymentStatus,
@@ -397,6 +407,15 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                     <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
                                                         <span className="text-foreground font-semibold">{order.customerName}</span>
                                                         <span>({order.customerPhone})</span>
+                                                        {order.customerEmail && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                                                                    <Mail className="h-3.5 w-3.5" />
+                                                                    {order.customerEmail}
+                                                                </span>
+                                                            </>
+                                                        )}
                                                         {order.deliveryAddress && (
                                                             <>
                                                                 <span>•</span>
@@ -463,6 +482,21 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                         <SelectItem value="paid">Paid</SelectItem>
                                                     </SelectContent>
                                                 </Select>
+
+                                                {canUsePos && order.orderStatus !== 'cancelled' && (
+                                                    <Button
+                                                        variant="secondary"
+                                                        size="comfortable"
+                                                        asChild
+                                                        className="gap-1.5"
+                                                        title="Open this order in POS for counter billing & email receipt"
+                                                    >
+                                                        <Link href={`/admin/pos?source_type=product_order&source_id=${order.id}`}>
+                                                            <Receipt className="text-primary h-3.5 w-3.5" />
+                                                            <span>Bill in POS</span>
+                                                        </Link>
+                                                    </Button>
+                                                )}
 
                                                 <Button
                                                     variant="outline"
@@ -562,6 +596,30 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                 <label className="text-sm font-semibold">Phone</label>
                                 <Input density="comfortable" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
                             </div>
+                        </div>
+                        <div className="border-border/70 bg-muted/25 space-y-2 rounded-xl border p-3">
+                            <label className="flex items-center gap-1.5 text-sm font-semibold">
+                                <Mail className="text-primary h-3.5 w-3.5" />
+                                Customer Email (Optional — Confirmation &amp; Billing)
+                            </label>
+                            <Input
+                                density="comfortable"
+                                type="email"
+                                value={customerEmail}
+                                onChange={(e) => setCustomerEmail(e.target.value)}
+                                placeholder="customer@example.com"
+                                className="bg-background"
+                            />
+                            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                                <Checkbox
+                                    checked={Boolean(customerEmail.trim()) && sendEmail}
+                                    disabled={!customerEmail.trim()}
+                                    onCheckedChange={(checked) => setSendEmail(Boolean(checked))}
+                                />
+                                <span className={customerEmail.trim() ? 'text-foreground' : 'text-muted-foreground'}>
+                                    Send order confirmation &amp; billing receipt email automatically
+                                </span>
+                            </label>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">

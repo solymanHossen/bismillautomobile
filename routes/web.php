@@ -556,6 +556,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('pos', [PosController::class, 'index'])->name('pos.index');
         Route::post('pos', [PosController::class, 'store'])->name('pos.store');
         Route::patch('pos/{posInvoice}/payment', [PosController::class, 'updatePayment'])->name('pos.payment');
+        Route::post('pos/{posInvoice}/email', [PosController::class, 'sendEmail'])->name('pos.email');
         Route::delete('pos/{posInvoice}', [PosController::class, 'destroy'])->name('pos.destroy');
 
         Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');

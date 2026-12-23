@@ -41,6 +41,7 @@ class RentCarBooking extends Model
         'driver_allowance',
         'customer_name',
         'customer_phone',
+        'customer_email',
         'pickup_date',
         'pickup_time',
         'trip_status',
@@ -58,6 +59,11 @@ class RentCarBooking extends Model
             'driver_allowance' => 'integer',
             'pickup_date' => 'date:Y-m-d',
         ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function rentCar(): BelongsTo
@@ -93,6 +99,7 @@ class RentCarBooking extends Model
             'netTripProfit' => (int) $this->fare_amount - $tripExpense,
             'customerName' => $this->customer_name,
             'customerPhone' => $this->customer_phone,
+            'customerEmail' => $this->customer_email ?: ($this->relationLoaded('user') ? ($this->user?->email ?? '') : ''),
             'pickupDate' => $this->pickup_date?->format('Y-m-d'),
             'pickupTime' => $this->pickup_time ?? '',
             'tripStatus' => $this->trip_status,
