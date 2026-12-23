@@ -8,8 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { router } from '@inertiajs/react';
-import { Mail, MapPin, Phone, Printer, Receipt, Send, ShieldCheck } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { CheckCircle2, Mail, MailCheck, MapPin, Phone, Printer, Receipt, Send, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -445,5 +445,156 @@ export function PosInvoiceEmailModal({ invoice, onClose }: PosInvoiceEmailModalP
                 </form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+interface LinkedInvoiceBadgesProps {
+    invoice: LinkedPosInvoice | null;
+    onOpenReceipt: (invoice: LinkedPosInvoice) => void;
+    showPaymentStatus?: boolean;
+}
+
+export function LinkedInvoiceBadges({ invoice, onOpenReceipt, showPaymentStatus = false }: LinkedInvoiceBadgesProps) {
+    if (!invoice) return null;
+
+    return (
+        <>
+            {showPaymentStatus && (
+                <Badge
+                    variant={
+                        invoice.paymentStatus === 'paid' ? 'soft' : invoice.paymentStatus === 'partial' ? 'secondary' : 'destructive'
+                    }
+                    className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                >
+                    {invoice.paymentStatus}
+                </Badge>
+            )}
+            <button
+                type="button"
+                onClick={() => onOpenReceipt(invoice)}
+                className="bg-primary/10 text-primary hover:bg-primary/15 inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-xs font-bold transition-colors"
+                title="Click to open printable receipt"
+            >
+                <Receipt className="h-3 w-3" />
+                {invoice.invoiceCode}
+            </button>
+            {invoice.emailSentAt && (
+                <Badge
+                    variant="outline"
+                    className="gap-1 rounded-lg border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400"
+                >
+                    <MailCheck className="h-3 w-3" />
+                    Emailed
+                </Badge>
+            )}
+        </>
+    );
+}
+
+interface LinkedInvoiceSummaryProps {
+    invoice: LinkedPosInvoice | null;
+    prefixLabel?: string;
+}
+
+export function LinkedInvoiceSummary({ invoice, prefixLabel = 'Bill' }: LinkedInvoiceSummaryProps) {
+    if (!invoice) return null;
+
+    return (
+        <p className="text-muted-foreground text-sm">
+            {prefixLabel}: Subtotal ৳{invoice.subtotal.toLocaleString()}
+            {invoice.discount > 0 ? ` − Discount: ৳${invoice.discount.toLocaleString()}` : ''} = Total:{' '}
+            <strong className="text-primary font-mono">৳{invoice.totalAmount.toLocaleString()}</strong> (Paid:{' '}
+            <span className="font-mono">৳{invoice.paidAmount.toLocaleString()}</span>
+            {invoice.paymentMethod ? ` · ${invoice.paymentMethod.toUpperCase()}` : ''}
+            {invoice.dueAmount > 0 ? `, Due: ৳${invoice.dueAmount.toLocaleString()}` : ''})
+        </p>
+    );
+}
+
+interface LinkedInvoiceActionsProps {
+    canUsePos: boolean;
+    cancelled: boolean;
+    alreadyPaid: boolean;
+    highlightBill?: boolean;
+    posHref: string;
+    invoice: LinkedPosInvoice | null;
+    onOpenReceipt: (invoice: LinkedPosInvoice) => void;
+    onOpenEmail: (invoice: LinkedPosInvoice) => void;
+}
+
+export function LinkedInvoiceActions({
+    canUsePos,
+    cancelled,
+    alreadyPaid,
+    highlightBill = false,
+    posHref,
+    invoice,
+    onOpenReceipt,
+    onOpenEmail,
+}: LinkedInvoiceActionsProps) {
+    if (!canUsePos) return null;
+
+    if (!invoice) {
+        if (cancelled) return null;
+        return (
+            <Button
+                type="button"
+                size="comfortable"
+                variant={highlightBill ? 'default' : 'secondary'}
+                asChild
+                className="gap-1.5 font-bold"
+                title="Open in central POS counter for billing & receipt"
+            >
+                <Link href={posHref}>
+                    <Receipt className={highlightBill ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
+                    <span>{alreadyPaid ? 'Receipt in POS' : 'Bill in POS'}</span>
+                </Link>
+            </Button>
+        );
+    }
+
+    return (
+        <>
+            {invoice.dueAmount > 0 && !cancelled && (
+                <Button
+                    type="button"
+                    size="comfortable"
+                    variant="default"
+                    onClick={() =>
+                        router.patch(
+                            `/admin/pos/${invoice.id}/payment`,
+                            { paid_amount: invoice.totalAmount },
+                            { preserveScroll: true },
+                        )
+                    }
+                    className="gap-1 font-bold"
+                >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Collect ৳{invoice.dueAmount.toLocaleString()}</span>
+                </Button>
+            )}
+            <Button
+                type="button"
+                size="comfortable"
+                variant="secondary"
+                onClick={() => onOpenReceipt(invoice)}
+                className="gap-1.5 font-bold"
+                title="Print A4 invoice or 80mm POS receipt"
+            >
+                <Printer className="text-primary h-3.5 w-3.5" />
+                <span>Receipt</span>
+            </Button>
+            <Button
+                type="button"
+                size="comfortable"
+                variant="outline"
+                onClick={() => onOpenEmail(invoice)}
+                className="gap-1.5"
+                title="Email or resend official billing receipt"
+            >
+                <Mail className="h-3.5 w-3.5" />
+                <span>{invoice.emailSentAt ? 'Resend' : 'Email'}</span>
+            </Button>
+        </>
     );
 }

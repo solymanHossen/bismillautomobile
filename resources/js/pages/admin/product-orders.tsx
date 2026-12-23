@@ -1,4 +1,12 @@
-import { PosInvoiceEmailModal, PosReceiptModal, type LinkedPosInvoice, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
+import {
+    LinkedInvoiceActions,
+    LinkedInvoiceBadges,
+    LinkedInvoiceSummary,
+    PosInvoiceEmailModal,
+    PosReceiptModal,
+    type LinkedPosInvoice,
+    type PosReceiptData,
+} from '@/components/admin/pos-receipt-modal';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -14,8 +22,8 @@ import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Banknote, CheckCircle2, Mail, MailCheck, MessageCircle, Plus, Printer, Receipt, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Banknote, Mail, MessageCircle, Plus, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -162,9 +170,11 @@ export default function AdminProductOrders({ orders, linkedInvoices = {}, produc
     const searchedOrders = useMemo(() => {
         const q = orderSearch.trim().toLowerCase();
         return orders.filter((o) => {
+            const linkedCode = linkedInvoices[o.id]?.invoiceCode ?? '';
             const matchesSearch =
                 !q ||
                 o.orderCode.toLowerCase().includes(q) ||
+                linkedCode.toLowerCase().includes(q) ||
                 o.productName.toLowerCase().includes(q) ||
                 Boolean(o.items?.some((line) => line.productName.toLowerCase().includes(q) || line.productSku.toLowerCase().includes(q))) ||
                 o.customerName.toLowerCase().includes(q) ||
@@ -172,7 +182,7 @@ export default function AdminProductOrders({ orders, linkedInvoices = {}, produc
                 (o.customerEmail ?? '').toLowerCase().includes(q);
             return matchesSearch;
         });
-    }, [orders, orderSearch]);
+    }, [orders, linkedInvoices, orderSearch]);
     const statusCounts = useMemo(() => countItemsBy(searchedOrders, (o) => o.orderStatus), [searchedOrders]);
     const filteredOrders = searchedOrders.filter((o) => statusFilter === 'all' || o.orderStatus === statusFilter);
 
@@ -287,7 +297,7 @@ export default function AdminProductOrders({ orders, linkedInvoices = {}, produc
                                         density="comfortable"
                                         value={orderSearch}
                                         onChange={(e) => setOrderSearch(e.target.value)}
-                                        placeholder="Search order, product, customer..."
+                                        placeholder="Search order, invoice, product, customer..."
                                         className="pl-9"
                                     />
                                 </div>
@@ -393,26 +403,7 @@ export default function AdminProductOrders({ orders, linkedInvoices = {}, produc
                                                         >
                                                             {order.paymentStatus.replace('_', ' ')}
                                                         </Badge>
-                                                        {linkedInvoice && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setReceiptInvoice(linkedInvoice)}
-                                                                className="bg-primary/10 text-primary hover:bg-primary/15 inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-xs font-bold transition-colors"
-                                                                title="Open printable receipt"
-                                                            >
-                                                                <Receipt className="h-3 w-3" />
-                                                                {linkedInvoice.invoiceCode}
-                                                            </button>
-                                                        )}
-                                                        {linkedInvoice?.emailSentAt && (
-                                                            <Badge
-                                                                variant="outline"
-                                                                className="gap-1 rounded-lg border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400"
-                                                            >
-                                                                <MailCheck className="h-3 w-3" />
-                                                                Emailed
-                                                            </Badge>
-                                                        )}
+                                                        <LinkedInvoiceBadges invoice={linkedInvoice} onOpenReceipt={setReceiptInvoice} />
                                                     </div>
                                                     {order.items && order.items.length > 1 && (
                                                         <div className="bg-muted/40 border-border/60 mt-1.5 flex flex-wrap gap-1.5 rounded-xl border p-2 text-xs">
@@ -460,6 +451,16 @@ export default function AdminProductOrders({ orders, linkedInvoices = {}, produc
                                                         <span>•</span>
                                                         <span>{order.createdAt}</span>
                                                     </div>
+                                                    {linkedInvoice ? (
+                                                        <LinkedInvoiceSummary invoice={linkedInvoice} prefixLabel="Order Bill" />
+                                                    ) : (
+                                                        <p className="text-muted-foreground text-sm">
+                                                            Items: ৳{(order.totalAmount + (order.discount ?? 0) - (order.deliveryFee ?? 0)).toLocaleString()}
+                                                            {(order.deliveryFee ?? 0) > 0 ? ` + Delivery: ৳${(order.deliveryFee ?? 0).toLocaleString()}` : ''}
+                                                            {(order.discount ?? 0) > 0 ? ` − Discount: ৳${(order.discount ?? 0).toLocaleString()}` : ''} = Total:{' '}
+                                                            <strong className="text-primary font-mono">৳{order.totalAmount.toLocaleString()}</strong>
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
 
@@ -509,63 +510,16 @@ export default function AdminProductOrders({ orders, linkedInvoices = {}, produc
                                                     </SelectContent>
                                                 </Select>
 
-                                                {canUsePos && order.orderStatus !== 'cancelled' && !linkedInvoice && (
-                                                    <Button
-                                                        variant={order.paymentStatus !== 'paid' ? 'default' : 'secondary'}
-                                                        size="comfortable"
-                                                        asChild
-                                                        className="gap-1.5 font-bold"
-                                                        title="Open this order in the central POS counter for billing & receipt"
-                                                    >
-                                                        <Link href={`/admin/pos?source_type=product_order&source_id=${order.id}`}>
-                                                            <Receipt className={order.paymentStatus !== 'paid' ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
-                                                            <span>{order.paymentStatus === 'paid' ? 'Receipt in POS' : 'Bill in POS'}</span>
-                                                        </Link>
-                                                    </Button>
-                                                )}
-
-                                                {canUsePos && linkedInvoice && (
-                                                    <>
-                                                        {linkedInvoice.dueAmount > 0 && order.orderStatus !== 'cancelled' && (
-                                                            <Button
-                                                                type="button"
-                                                                size="comfortable"
-                                                                variant="default"
-                                                                onClick={() =>
-                                                                    router.patch(
-                                                                        `/admin/pos/${linkedInvoice.id}/payment`,
-                                                                        { paid_amount: linkedInvoice.totalAmount },
-                                                                        { preserveScroll: true },
-                                                                    )
-                                                                }
-                                                                className="gap-1 font-bold"
-                                                            >
-                                                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                                                <span>Collect ৳{linkedInvoice.dueAmount.toLocaleString()}</span>
-                                                            </Button>
-                                                        )}
-                                                        <Button
-                                                            type="button"
-                                                            size="comfortable"
-                                                            variant="secondary"
-                                                            onClick={() => setReceiptInvoice(linkedInvoice)}
-                                                            className="gap-1.5 font-bold"
-                                                            title="Print A4 invoice or 80mm POS receipt"
-                                                        >
-                                                            <Printer className="text-primary h-3.5 w-3.5" />
-                                                            <span>Receipt</span>
-                                                        </Button>
-                                                        <Button
-                                                            type="button"
-                                                            size="icon-lg"
-                                                            variant="outline"
-                                                            onClick={() => setEmailInvoice(linkedInvoice)}
-                                                            title={linkedInvoice.emailSentAt ? 'Resend receipt email' : 'Email receipt'}
-                                                        >
-                                                            <Mail className="h-4 w-4" />
-                                                        </Button>
-                                                    </>
-                                                )}
+                                                <LinkedInvoiceActions
+                                                    canUsePos={canUsePos}
+                                                    cancelled={order.orderStatus === 'cancelled'}
+                                                    alreadyPaid={order.paymentStatus === 'paid'}
+                                                    highlightBill={order.paymentStatus !== 'paid'}
+                                                    posHref={`/admin/pos?source_type=product_order&source_id=${order.id}`}
+                                                    invoice={linkedInvoice}
+                                                    onOpenReceipt={setReceiptInvoice}
+                                                    onOpenEmail={setEmailInvoice}
+                                                />
 
                                                 <Button
                                                     variant="outline"

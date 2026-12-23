@@ -466,7 +466,25 @@ class ProductController extends Controller
         ]);
 
         $previousStatus = $productOrder->order_status;
+        if (array_key_exists('payment_status', $validated)) {
+            $nextTotal = (int) ($validated['total_amount'] ?? $productOrder->total_amount);
+            $validated['paid_amount'] = $validated['payment_status'] === 'paid' ? $nextTotal : 0;
+        }
         $productOrder->update($validated);
+
+        if (array_key_exists('payment_status', $validated)) {
+            $isPaid = $validated['payment_status'] === 'paid';
+            PosInvoice::query()
+                ->where('source_type', 'product_order')
+                ->where('source_id', $productOrder->id)
+                ->get()
+                ->each(function (PosInvoice $inv) use ($isPaid): void {
+                    $inv->update([
+                        'paid_amount' => $isPaid ? $inv->total_amount : 0,
+                        'payment_status' => $isPaid ? 'paid' : 'unpaid',
+                    ]);
+                });
+        }
 
         if (isset($validated['order_status'])) {
             $this->syncOrderStockOnStatusChange($productOrder, $previousStatus, $validated['order_status']);

@@ -36,6 +36,7 @@ use App\Http\Middleware\VaultHeaders;
 use App\Models\Booking;
 use App\Models\CustomerReview;
 use App\Models\JobCard;
+use App\Models\PosInvoice;
 use App\Models\Product;
 use App\Models\ProductOrder;
 use App\Models\RentCar;
@@ -265,6 +266,76 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
         $canViewAccounts = $user && ($user->isSuperAdmin() || RolePermission::hasPermission($user->role, 'manage_pos_accounts'));
         $analytics = $canViewAccounts ? app(BusinessAnalytics::class)->build($start, now()->endOfDay()) : null;
 
+        $recentBookings = (clone $bookingsQuery)->latest()->take(6)->get([
+            'id',
+            'reference_code',
+            'division',
+            'full_name',
+            'phone',
+            'service_or_vehicle',
+            'vehicle_model_or_pickup',
+            'preferred_date',
+            'status',
+            'created_at',
+        ]);
+
+        $recentBookingIds = $recentBookings->pluck('id')->all();
+        $recentBookingRefs = $recentBookings->pluck('reference_code')->filter()->values()->all();
+
+        $recentRentBookings = $recentBookingRefs !== []
+            ? RentCarBooking::query()
+                ->whereIn('reference_code', $recentBookingRefs)
+                ->get(['id', 'reference_code', 'fare_amount', 'trip_status', 'payment_status'])
+            : collect();
+
+        $rentBookingsByRef = $recentRentBookings
+            ->mapWithKeys(fn (RentCarBooking $rent): array => [
+                $rent->reference_code => [
+                    'id' => $rent->id,
+                    'fareAmount' => (int) $rent->fare_amount,
+                    'tripStatus' => $rent->trip_status,
+                    'paymentStatus' => $rent->payment_status,
+                ],
+            ])
+            ->all();
+
+        $linkedBookingInvoices = [];
+        if ($canViewAccounts && $recentBookings->isNotEmpty()) {
+            $recentJobCardIds = $assignedJobCards->whereIn('booking_id', $recentBookingIds)->pluck('id')->all();
+            $recentRentIds = $recentRentBookings->pluck('id')->all();
+
+            $candidateInvoices = PosInvoice::query()
+                ->with('items')
+                ->where(function ($q) use ($recentBookingIds, $recentJobCardIds, $recentRentIds): void {
+                    if ($recentBookingIds !== []) {
+                        $q->orWhere(fn ($sub) => $sub->where('source_type', 'booking')->whereIn('source_id', $recentBookingIds));
+                    }
+                    if ($recentJobCardIds !== []) {
+                        $q->orWhere(fn ($sub) => $sub->where('source_type', 'job_card')->whereIn('source_id', $recentJobCardIds));
+                    }
+                    if ($recentRentIds !== []) {
+                        $q->orWhere(fn ($sub) => $sub->where('source_type', 'rent_booking')->whereIn('source_id', $recentRentIds));
+                    }
+                })
+                ->latest()
+                ->get()
+                ->unique(fn (PosInvoice $inv): string => "{$inv->source_type}:{$inv->source_id}")
+                ->keyBy(fn (PosInvoice $inv): string => "{$inv->source_type}:{$inv->source_id}");
+
+            foreach ($recentBookings as $booking) {
+                $matched = $candidateInvoices->get("booking:{$booking->id}");
+                if (! $matched && isset($assignedJobCardsByBooking[$booking->id])) {
+                    $matched = $candidateInvoices->get("job_card:{$assignedJobCardsByBooking[$booking->id]['id']}");
+                }
+                if (! $matched && isset($rentBookingsByRef[$booking->reference_code])) {
+                    $matched = $candidateInvoices->get("rent_booking:{$rentBookingsByRef[$booking->reference_code]['id']}");
+                }
+                if ($matched) {
+                    $linkedBookingInvoices[$booking->id] = $matched->toFrontendArray();
+                }
+            }
+        }
+
         return Inertia::render('dashboard', [
             'analytics' => $analytics,
             'range' => $range,
@@ -274,22 +345,13 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
                 'rentalBookings' => (clone $bookingsQuery)->where('division', 'rental')->count(),
                 'totalUsers' => $isStaffOrAdmin ? User::count() : null,
             ],
-            'recentBookings' => (clone $bookingsQuery)->latest()->take(6)->get([
-                'id',
-                'reference_code',
-                'division',
-                'full_name',
-                'phone',
-                'service_or_vehicle',
-                'vehicle_model_or_pickup',
-                'preferred_date',
-                'status',
-                'created_at',
-            ]),
+            'recentBookings' => $recentBookings,
             'lowStockProducts' => $lowStockProducts,
             'mechanics' => $mechanics,
             'assignedBookingIds' => $assignedBookingIds,
             'assignedJobCardsByBooking' => $assignedJobCardsByBooking,
+            'rentBookingsByRef' => $rentBookingsByRef,
+            'linkedBookingInvoices' => $linkedBookingInvoices,
         ]);
     })->name('dashboard');
 
@@ -432,11 +494,41 @@ Route::middleware(['auth', 'verified.if_enabled'])->group(function () {
                 ->values()
             : collect();
 
+        $orderIds = $productOrders->pluck('id')->filter()->values()->all();
+        $rentIds = $rentBookings->pluck('id')->filter()->values()->all();
+        $jobCardIds = $jobCards->pluck('id')->filter()->values()->all();
+
+        $linkedInvoicesByKey = [];
+        if ($orderIds !== [] || $rentIds !== [] || $jobCardIds !== [] || $bookingIds !== []) {
+            $linkedInvoicesByKey = PosInvoice::query()
+                ->with('items')
+                ->where(function ($q) use ($orderIds, $rentIds, $jobCardIds, $bookingIds): void {
+                    if ($orderIds !== []) {
+                        $q->orWhere(fn ($sub) => $sub->where('source_type', 'product_order')->whereIn('source_id', $orderIds));
+                    }
+                    if ($rentIds !== []) {
+                        $q->orWhere(fn ($sub) => $sub->where('source_type', 'rent_booking')->whereIn('source_id', $rentIds));
+                    }
+                    if ($jobCardIds !== []) {
+                        $q->orWhere(fn ($sub) => $sub->where('source_type', 'job_card')->whereIn('source_id', $jobCardIds));
+                    }
+                    if ($bookingIds !== []) {
+                        $q->orWhere(fn ($sub) => $sub->where('source_type', 'booking')->whereIn('source_id', $bookingIds));
+                    }
+                })
+                ->latest()
+                ->get()
+                ->unique(fn (PosInvoice $inv): string => "{$inv->source_type}:{$inv->source_id}")
+                ->mapWithKeys(fn (PosInvoice $inv): array => ["{$inv->source_type}:{$inv->source_id}" => $inv->toFrontendArray()])
+                ->all();
+        }
+
         return Inertia::render('customer/account', [
             'bookings' => $bookings,
             'productOrders' => $productOrders,
             'rentBookings' => $rentBookings,
             'jobCards' => $jobCards,
+            'linkedInvoicesByKey' => $linkedInvoicesByKey,
             'reviewedKeys' => $reviewedKeys,
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),

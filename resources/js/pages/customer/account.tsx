@@ -19,6 +19,8 @@ import {
     Package,
     Palette,
     Phone,
+    Printer,
+    Receipt,
     RefreshCw,
     ShoppingBag,
     Star,
@@ -29,6 +31,7 @@ import {
 } from 'lucide-react';
 import { type FormEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { PosReceiptModal, type LinkedPosInvoice, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
 import AppearanceTabs from '@/components/appearance-tabs';
 import { AvatarUploader } from '@/components/avatar-uploader';
 import { BookingProcessStepper } from '@/components/booking/booking-process-stepper';
@@ -169,6 +172,7 @@ interface CustomerAccountProps {
     productOrders: CustomerProductOrder[];
     rentBookings: CustomerRentBooking[];
     jobCards?: CustomerJobCard[];
+    linkedInvoicesByKey?: Record<string, LinkedPosInvoice>;
     reviewedKeys?: string[];
     mustVerifyEmail?: boolean;
     status?: string;
@@ -248,6 +252,7 @@ export default function CustomerAccount({
     productOrders = [],
     rentBookings = [],
     jobCards = [],
+    linkedInvoicesByKey = {},
     reviewedKeys = [],
     mustVerifyEmail = false,
     status,
@@ -261,6 +266,7 @@ export default function CustomerAccount({
     const [activeTab, setActiveTab] = useState<AccountTab>(() => resolveTab(initialTab));
     const [copiedCode, setCopiedCode] = useState<string | null>(null);
     const [refreshing, setRefreshing] = useState(false);
+    const [receiptInvoice, setReceiptInvoice] = useState<PosReceiptData | null>(null);
 
     const [cancelTarget, setCancelTarget] = useState<{
         type: 'booking' | 'rent_booking' | 'product_order';
@@ -1152,7 +1158,21 @@ export default function CustomerAccount({
                                                                                         {trip.tripType.replace('_', ' ')}
                                                                                     </Badge>
                                                                                 </div>
-                                                                                <div className="flex items-center gap-1.5">
+                                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                                    {linkedInvoicesByKey[`rent_booking:${trip.id}`] && (
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            onClick={() =>
+                                                                                                setReceiptInvoice(
+                                                                                                    linkedInvoicesByKey[`rent_booking:${trip.id}`],
+                                                                                                )
+                                                                                            }
+                                                                                            className="bg-primary/10 text-primary hover:bg-primary/15 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold transition-colors"
+                                                                                        >
+                                                                                            <Printer className="h-3 w-3" />
+                                                                                            {linkedInvoicesByKey[`rent_booking:${trip.id}`].invoiceCode}
+                                                                                        </button>
+                                                                                    )}
                                                                                     <StatusBadge status={trip.tripStatus} />
                                                                                     <StatusBadge status={trip.paymentStatus} />
                                                                                 </div>
@@ -1380,7 +1400,25 @@ export default function CustomerAccount({
                                                                                             </Badge>
                                                                                         )}
                                                                                     </div>
-                                                                                    <div className="flex items-center gap-1.5">
+                                                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                                                        {(() => {
+                                                                                            const inv =
+                                                                                                linkedInvoicesByKey[`booking:${booking.id}`] ??
+                                                                                                (linkedJob
+                                                                                                    ? linkedInvoicesByKey[`job_card:${linkedJob.id}`]
+                                                                                                    : undefined);
+                                                                                            if (!inv) return null;
+                                                                                            return (
+                                                                                                <button
+                                                                                                    type="button"
+                                                                                                    onClick={() => setReceiptInvoice(inv)}
+                                                                                                    className="bg-primary/10 text-primary hover:bg-primary/15 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold transition-colors"
+                                                                                                >
+                                                                                                    <Printer className="h-3 w-3" />
+                                                                                                    {inv.invoiceCode}
+                                                                                                </button>
+                                                                                            );
+                                                                                        })()}
                                                                                         <StatusBadge
                                                                                             status={linkedJob ? linkedJob.stage : booking.status}
                                                                                         />
@@ -1549,7 +1587,21 @@ export default function CustomerAccount({
                                                                                 <span className="bg-muted text-foreground rounded-md px-2.5 py-1 font-mono text-xs font-bold">
                                                                                     {job.jobCode}
                                                                                 </span>
-                                                                                <div className="flex items-center gap-1.5">
+                                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                                    {linkedInvoicesByKey[`job_card:${job.id}`] && (
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            onClick={() =>
+                                                                                                setReceiptInvoice(
+                                                                                                    linkedInvoicesByKey[`job_card:${job.id}`],
+                                                                                                )
+                                                                                            }
+                                                                                            className="bg-primary/10 text-primary hover:bg-primary/15 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold transition-colors"
+                                                                                        >
+                                                                                            <Receipt className="h-3 w-3" />
+                                                                                            {linkedInvoicesByKey[`job_card:${job.id}`].invoiceCode}
+                                                                                        </button>
+                                                                                    )}
                                                                                     <StatusBadge status={job.stage} />
                                                                                     <StatusBadge status={job.paymentStatus} />
                                                                                 </div>
@@ -1684,7 +1736,21 @@ export default function CustomerAccount({
                                                                                         </Badge>
                                                                                     )}
                                                                                 </div>
-                                                                                <div className="flex items-center gap-1.5">
+                                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                                    {linkedInvoicesByKey[`product_order:${order.id}`] && (
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            onClick={() =>
+                                                                                                setReceiptInvoice(
+                                                                                                    linkedInvoicesByKey[`product_order:${order.id}`],
+                                                                                                )
+                                                                                            }
+                                                                                            className="bg-primary/10 text-primary hover:bg-primary/15 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold transition-colors"
+                                                                                        >
+                                                                                            <Printer className="h-3 w-3" />
+                                                                                            {linkedInvoicesByKey[`product_order:${order.id}`].invoiceCode}
+                                                                                        </button>
+                                                                                    )}
                                                                                     <Badge variant="secondary" className="text-[11px] uppercase">
                                                                                         {order.paymentMethod === 'cod'
                                                                                             ? 'COD'
@@ -1916,6 +1982,8 @@ export default function CustomerAccount({
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <PosReceiptModal invoice={receiptInvoice} onClose={() => setReceiptInvoice(null)} />
         </div>
     );
 }

@@ -1,4 +1,11 @@
-import { PosInvoiceEmailModal, PosReceiptModal, type LinkedPosInvoice, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
+import {
+    LinkedInvoiceActions,
+    LinkedInvoiceBadges,
+    PosInvoiceEmailModal,
+    PosReceiptModal,
+    type LinkedPosInvoice,
+    type PosReceiptData,
+} from '@/components/admin/pos-receipt-modal';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -14,8 +21,8 @@ import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CheckCircle2, Mail, MailCheck, MessageCircle, Pencil, Plus, Printer, Receipt, Search, Trash2, Wrench } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { CheckCircle2, Mail, MessageCircle, Pencil, Plus, Printer, Search, Trash2, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -452,26 +459,7 @@ export default function AdminJobCards({
                                                     >
                                                         {jc.paymentStatus}
                                                     </Badge>
-                                                    {linkedInvoice && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setReceiptInvoice(linkedInvoice)}
-                                                            className="bg-primary/10 text-primary hover:bg-primary/15 inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-xs font-bold transition-colors"
-                                                            title="Click to open printable receipt"
-                                                        >
-                                                            <Receipt className="h-3 w-3" />
-                                                            {linkedInvoice.invoiceCode}
-                                                        </button>
-                                                    )}
-                                                    {linkedInvoice?.emailSentAt && (
-                                                        <Badge
-                                                            variant="outline"
-                                                            className="gap-1 rounded-lg border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400"
-                                                        >
-                                                            <MailCheck className="h-3 w-3" />
-                                                            Emailed
-                                                        </Badge>
-                                                    )}
+                                                    <LinkedInvoiceBadges invoice={linkedInvoice} onOpenReceipt={setReceiptInvoice} />
                                                 </div>
                                                 <p className="text-muted-foreground text-sm">
                                                     Owner: <strong className="text-foreground">{jc.customerName}</strong> ({jc.customerPhone})
@@ -531,66 +519,16 @@ export default function AdminJobCards({
                                                     </Button>
                                                 )}
 
-                                                {canUsePos && jc.stage !== 'cancelled' && !linkedInvoice && (
-                                                    <Button
-                                                        type="button"
-                                                        size="comfortable"
-                                                        variant={readyForCheckout ? 'default' : 'secondary'}
-                                                        asChild
-                                                        className="gap-1.5 font-bold"
-                                                        title="Open this job card in the central POS counter for billing & receipt"
-                                                    >
-                                                        <Link href={`/admin/pos?source_type=job_card&source_id=${jc.id}`}>
-                                                            <Receipt className={readyForCheckout ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
-                                                            {jc.paymentStatus === 'paid' ? 'Receipt in POS' : 'Bill in POS'}
-                                                        </Link>
-                                                    </Button>
-                                                )}
-
-                                                {canUsePos && linkedInvoice && (
-                                                    <>
-                                                        {linkedInvoice.dueAmount > 0 && jc.stage !== 'cancelled' && (
-                                                            <Button
-                                                                type="button"
-                                                                size="comfortable"
-                                                                variant="default"
-                                                                onClick={() =>
-                                                                    router.patch(
-                                                                        `/admin/pos/${linkedInvoice.id}/payment`,
-                                                                        { paid_amount: linkedInvoice.totalAmount },
-                                                                        { preserveScroll: true },
-                                                                    )
-                                                                }
-                                                                className="gap-1 font-bold"
-                                                            >
-                                                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                                                Collect ৳{linkedInvoice.dueAmount.toLocaleString()}
-                                                            </Button>
-                                                        )}
-                                                        <Button
-                                                            type="button"
-                                                            size="comfortable"
-                                                            variant="secondary"
-                                                            onClick={() => setReceiptInvoice(linkedInvoice)}
-                                                            className="gap-1.5 font-bold"
-                                                            title="Print A4 invoice or 80mm POS receipt"
-                                                        >
-                                                            <Printer className="text-primary h-3.5 w-3.5" />
-                                                            Receipt
-                                                        </Button>
-                                                        <Button
-                                                            type="button"
-                                                            size="comfortable"
-                                                            variant="outline"
-                                                            onClick={() => setEmailInvoice(linkedInvoice)}
-                                                            className="gap-1.5"
-                                                            title="Email or resend official billing receipt"
-                                                        >
-                                                            <Mail className="h-3.5 w-3.5" />
-                                                            {linkedInvoice.emailSentAt ? 'Resend' : 'Email'}
-                                                        </Button>
-                                                    </>
-                                                )}
+                                                <LinkedInvoiceActions
+                                                    canUsePos={canUsePos}
+                                                    cancelled={jc.stage === 'cancelled'}
+                                                    alreadyPaid={jc.paymentStatus === 'paid'}
+                                                    highlightBill={readyForCheckout}
+                                                    posHref={`/admin/pos?source_type=job_card&source_id=${jc.id}`}
+                                                    invoice={linkedInvoice}
+                                                    onOpenReceipt={setReceiptInvoice}
+                                                    onOpenEmail={setEmailInvoice}
+                                                />
 
                                                 {!canUsePos && jc.dueAmount > 0 && jc.stage !== 'cancelled' && (
                                                     <Button

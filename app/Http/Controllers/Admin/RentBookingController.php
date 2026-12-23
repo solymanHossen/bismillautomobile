@@ -153,6 +153,22 @@ class RentBookingController extends Controller
 
         $rentCarBooking->update($validated);
 
+        if (array_key_exists('payment_status', $validated)) {
+            $isPaid = $validated['payment_status'] === 'paid';
+            $isUnpaid = $validated['payment_status'] === 'unpaid';
+            PosInvoice::query()
+                ->where('source_type', 'rent_booking')
+                ->where('source_id', $rentCarBooking->id)
+                ->get()
+                ->each(function (PosInvoice $inv) use ($isPaid, $isUnpaid): void {
+                    if ($isPaid) {
+                        $inv->update(['paid_amount' => $inv->total_amount, 'payment_status' => 'paid']);
+                    } elseif ($isUnpaid) {
+                        $inv->update(['paid_amount' => 0, 'payment_status' => 'unpaid']);
+                    }
+                });
+        }
+
         if (isset($validated['trip_status'])) {
             Booking::query()
                 ->where('reference_code', $rentCarBooking->reference_code)
