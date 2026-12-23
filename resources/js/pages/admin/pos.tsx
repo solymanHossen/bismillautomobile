@@ -17,9 +17,11 @@ import { calculatePosDiscount, type PosDiscountType } from '@/lib/pos-discount';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
+    AlertTriangle,
     Car,
     CheckCircle2,
     ClipboardList,
+    Eye,
     FileText,
     Link2,
     Mail,
@@ -238,7 +240,8 @@ export default function AdminPos({
     const [customName, setCustomName] = useState('');
     const [customPrice, setCustomPrice] = useState('');
 
-    // Receipt, Email resend & Delete dialogs
+    // Preview, Receipt, Email resend & Delete dialogs
+    const [previewOpen, setPreviewOpen] = useState(false);
     const [receiptInvoice, setReceiptInvoice] = useState<PosInvoiceRecord | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<PosInvoiceRecord | null>(null);
     const [emailDialogInvoice, setEmailDialogInvoice] = useState<PosInvoiceRecord | null>(null);
@@ -556,9 +559,25 @@ export default function AdminPos({
     const effectivePaid = paymentMethod === 'due' ? 0 : paidAmount === '' ? totalAmount : Math.min(totalAmount, Math.max(0, Number(paidAmount) || 0));
     const liveDue = Math.max(0, totalAmount - effectivePaid);
     const trimmedEmail = customerEmail.trim();
+    const zeroPriceCount = cart.filter((item) => item.unitPrice === 0).length;
+    const previewPaymentStatus: 'paid' | 'partial' | 'unpaid' =
+        effectivePaid >= totalAmount ? 'paid' : effectivePaid > 0 ? 'partial' : 'unpaid';
 
-    const completeSale = (e: React.FormEvent) => {
+    const openBillPreview = (e: React.FormEvent) => {
         e.preventDefault();
+        if (saleRequestRef.current) return;
+        if (discountResult.error) {
+            toast.error(discountResult.error);
+            return;
+        }
+        if (cart.length === 0) {
+            toast.error('Add at least one item to the bill.');
+            return;
+        }
+        setPreviewOpen(true);
+    };
+
+    const confirmCompleteSale = () => {
         if (saleRequestRef.current) return;
         if (discountResult.error) {
             toast.error(discountResult.error);
@@ -597,6 +616,7 @@ export default function AdminPos({
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    setPreviewOpen(false);
                     resetBill();
                     setSendEmail(true);
                     setPaymentMethod('cash');
@@ -1168,7 +1188,7 @@ export default function AdminPos({
                             )}
 
                             <CardContent className="p-0">
-                                <form onSubmit={completeSale} aria-busy={submitting}>
+                                <form onSubmit={openBillPreview} aria-busy={submitting}>
                                     <fieldset disabled={submitting} className="min-w-0">
                                         {cart.length === 0 ? (
                                             <div className="text-muted-foreground px-5 py-8 text-center text-sm">
@@ -1479,17 +1499,13 @@ export default function AdminPos({
                                             >
                                                 {submitting ? (
                                                     <Spinner className="motion-reduce:animate-none" />
-                                                ) : trimmedEmail && sendEmail ? (
-                                                    <Send className="h-4 w-4" />
                                                 ) : (
-                                                    <Receipt className="h-4 w-4" />
+                                                    <Eye className="h-4 w-4" />
                                                 )}
                                                 <span>
                                                     {submitting
                                                         ? 'Processing...'
-                                                        : trimmedEmail && sendEmail
-                                                          ? `Complete & Email · ৳${totalAmount.toLocaleString()}`
-                                                          : `Complete Sale · ৳${totalAmount.toLocaleString()}`}
+                                                        : `Preview & Complete · ৳${totalAmount.toLocaleString()}`}
                                                 </span>
                                             </Button>
                                         </DataListFooter>
@@ -1648,6 +1664,187 @@ export default function AdminPos({
                     </CardContent>
                 </Card>
             </DashboardPage>
+
+            {/* Compact Pre-Bill Preview & Confirm Modal */}
+            <Dialog open={previewOpen} onOpenChange={(open) => !submitting && setPreviewOpen(open)}>
+                <DialogContent
+                    closeDisabled={submitting}
+                    className="border-border bg-card max-h-[90dvh] w-[calc(100vw-1.5rem)] gap-0 overflow-hidden rounded-2xl p-0 shadow-xl sm:max-w-lg sm:rounded-2xl"
+                >
+                    {/* Compact Header Band */}
+                    <div className="border-primary/15 from-primary/[0.08] via-primary/[0.04] to-secondary/75 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 flex items-center justify-between gap-2 border-b bg-gradient-to-r px-4 py-3 pr-11">
+                        <div className="flex min-w-0 items-center gap-2">
+                            <span className="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-lg">
+                                <Receipt className="h-3.5 w-3.5" />
+                            </span>
+                            <div className="min-w-0">
+                                <DialogTitle className="text-foreground text-sm font-extrabold tracking-tight">Bill Preview</DialogTitle>
+                                <DialogDescription className="sr-only">
+                                    Review customer, items, totals, and payment details before completing this sale.
+                                </DialogDescription>
+                            </div>
+                        </div>
+                        <Badge
+                            variant={
+                                previewPaymentStatus === 'paid' ? 'soft' : previewPaymentStatus === 'partial' ? 'secondary' : 'destructive'
+                            }
+                            className="rounded-md px-2 py-0.5 text-[11px] font-bold uppercase"
+                        >
+                            {previewPaymentStatus === 'paid'
+                                ? 'Paid in Full'
+                                : previewPaymentStatus === 'partial'
+                                  ? 'Partial'
+                                  : 'Full Due'}
+                        </Badge>
+                    </div>
+
+                    {/* Compact Scrollable Body */}
+                    <div className="max-h-[65dvh] space-y-2.5 overflow-y-auto px-4 py-3 text-xs">
+                        {zeroPriceCount > 0 && (
+                            <div className="flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-300">
+                                <AlertTriangle className="h-4 w-4 shrink-0" />
+                                <span className="font-semibold">
+                                    {zeroPriceCount} {zeroPriceCount === 1 ? 'item has' : 'items have'} ৳0 price — please verify before confirming.
+                                </span>
+                            </div>
+                        )}
+
+                        {/* Customer & Payment Meta */}
+                        <div className="border-border bg-secondary/40 grid gap-2 rounded-xl border px-3 py-2.5 sm:grid-cols-2">
+                            <div className="min-w-0 space-y-0.5">
+                                <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">Customer</p>
+                                <p className="text-foreground truncate text-sm font-bold">{customerName.trim() || 'Walk-in Customer'}</p>
+                                {customerPhone.trim() && <p className="text-muted-foreground font-mono">{customerPhone.trim()}</p>}
+                                {trimmedEmail ? (
+                                    <p className="flex items-center gap-1 truncate text-emerald-700 dark:text-emerald-400">
+                                        <Mail className="h-3 w-3 shrink-0" />
+                                        <span className="truncate">{trimmedEmail}</span>
+                                        {sendEmail && <span className="shrink-0 font-bold">(Email ON)</span>}
+                                    </p>
+                                ) : (
+                                    <p className="text-muted-foreground">No email receipt</p>
+                                )}
+                            </div>
+                            <div className="min-w-0 space-y-0.5 sm:text-right">
+                                <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">Billing Info</p>
+                                <p className="text-foreground font-semibold">
+                                    Method: <span className="uppercase">{paymentMethod}</span>
+                                </p>
+                                {linkedSource ? (
+                                    <p className="text-primary font-mono font-bold">
+                                        {sourceBadgeMeta(linkedSource.sourceType).label}: {linkedSource.referenceCode}
+                                    </p>
+                                ) : (
+                                    <p className="text-muted-foreground">Walk-in Counter Sale</p>
+                                )}
+                                {notes.trim() && <p className="text-muted-foreground truncate">Note: {notes.trim()}</p>}
+                            </div>
+                        </div>
+
+                        {/* Compact Itemized Breakdown */}
+                        <div className="border-border overflow-hidden rounded-xl border">
+                            <div className="bg-secondary/60 text-muted-foreground grid grid-cols-[1fr_auto_auto_auto] gap-2 border-b px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase">
+                                <span>Item</span>
+                                <span className="text-center">Qty</span>
+                                <span className="text-right">Rate</span>
+                                <span className="text-right">Total</span>
+                            </div>
+                            <div className="divide-border/70 divide-y">
+                                {cart.map((item) => (
+                                    <div
+                                        key={item.key}
+                                        className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 px-3 py-2"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="text-foreground truncate font-semibold">{item.itemName}</p>
+                                            {item.productId && !item.deductStock && (
+                                                <span className="text-[10px] text-sky-700 dark:text-sky-400">Linked · stock deducted</span>
+                                            )}
+                                        </div>
+                                        <span className="text-muted-foreground w-7 text-center font-mono">{item.quantity}</span>
+                                        <span
+                                            className={`w-16 text-right font-mono ${
+                                                item.unitPrice === 0 ? 'font-bold text-amber-600' : 'text-muted-foreground'
+                                            }`}
+                                        >
+                                            ৳{item.unitPrice.toLocaleString()}
+                                        </span>
+                                        <span className="text-foreground w-18 text-right font-mono font-bold">
+                                            ৳{(item.unitPrice * item.quantity).toLocaleString()}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Compact Totals */}
+                        <div className="border-primary/20 from-primary/[0.07] via-primary/[0.03] to-secondary/50 space-y-1 rounded-xl border bg-gradient-to-br px-3.5 py-2.5">
+                            <div className="text-muted-foreground flex justify-between">
+                                <span>Subtotal</span>
+                                <span className="text-foreground font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
+                            </div>
+                            {discountNum > 0 && (
+                                <div className="flex justify-between font-semibold text-emerald-600 dark:text-emerald-400">
+                                    <span>
+                                        Discount
+                                        {discountType === 'percentage' ? ` (${discountResult.value.toLocaleString()}%)` : ''}
+                                    </span>
+                                    <span className="font-mono">-৳{discountNum.toLocaleString()}</span>
+                                </div>
+                            )}
+                            <div className="bg-primary/15 my-1 h-px" />
+                            <div className="flex items-baseline justify-between text-sm font-extrabold">
+                                <span className="text-foreground">Net Payable</span>
+                                <span className="text-primary font-mono text-base tabular-nums">৳{totalAmount.toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between font-semibold text-emerald-700 dark:text-emerald-400">
+                                <span>Paid ({paymentMethod.toUpperCase()})</span>
+                                <span className="font-mono">৳{effectivePaid.toLocaleString()}</span>
+                            </div>
+                            {liveDue > 0 && (
+                                <div className="text-destructive flex justify-between font-bold">
+                                    <span>Balance Due</span>
+                                    <span className="font-mono">৳{liveDue.toLocaleString()}</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Compact Footer Actions */}
+                    <div className="border-border bg-secondary/35 flex items-center justify-end gap-2 border-t px-4 py-2.5">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={submitting}
+                            onClick={() => setPreviewOpen(false)}
+                            className="h-9 rounded-xl px-3.5 text-xs font-bold"
+                        >
+                            Edit Bill
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={submitting}
+                            onClick={confirmCompleteSale}
+                            className="h-9 gap-1.5 rounded-xl px-4 text-xs font-extrabold"
+                        >
+                            {submitting ? (
+                                <Spinner className="motion-reduce:animate-none" />
+                            ) : trimmedEmail && sendEmail ? (
+                                <Send className="h-3.5 w-3.5" />
+                            ) : (
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                            )}
+                            <span>
+                                {submitting
+                                    ? 'Processing...'
+                                    : trimmedEmail && sendEmail
+                                      ? `Confirm & Email · ৳${totalAmount.toLocaleString()}`
+                                      : `Confirm Sale · ৳${totalAmount.toLocaleString()}`}
+                            </span>
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
 
             {/* Printable Receipt Modal */}
             <PosReceiptModal invoice={receiptInvoice} onClose={() => setReceiptInvoice(null)} />
