@@ -27,7 +27,8 @@ class JobCardStageMail extends Notification
 
         $brand = EmailBranding::data();
         $mechanicName = $this->jobCard->mechanic?->name ?? 'Workshop Specialist';
-        $stage = (string) ($this->jobCard->stage ?: 'ready');
+        $stage = (string) ($this->jobCard->stage ?: ($this->isNewAssignment ? 'inspection' : 'ready'));
+        $isNew = $this->isNewAssignment || $stage === 'inspection';
         $isDelivered = $stage === 'delivered';
         $totalAmount = (int) $this->jobCard->total_amount;
         $paidAmount = (int) $this->jobCard->paid_amount;
@@ -41,21 +42,34 @@ class JobCardStageMail extends Notification
 
         $actionUrl = EmailBranding::publicActionUrl('/my-account?tab=requests', $brand);
 
-        $subject = $isDelivered
-            ? "Vehicle Delivered ({$this->jobCard->job_code}) — {$brand['appName']}"
-            : "Your Vehicle Service is Complete ({$this->jobCard->job_code}) — {$brand['appName']}";
+        $subject = $isNew
+            ? "Workshop Job Card Confirmed ({$this->jobCard->job_code}) — {$brand['appName']}"
+            : ($isDelivered
+                ? "Vehicle Delivered ({$this->jobCard->job_code}) — {$brand['appName']}"
+                : "Your Vehicle Service is Complete ({$this->jobCard->job_code}) — {$brand['appName']}");
+
+        $preheader = $isNew
+            ? "Job {$this->jobCard->job_code} opened for {$this->jobCard->vehicle_model} — Estimated bill ৳".number_format($totalAmount).'.'
+            : ($isDelivered
+                ? "Job {$this->jobCard->job_code} delivered — Total bill ৳".number_format($totalAmount).'. Thank you for visiting Bismillah Automobile.'
+                : "Great news! Your {$this->jobCard->vehicle_model} ({$this->jobCard->job_code}) is ready for pickup at Porabari Bazar.");
+
+        $badge = $isNew ? 'Job Card Opened' : ($isDelivered ? 'Service Delivered' : 'Ready for Pickup');
+        $badgeTone = $isNew ? 'crimson' : 'emerald';
+        $heading = $isNew
+            ? 'Workshop Job Card Confirmed'
+            : ($isDelivered ? 'Your Vehicle Has Been Delivered!' : 'Your Vehicle Is Ready for Pickup!');
 
         return (new MailMessage)
             ->subject($subject)
             ->view(['html' => 'emails.job-card-stage', 'text' => 'emails.plain'], [
                 'brand' => $brand,
                 'subjectLine' => $subject,
-                'preheader' => $isDelivered
-                    ? "Job {$this->jobCard->job_code} delivered — Total bill ৳".number_format($totalAmount).'. Thank you for visiting Bismillah Automobile.'
-                    : "Great news! Your {$this->jobCard->vehicle_model} ({$this->jobCard->job_code}) is ready for pickup at Porabari Bazar.",
-                'badge' => $isDelivered ? 'Service Delivered' : 'Ready for Pickup',
-                'badgeTone' => 'emerald',
-                'heading' => $isDelivered ? 'Your Vehicle Has Been Delivered!' : 'Your Vehicle Is Ready for Pickup!',
+                'preheader' => $preheader,
+                'badge' => $badge,
+                'badgeTone' => $badgeTone,
+                'heading' => $heading,
+                'isNewAssignment' => $isNew,
                 'jobCode' => $this->jobCard->job_code,
                 'stage' => $stage,
                 'customerName' => $this->jobCard->customer_name,
@@ -72,13 +86,15 @@ class JobCardStageMail extends Notification
                 'actionLabel' => 'View Job Card & Bill',
                 'plainLines' => [
                     "Assalamu Alaikum {$this->jobCard->customer_name},",
-                    $isDelivered
-                        ? "Your vehicle service ({$this->jobCard->job_code}) has been completed and delivered."
-                        : "Great news! Your vehicle ({$this->jobCard->vehicle_model} · {$this->jobCard->vehicle_number}) is ready for pickup.",
+                    $isNew
+                        ? "Your workshop job card ({$this->jobCard->job_code}) has been opened for {$this->jobCard->vehicle_model} ({$this->jobCard->vehicle_number})."
+                        : ($isDelivered
+                            ? "Your vehicle service ({$this->jobCard->job_code}) has been completed and delivered."
+                            : "Great news! Your vehicle ({$this->jobCard->vehicle_model} · {$this->jobCard->vehicle_number}) is ready for pickup."),
                     "Job Code: {$this->jobCard->job_code}",
                     "Mechanic: {$mechanicName}",
                     'Total Bill: ৳'.number_format($totalAmount),
-                    $dueAmount > 0 ? 'Balance Due: ৳'.number_format($dueAmount) : 'Payment Status: Paid in Full',
+                    $dueAmount > 0 ? 'Balance Due: ৳'.number_format($dueAmount) : ($totalAmount > 0 ? 'Payment Status: Paid in Full' : 'Payment Status: Pending Estimate'),
                 ],
             ]);
     }

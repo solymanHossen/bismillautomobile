@@ -14,18 +14,21 @@
         if ($currentStageIdx === false) {
             $currentStageIdx = 3;
         }
+        $isNew = (bool) ($isNewAssignment ?? (($stage ?? 'ready') === 'inspection'));
         $isDelivered = ($stage ?? 'ready') === 'delivered';
     @endphp
 
     <h1 class="email-h1" style="margin:0 0 8px 0;font-size:23px;font-weight:800;letter-spacing:-0.02em;color:#111827;line-height:1.3;">
-        {{ $isDelivered ? 'Your Vehicle Has Been Delivered!' : 'Your Vehicle Is Ready for Pickup!' }}
+        {{ $heading ?? ($isDelivered ? 'Your Vehicle Has Been Delivered!' : 'Your Vehicle Is Ready for Pickup!') }}
     </h1>
 
     <p style="margin:0 0 22px 0;font-size:14px;line-height:1.7;color:#4B5563;">
         Assalamu Alaikum <strong style="color:#111827;">{{ $customerName }}</strong>,<br>
-        {{ $isDelivered
-            ? 'Thank you for servicing your vehicle at Bismillah Automobile & Servicing Center. Here is a summary of your completed job card and bill.'
-            : 'Great news! Our workshop team has finished servicing your vehicle and completed supervisor quality checks. It is ready for pickup at Porabari Bazar.' }}
+        {{ $isNew
+            ? 'Your vehicle has been checked into Bismillah Automobile & Servicing Center and a workshop job card has been opened. Here is your job confirmation and billing breakdown.'
+            : ($isDelivered
+                ? 'Thank you for servicing your vehicle at Bismillah Automobile & Servicing Center. Here is a summary of your completed job card and bill.'
+                : 'Great news! Our workshop team has finished servicing your vehicle and completed supervisor quality checks. It is ready for pickup at Porabari Bazar.') }}
     </p>
 
     <!-- Job Code & Stage Bar -->
@@ -43,8 +46,8 @@
                             </div>
                         </td>
                         <td align="right" valign="middle">
-                            <span style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:#ECFDF5;color:#047857;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;">
-                                {{ $isDelivered ? 'Delivered' : 'Ready for Pickup' }}
+                            <span style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:{{ $isNew ? '#FEF2F2' : '#ECFDF5' }};color:{{ $isNew ? '#B91C1C' : '#047857' }};font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;">
+                                {{ $isNew ? 'Inspection / Opened' : ($isDelivered ? 'Delivered' : 'Ready for Pickup') }}
                             </span>
                         </td>
                     </tr>

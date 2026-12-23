@@ -18,6 +18,7 @@ class JobCard extends Model
         'vehicle_model',
         'customer_name',
         'customer_phone',
+        'customer_email',
         'assigned_mechanic_id',
         'stage',
         'service_charge',
@@ -92,6 +93,10 @@ class JobCard extends Model
             'vehicleModel' => $this->vehicle_model,
             'customerName' => $this->customer_name,
             'customerPhone' => $this->customer_phone,
+            'customerEmail' => $this->customer_email
+                ?: ($this->relationLoaded('booking')
+                    ? ($this->booking?->email ?: ($this->booking?->relationLoaded('user') ? ($this->booking?->user?->email ?? '') : ''))
+                    : ''),
             'assignedMechanicId' => $this->assigned_mechanic_id,
             'mechanicName' => $this->mechanic?->name ?? 'Unassigned',
             'stage' => $this->stage,

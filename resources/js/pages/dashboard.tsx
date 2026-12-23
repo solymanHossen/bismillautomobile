@@ -1,3 +1,12 @@
+import {
+    LinkedInvoiceActions,
+    LinkedInvoiceBadges,
+    LinkedInvoiceSummary,
+    PosInvoiceEmailModal,
+    PosReceiptModal,
+    type LinkedPosInvoice,
+    type PosReceiptData,
+} from '@/components/admin/pos-receipt-modal';
 import { BusinessAnalytics, type BusinessAnalyticsData } from '@/components/dashboard/business-analytics';
 import { DataList, DataListFooter, DataListRow } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -47,6 +56,21 @@ interface MechanicOption {
     name: string;
 }
 
+interface AssignedJobCardMeta {
+    id: number;
+    jobCode: string;
+    stage: string;
+    paymentStatus: string;
+    totalAmount: number;
+}
+
+interface LinkedRentMeta {
+    id: number;
+    fareAmount: number;
+    tripStatus: string;
+    paymentStatus: string;
+}
+
 interface DashboardProps {
     analytics?: BusinessAnalyticsData | null;
     range?: string;
@@ -60,6 +84,9 @@ interface DashboardProps {
     lowStockProducts?: LowStockProductRow[];
     mechanics?: MechanicOption[];
     assignedBookingIds?: number[];
+    assignedJobCardsByBooking?: Record<number, AssignedJobCardMeta>;
+    rentBookingsByRef?: Record<string, LinkedRentMeta>;
+    linkedBookingInvoices?: Record<number, LinkedPosInvoice>;
 }
 
 export default function Dashboard({
@@ -70,17 +97,24 @@ export default function Dashboard({
     lowStockProducts = [],
     mechanics = [],
     assignedBookingIds = [],
+    assignedJobCardsByBooking = {},
+    rentBookingsByRef = {},
+    linkedBookingInvoices = {},
 }: DashboardProps) {
     const { auth } = usePage<SharedData>().props;
     const userRole = auth.user?.role ?? 'customer';
     const permissions = auth.permissions ?? {};
     const isAdminOrStaff = userRole === 'super-admin' || userRole === 'staff';
     const canAssignBookings = userRole === 'super-admin' || Boolean(permissions.manage_bookings);
+    const canUsePos = userRole === 'super-admin' || Boolean(permissions.manage_pos_accounts);
+
+    const [receiptInvoice, setReceiptInvoice] = useState<PosReceiptData | null>(null);
+    const [emailInvoice, setEmailInvoice] = useState<LinkedPosInvoice | null>(null);
 
     const [assignTarget, setAssignTarget] = useState<BookingRow | null>(null);
     const [mechanicId, setMechanicId] = useState<string>(mechanics[0] ? String(mechanics[0].id) : '');
     const [vehicleNumber, setVehicleNumber] = useState('');
-    const [serviceCharge, setServiceCharge] = useState('0');
+    const [serviceCharge, setServiceCharge] = useState('');
     const [estimatedDelivery, setEstimatedDelivery] = useState('');
     const [assigning, setAssigning] = useState(false);
 
@@ -88,7 +122,7 @@ export default function Dashboard({
         setAssignTarget(booking);
         setMechanicId(mechanics[0] ? String(mechanics[0].id) : '');
         setVehicleNumber('');
-        setServiceCharge('0');
+        setServiceCharge('');
         setEstimatedDelivery(booking.preferred_date ?? '');
     };
 
@@ -297,75 +331,118 @@ export default function Dashboard({
                                 </div>
                             ) : (
                                 <DataList>
-                                    {recentBookings.map((booking) => (
-                                        <DataListRow key={booking.id} className="flex flex-col justify-between gap-4 2xl:flex-row 2xl:items-center">
-                                            <div className="min-w-0 space-y-2">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-primary font-mono text-sm font-semibold">{booking.reference_code}</span>
-                                                    <Badge
-                                                        variant="outline"
-                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
-                                                    >
-                                                        {booking.division}
-                                                    </Badge>
-                                                </div>
-                                                <p className="text-base font-bold">{booking.service_or_vehicle}</p>
-                                                <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-6">
-                                                    <span>{booking.full_name}</span>
-                                                    <a
-                                                        href={'tel:' + booking.phone}
-                                                        className="hover:text-foreground rounded-sm underline-offset-4 hover:underline"
-                                                    >
-                                                        {booking.phone}
-                                                    </a>
-                                                    {booking.preferred_date && <span>{booking.preferred_date}</span>}
-                                                </p>
-                                            </div>
-                                            <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                                {canAssignBookings ? (
-                                                    <Select
-                                                        value={booking.status}
-                                                        onValueChange={(val) => updateBookingStatus(booking, val)}
-                                                    >
-                                                        <SelectTrigger density="comfortable" className="w-[135px] capitalize">
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
-                                                            <SelectItem value="pending">Pending</SelectItem>
-                                                            <SelectItem value="confirmed">Confirmed</SelectItem>
-                                                            <SelectItem value="in_progress">In Progress</SelectItem>
-                                                            <SelectItem value="completed">Completed</SelectItem>
-                                                            <SelectItem value="cancelled">Cancelled</SelectItem>
-                                                        </SelectContent>
-                                                    </Select>
-                                                ) : (
-                                                    <Badge
-                                                        variant="secondary"
-                                                        className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
-                                                    >
-                                                        {booking.status.replace('_', ' ')}
-                                                    </Badge>
-                                                )}
-                                                {canAssignBookings &&
-                                                    booking.division === 'workshop' &&
-                                                    (assignedBookingIds.includes(booking.id) ? (
-                                                        <Button size="comfortable" variant="outline" asChild>
-                                                            <Link href="/admin/job-cards">View job card</Link>
-                                                        </Button>
-                                                    ) : (
-                                                        <Button
-                                                            size="comfortable"
-                                                            type="button"
+                                    {recentBookings.map((booking) => {
+                                        const linkedJob = assignedJobCardsByBooking[booking.id];
+                                        const linkedRent = rentBookingsByRef[booking.reference_code];
+                                        const linkedInvoice = linkedBookingInvoices[booking.id] ?? null;
+                                        const posHref =
+                                            booking.division === 'rental' && linkedRent
+                                                ? `/admin/pos?source_type=rent_booking&source_id=${linkedRent.id}`
+                                                : linkedJob
+                                                  ? `/admin/pos?source_type=job_card&source_id=${linkedJob.id}`
+                                                  : `/admin/pos?source_type=booking&source_id=${booking.id}`;
+                                        const isCancelled =
+                                            booking.status === 'cancelled' ||
+                                            linkedJob?.stage === 'cancelled' ||
+                                            linkedRent?.tripStatus === 'cancelled';
+                                        const isPaid =
+                                            linkedInvoice?.paymentStatus === 'paid' ||
+                                            linkedJob?.paymentStatus === 'paid' ||
+                                            linkedRent?.paymentStatus === 'paid';
+
+                                        return (
+                                            <DataListRow key={booking.id} className="flex flex-col justify-between gap-4 2xl:flex-row 2xl:items-center">
+                                                <div className="min-w-0 space-y-1.5">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="text-primary font-mono text-sm font-semibold">{booking.reference_code}</span>
+                                                        <Badge
                                                             variant="outline"
-                                                            onClick={() => openAssignDialog(booking)}
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
                                                         >
-                                                            <UserCheck className="size-4" aria-hidden="true" />
-                                                            Assign mechanic
-                                                        </Button>
-                                                    ))}
-                                            </div>
-                                        </DataListRow>
-                                    ))}
+                                                            {booking.division}
+                                                        </Badge>
+                                                        {linkedJob && (
+                                                            <Badge variant="secondary" className="rounded-lg px-2 py-0.5 font-mono text-xs font-bold">
+                                                                {linkedJob.jobCode}
+                                                            </Badge>
+                                                        )}
+                                                        <LinkedInvoiceBadges
+                                                            invoice={linkedInvoice}
+                                                            onOpenReceipt={setReceiptInvoice}
+                                                            showPaymentStatus
+                                                        />
+                                                    </div>
+                                                    <p className="text-base font-bold">{booking.service_or_vehicle}</p>
+                                                    <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-6">
+                                                        <span>{booking.full_name}</span>
+                                                        <a
+                                                            href={'tel:' + booking.phone}
+                                                            className="hover:text-foreground rounded-sm underline-offset-4 hover:underline"
+                                                        >
+                                                            {booking.phone}
+                                                        </a>
+                                                        {booking.preferred_date && <span>{booking.preferred_date}</span>}
+                                                    </p>
+                                                    {linkedInvoice && <LinkedInvoiceSummary invoice={linkedInvoice} />}
+                                                </div>
+                                                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                                    {canAssignBookings ? (
+                                                        <Select
+                                                            value={booking.status}
+                                                            onValueChange={(val) => updateBookingStatus(booking, val)}
+                                                        >
+                                                            <SelectTrigger density="comfortable" className="w-[135px] capitalize">
+                                                                <SelectValue />
+                                                            </SelectTrigger>
+                                                            <SelectContent className="border-border max-w-[calc(100vw-2rem)] rounded-2xl shadow-lg">
+                                                                <SelectItem value="pending">Pending</SelectItem>
+                                                                <SelectItem value="confirmed">Confirmed</SelectItem>
+                                                                <SelectItem value="in_progress">In Progress</SelectItem>
+                                                                <SelectItem value="completed">Completed</SelectItem>
+                                                                <SelectItem value="cancelled">Cancelled</SelectItem>
+                                                            </SelectContent>
+                                                        </Select>
+                                                    ) : (
+                                                        <Badge
+                                                            variant="secondary"
+                                                            className="max-w-full rounded-lg px-2.5 py-1 text-[0.8125rem] leading-snug font-semibold capitalize"
+                                                        >
+                                                            {booking.status.replace('_', ' ')}
+                                                        </Badge>
+                                                    )}
+                                                    {canAssignBookings &&
+                                                        booking.division === 'workshop' &&
+                                                        (assignedBookingIds.includes(booking.id) ? (
+                                                            <Button size="comfortable" variant="outline" asChild>
+                                                                <Link href="/admin/job-cards">
+                                                                    {linkedJob?.jobCode ?? 'View job card'}
+                                                                </Link>
+                                                            </Button>
+                                                        ) : (
+                                                            <Button
+                                                                size="comfortable"
+                                                                type="button"
+                                                                variant="outline"
+                                                                onClick={() => openAssignDialog(booking)}
+                                                            >
+                                                                <UserCheck className="size-4" aria-hidden="true" />
+                                                                Assign mechanic
+                                                            </Button>
+                                                        ))}
+                                                    <LinkedInvoiceActions
+                                                        canUsePos={canUsePos}
+                                                        cancelled={isCancelled}
+                                                        alreadyPaid={isPaid}
+                                                        highlightBill={!isPaid}
+                                                        posHref={posHref}
+                                                        invoice={linkedInvoice}
+                                                        onOpenReceipt={setReceiptInvoice}
+                                                        onOpenEmail={setEmailInvoice}
+                                                    />
+                                                </div>
+                                            </DataListRow>
+                                        );
+                                    })}
                                 </DataList>
                             )}
                         </CardContent>
@@ -484,7 +561,8 @@ export default function Dashboard({
                                     type="number"
                                     min={0}
                                     value={serviceCharge}
-                                    onChange={(e) => setServiceCharge(e.target.value)}
+                                    placeholder="0"
+                                    onChange={(e) => setServiceCharge(e.target.value.replace(/^0+(?=\d)/, ''))}
                                 />
                             </div>
                         </div>
@@ -510,6 +588,13 @@ export default function Dashboard({
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <PosReceiptModal
+                invoice={receiptInvoice}
+                onClose={() => setReceiptInvoice(null)}
+                onEmail={canUsePos ? (inv) => inv.id && setEmailInvoice(inv as LinkedPosInvoice) : undefined}
+            />
+            <PosInvoiceEmailModal invoice={emailInvoice} onClose={() => setEmailInvoice(null)} />
         </AppLayout>
     );
 }

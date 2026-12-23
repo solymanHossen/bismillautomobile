@@ -10,12 +10,14 @@ class PosInvoiceItem extends Model
     protected $fillable = [
         'pos_invoice_id',
         'product_id',
+        'item_type',
         'item_name',
         'item_sku',
         'unit_cost',
         'unit_price',
         'quantity',
         'line_total',
+        'deduct_stock',
     ];
 
     protected function casts(): array
@@ -27,6 +29,7 @@ class PosInvoiceItem extends Model
             'unit_price' => 'integer',
             'quantity' => 'integer',
             'line_total' => 'integer',
+            'deduct_stock' => 'boolean',
         ];
     }
 

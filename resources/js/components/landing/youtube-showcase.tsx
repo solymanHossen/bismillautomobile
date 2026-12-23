@@ -83,7 +83,7 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
         <section
             id="videos"
             aria-labelledby="videos-heading"
-            className="bg-muted text-foreground border-border/60 relative isolate scroll-mt-24 overflow-hidden border-y py-14 font-sans sm:py-20"
+            className="bg-muted text-foreground border-border/60 relative isolate scroll-mt-24 overflow-hidden border-y py-10 font-sans sm:py-20"
         >
             <div
                 className="pointer-events-none absolute inset-0 -z-10"
@@ -94,22 +94,24 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
                 }}
             />
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="mb-7 flex flex-col justify-between gap-5 sm:mb-9 lg:flex-row lg:items-end lg:gap-8">
+                <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-9 sm:gap-5 lg:flex-row lg:items-end lg:gap-8">
                     <div className="max-w-xl">
-                        <p className="text-primary mb-2 flex items-center gap-2 text-sm font-extrabold tracking-[0.14em] uppercase">
+                        <p className="text-primary mb-1.5 flex items-center gap-2 text-xs font-extrabold tracking-[0.14em] uppercase sm:mb-2 sm:text-sm">
                             <Youtube className="size-4" aria-hidden="true" />
                             YouTube channel
                         </p>
-                        <h2 id="videos-heading" className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.035em] sm:text-4xl">
+                        <h2 id="videos-heading" className="text-[1.5rem] leading-tight font-extrabold tracking-[-0.035em] sm:text-4xl">
                             Inside our workshop &amp; fleet
                         </h2>
-                        <p className="text-muted-foreground mt-3 text-base leading-7">Explore videos and updates from our channel.</p>
+                        <p className="text-muted-foreground mt-2 text-sm leading-6 sm:mt-3 sm:text-base sm:leading-7">
+                            Explore videos and updates from our channel.
+                        </p>
                     </div>
                     {channelUrl && (
                         <Button
                             asChild
                             variant="secondary"
-                            className="bg-card text-foreground border-border/70 hover:bg-card/80 focus-visible:ring-primary h-12 shrink-0 self-start rounded-xl border px-5 text-sm font-bold shadow-xs lg:self-auto"
+                            className="bg-card text-foreground border-border/70 hover:bg-card/80 focus-visible:ring-primary h-11 shrink-0 self-start rounded-xl border px-4 text-xs font-bold shadow-xs sm:h-12 sm:px-5 sm:text-sm lg:self-auto"
                         >
                             <a href={channelUrl} target="_blank" rel="noopener noreferrer">
                                 <Youtube className="text-primary size-4" aria-hidden="true" />
@@ -127,12 +129,12 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
                     onKeyDownCapture={handleKey}
                     className="focus-visible:ring-primary focus-visible:ring-offset-muted rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
                 >
-                    <CarouselContent className="-my-3 -ml-5 items-stretch py-3">
+                    <CarouselContent className="-my-3 -ml-2.5 items-stretch py-3 sm:-ml-5">
                         {validVideos.map((video, index) => (
                             <CarouselItem
                                 key={`${video.videoId}-${index}`}
                                 aria-label={`${index + 1} of ${validVideos.length}`}
-                                className="flex basis-[92%] pl-5 md:basis-1/2 xl:basis-1/3"
+                                className="flex basis-1/2 pl-2.5 sm:pl-5 md:basis-1/2 xl:basis-1/3"
                             >
                                 <button
                                     type="button"
@@ -141,32 +143,34 @@ export function YoutubeShowcase({ channelUrl, videos = [] }: YoutubeShowcaseProp
                                         lastTrigger.current = event.currentTarget;
                                         setActiveVideo(video);
                                     }}
-                                    className="group bg-card text-foreground border-border/60 hover:border-primary/20 focus-visible:ring-primary flex h-full w-full flex-col overflow-hidden rounded-3xl border text-left shadow-[0_8px_28px_-16px_rgba(15,23,42,0.18)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none"
+                                    className="group bg-card text-foreground border-border/60 hover:border-primary/20 focus-visible:ring-primary flex h-full w-full flex-col overflow-hidden rounded-2xl border text-left shadow-[0_8px_28px_-16px_rgba(15,23,42,0.18)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none sm:rounded-3xl"
                                 >
                                     <span className="bg-muted relative block aspect-video w-full overflow-hidden">
                                         <VideoThumbnail key={video.videoId} id={video.videoId} />
-                                        <span className="bg-card/95 text-foreground absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-bold">
+                                        <span className="bg-card/95 text-foreground absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-bold sm:top-3 sm:left-3 sm:px-3 sm:py-1 sm:text-xs">
                                             {video.category}
                                         </span>
                                         <span className="absolute inset-0 flex items-center justify-center bg-black/15" aria-hidden="true">
-                                            <span className="bg-card text-primary group-hover:bg-primary group-hover:text-primary-foreground flex size-14 items-center justify-center rounded-full shadow-sm transition-colors motion-reduce:transition-none">
-                                                <Play className="ml-0.5 size-5 fill-current" />
+                                            <span className="bg-card text-primary group-hover:bg-primary group-hover:text-primary-foreground flex size-9 items-center justify-center rounded-full shadow-sm transition-colors motion-reduce:transition-none sm:size-14">
+                                                <Play className="ml-0.5 size-3.5 fill-current sm:size-5" />
                                             </span>
                                         </span>
                                     </span>
-                                    <span className="block p-5 text-base leading-6 font-extrabold tracking-tight sm:p-6">{video.title}</span>
+                                    <span className="line-clamp-2 block p-3 text-xs leading-[1.35] font-extrabold tracking-tight sm:line-clamp-none sm:p-6 sm:text-base sm:leading-6">
+                                        {video.title}
+                                    </span>
                                 </button>
                             </CarouselItem>
                         ))}
                     </CarouselContent>
-                    <div className="mt-5 flex justify-end gap-2">
+                    <div className="mt-4 flex justify-end gap-2 sm:mt-5">
                         <CarouselPrevious
                             aria-label="Previous videos"
-                            className="bg-card text-foreground border-border/70 hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary static size-11 translate-y-0 rounded-full border shadow-xs transition-colors disabled:opacity-40 motion-reduce:transition-none"
+                            className="bg-card text-foreground border-border/70 hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary static size-10 translate-y-0 rounded-full border shadow-xs transition-colors disabled:opacity-40 motion-reduce:transition-none sm:size-11"
                         />
                         <CarouselNext
                             aria-label="Next videos"
-                            className="bg-card text-foreground border-border/70 hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary static size-11 translate-y-0 rounded-full border shadow-xs transition-colors disabled:opacity-40 motion-reduce:transition-none"
+                            className="bg-card text-foreground border-border/70 hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary static size-10 translate-y-0 rounded-full border shadow-xs transition-colors disabled:opacity-40 motion-reduce:transition-none sm:size-11"
                         />
                     </div>
                 </Carousel>

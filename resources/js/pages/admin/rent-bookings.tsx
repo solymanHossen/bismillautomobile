@@ -1,3 +1,12 @@
+import {
+    LinkedInvoiceActions,
+    LinkedInvoiceBadges,
+    LinkedInvoiceSummary,
+    PosInvoiceEmailModal,
+    PosReceiptModal,
+    type LinkedPosInvoice,
+    type PosReceiptData,
+} from '@/components/admin/pos-receipt-modal';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -12,9 +21,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router } from '@inertiajs/react';
-import { ArrowRight, MapPin, MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, router, usePage } from '@inertiajs/react';
+import { ArrowRight, Mail, MapPin, MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -34,6 +43,7 @@ interface RentBookingItem {
     netTripProfit?: number;
     customerName: string;
     customerPhone: string;
+    customerEmail?: string;
     pickupDate: string | null;
     pickupTime: string;
     tripStatus: 'pending' | 'confirmed' | 'on_trip' | 'completed' | 'cancelled';
@@ -44,6 +54,7 @@ interface RentBookingItem {
 
 interface AdminRentBookingsProps {
     bookings: RentBookingItem[];
+    linkedInvoices?: Record<number, LinkedPosInvoice>;
     cars: RentalVehicle[];
     routes: RentCarRouteItem[];
     stats: {
@@ -66,7 +77,11 @@ function paymentBadgeVariant(status: RentBookingItem['paymentStatus']): 'default
     return 'outline';
 }
 
-export default function AdminRentBookings({ bookings, cars, routes, stats }: AdminRentBookingsProps) {
+export default function AdminRentBookings({ bookings, linkedInvoices = {}, cars, routes, stats }: AdminRentBookingsProps) {
+    const { auth } = usePage<SharedData>().props;
+    const canUsePos = auth?.user?.role === 'super-admin' || Boolean(auth?.permissions?.manage_pos_accounts);
+    const [receiptInvoice, setReceiptInvoice] = useState<PosReceiptData | null>(null);
+    const [emailInvoice, setEmailInvoice] = useState<LinkedPosInvoice | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | RentBookingItem['tripStatus']>('all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -86,6 +101,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
     const [driverAllowance, setDriverAllowance] = useState<string>('0');
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
+    const [customerEmail, setCustomerEmail] = useState('');
+    const [sendEmail, setSendEmail] = useState(true);
     const [pickupDate, setPickupDate] = useState('');
     const [tripStatus, setTripStatus] = useState<RentBookingItem['tripStatus']>('confirmed');
     const [paymentStatus, setPaymentStatus] = useState<RentBookingItem['paymentStatus']>('unpaid');
@@ -103,17 +120,20 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
     const searchedBookings = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return bookings.filter((b) => {
+            const linkedCode = linkedInvoices[b.id]?.invoiceCode ?? '';
             const matchesSearch =
                 !q ||
                 b.referenceCode.toLowerCase().includes(q) ||
+                linkedCode.toLowerCase().includes(q) ||
                 b.customerName.toLowerCase().includes(q) ||
                 b.customerPhone.toLowerCase().includes(q) ||
+                (b.customerEmail ?? '').toLowerCase().includes(q) ||
                 b.carName.toLowerCase().includes(q) ||
                 b.fromLocation.toLowerCase().includes(q) ||
                 b.toLocation.toLowerCase().includes(q);
             return matchesSearch;
         });
-    }, [bookings, searchQuery]);
+    }, [bookings, linkedInvoices, searchQuery]);
     const statusCounts = useMemo(() => countItemsBy(searchedBookings, (b) => b.tripStatus), [searchedBookings]);
     const filteredBookings = searchedBookings.filter((b) => statusFilter === 'all' || b.tripStatus === statusFilter);
 
@@ -130,6 +150,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
         setDriverAllowance('0');
         setCustomerName('');
         setCustomerPhone('');
+        setCustomerEmail('');
+        setSendEmail(true);
         setPickupDate('');
         setTripStatus('confirmed');
         setPaymentStatus('unpaid');
@@ -148,6 +170,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
         setDriverAllowance(String(trip.driverAllowance ?? 0));
         setCustomerName(trip.customerName);
         setCustomerPhone(trip.customerPhone);
+        setCustomerEmail(trip.customerEmail ?? '');
+        setSendEmail(true);
         setPickupDate(trip.pickupDate ?? '');
         setTripStatus(trip.tripStatus);
         setPaymentStatus(trip.paymentStatus);
@@ -185,6 +209,8 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
             driver_allowance: Number(driverAllowance || 0),
             customer_name: customerName,
             customer_phone: customerPhone,
+            customer_email: customerEmail.trim() || null,
+            send_email: Boolean(customerEmail.trim()) && sendEmail,
             pickup_date: pickupDate || null,
             trip_status: tripStatus,
             payment_status: paymentStatus,
@@ -315,7 +341,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                         density="comfortable"
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder="Search car, route, name, phone..."
+                                        placeholder="Search car, route, invoice, name, phone..."
                                         className="pl-9"
                                     />
                                 </div>
@@ -389,6 +415,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
 
                                 {filteredBookings.map((trip) => {
                                     const isSelected = selectedIds.includes(trip.id);
+                                    const linkedInvoice = linkedInvoices[trip.id] ?? null;
                                     return (
                                         <DataListRow
                                             key={trip.id}
@@ -419,6 +446,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                         >
                                                             {trip.paymentStatus}
                                                         </Badge>
+                                                        <LinkedInvoiceBadges invoice={linkedInvoice} onOpenReceipt={setReceiptInvoice} />
                                                     </div>
 
                                                     <div className="text-foreground flex flex-wrap items-center gap-1.5 text-sm font-medium">
@@ -432,6 +460,15 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                         <span className="text-foreground font-semibold">{trip.customerName}</span>
                                                         <span>•</span>
                                                         <span>{trip.customerPhone}</span>
+                                                        {trip.customerEmail && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                                                                    <Mail className="h-3.5 w-3.5" />
+                                                                    {trip.customerEmail}
+                                                                </span>
+                                                            </>
+                                                        )}
                                                         {trip.pickupDate && (
                                                             <>
                                                                 <span>•</span>
@@ -439,6 +476,7 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                             </>
                                                         )}
                                                     </div>
+                                                    {linkedInvoice && <LinkedInvoiceSummary invoice={linkedInvoice} prefixLabel="Trip Bill" />}
                                                 </div>
                                             </div>
 
@@ -486,6 +524,17 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                                         <SelectItem value="paid">Paid</SelectItem>
                                                     </SelectContent>
                                                 </Select>
+
+                                                <LinkedInvoiceActions
+                                                    canUsePos={canUsePos}
+                                                    cancelled={trip.tripStatus === 'cancelled'}
+                                                    alreadyPaid={trip.paymentStatus === 'paid'}
+                                                    highlightBill={trip.paymentStatus !== 'paid'}
+                                                    posHref={`/admin/pos?source_type=rent_booking&source_id=${trip.id}`}
+                                                    invoice={linkedInvoice}
+                                                    onOpenReceipt={setReceiptInvoice}
+                                                    onOpenEmail={setEmailInvoice}
+                                                />
 
                                                 <Button
                                                     variant="outline"
@@ -630,6 +679,33 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                                     disabled={Boolean(editingTrip)}
                                 />
                             </div>
+                        </div>
+
+                        <div className="border-border/70 bg-muted/25 space-y-2 rounded-xl border p-3">
+                            <label className="flex items-center gap-1.5 text-sm font-semibold">
+                                <Mail className="text-primary h-3.5 w-3.5" />
+                                Customer Email (Optional — Confirmation &amp; Billing)
+                            </label>
+                            <Input
+                                density="comfortable"
+                                type="email"
+                                value={customerEmail}
+                                onChange={(e) => setCustomerEmail(e.target.value)}
+                                placeholder="customer@example.com"
+                                className="bg-background"
+                            />
+                            {!editingTrip && (
+                                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                                    <Checkbox
+                                        checked={Boolean(customerEmail.trim()) && sendEmail}
+                                        disabled={!customerEmail.trim()}
+                                        onCheckedChange={(checked) => setSendEmail(Boolean(checked))}
+                                    />
+                                    <span className={customerEmail.trim() ? 'text-foreground' : 'text-muted-foreground'}>
+                                        Send booking confirmation &amp; fare email automatically
+                                    </span>
+                                </label>
+                            )}
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-3">
@@ -803,6 +879,13 @@ export default function AdminRentBookings({ bookings, cars, routes, stats }: Adm
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <PosReceiptModal
+                invoice={receiptInvoice}
+                onClose={() => setReceiptInvoice(null)}
+                onEmail={canUsePos ? (inv) => inv.id && setEmailInvoice(inv as LinkedPosInvoice) : undefined}
+            />
+            <PosInvoiceEmailModal invoice={emailInvoice} onClose={() => setEmailInvoice(null)} />
         </AppLayout>
     );
 }

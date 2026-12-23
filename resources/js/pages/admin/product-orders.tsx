@@ -1,3 +1,12 @@
+import {
+    LinkedInvoiceActions,
+    LinkedInvoiceBadges,
+    LinkedInvoiceSummary,
+    PosInvoiceEmailModal,
+    PosReceiptModal,
+    type LinkedPosInvoice,
+    type PosReceiptData,
+} from '@/components/admin/pos-receipt-modal';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -12,9 +21,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
-import { Banknote, MessageCircle, Plus, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Banknote, Mail, MessageCircle, Plus, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -58,10 +67,12 @@ interface ProductOrderItem {
     itemType: string;
     unitPrice: number;
     deliveryFee?: number;
+    discount?: number;
     quantity: number;
     totalAmount: number;
     customerName: string;
     customerPhone: string;
+    customerEmail?: string;
     deliveryAddress: string;
     orderStatus: 'pending' | 'confirmed' | 'delivered' | 'cancelled';
     paymentStatus: 'unpaid' | 'pending_verification' | 'paid';
@@ -90,6 +101,7 @@ interface PaymentSettingsConfig {
 
 interface AdminProductOrdersProps {
     orders: ProductOrderItem[];
+    linkedInvoices?: Record<number, LinkedPosInvoice>;
     products: AutoProduct[];
     stats: {
         paidRevenue: number;
@@ -103,7 +115,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Product Orders', href: '/admin/product-orders' },
 ];
 
-export default function AdminProductOrders({ orders, products, stats, paymentSettings }: AdminProductOrdersProps) {
+export default function AdminProductOrders({ orders, linkedInvoices = {}, products, stats, paymentSettings }: AdminProductOrdersProps) {
+    const { auth } = usePage<SharedData>().props;
+    const canUsePos = auth?.user?.role === 'super-admin' || Boolean(auth?.permissions?.manage_pos_accounts);
+    const [receiptInvoice, setReceiptInvoice] = useState<PosReceiptData | null>(null);
+    const [emailInvoice, setEmailInvoice] = useState<LinkedPosInvoice | null>(null);
     const [orderSearch, setOrderSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | ProductOrderItem['orderStatus']>('all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -145,6 +161,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
     const [quantity, setQuantity] = useState<string>('1');
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
+    const [customerEmail, setCustomerEmail] = useState('');
+    const [sendEmail, setSendEmail] = useState(true);
     const [deliveryAddress, setDeliveryAddress] = useState('Counter Pickup — Porabari Bazar');
     const [paymentStatus, setPaymentStatus] = useState<'unpaid' | 'paid'>('paid');
     const [submitting, setSubmitting] = useState(false);
@@ -152,16 +170,19 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
     const searchedOrders = useMemo(() => {
         const q = orderSearch.trim().toLowerCase();
         return orders.filter((o) => {
+            const linkedCode = linkedInvoices[o.id]?.invoiceCode ?? '';
             const matchesSearch =
                 !q ||
                 o.orderCode.toLowerCase().includes(q) ||
+                linkedCode.toLowerCase().includes(q) ||
                 o.productName.toLowerCase().includes(q) ||
                 Boolean(o.items?.some((line) => line.productName.toLowerCase().includes(q) || line.productSku.toLowerCase().includes(q))) ||
                 o.customerName.toLowerCase().includes(q) ||
-                o.customerPhone.toLowerCase().includes(q);
+                o.customerPhone.toLowerCase().includes(q) ||
+                (o.customerEmail ?? '').toLowerCase().includes(q);
             return matchesSearch;
         });
-    }, [orders, orderSearch]);
+    }, [orders, linkedInvoices, orderSearch]);
     const statusCounts = useMemo(() => countItemsBy(searchedOrders, (o) => o.orderStatus), [searchedOrders]);
     const filteredOrders = searchedOrders.filter((o) => statusFilter === 'all' || o.orderStatus === statusFilter);
 
@@ -197,6 +218,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
         setQuantity('1');
         setCustomerName('');
         setCustomerPhone('');
+        setCustomerEmail('');
+        setSendEmail(true);
         setDeliveryAddress('Counter Pickup — Porabari Bazar');
         setPaymentStatus('paid');
         setOrderDialogOpen(true);
@@ -213,6 +236,8 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                 quantity: Number(quantity || 1),
                 customer_name: customerName,
                 customer_phone: customerPhone,
+                customer_email: customerEmail.trim() || null,
+                send_email: Boolean(customerEmail.trim()) && sendEmail,
                 delivery_address: deliveryAddress,
                 order_status: 'confirmed',
                 payment_status: paymentStatus,
@@ -272,7 +297,7 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                         density="comfortable"
                                         value={orderSearch}
                                         onChange={(e) => setOrderSearch(e.target.value)}
-                                        placeholder="Search order, product, customer..."
+                                        placeholder="Search order, invoice, product, customer..."
                                         className="pl-9"
                                     />
                                 </div>
@@ -342,6 +367,7 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
 
                                 {filteredOrders.map((order) => {
                                     const isSelected = selectedIds.includes(order.id);
+                                    const linkedInvoice = linkedInvoices[order.id] ?? null;
                                     return (
                                         <DataListRow
                                             key={order.id}
@@ -377,6 +403,7 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                         >
                                                             {order.paymentStatus.replace('_', ' ')}
                                                         </Badge>
+                                                        <LinkedInvoiceBadges invoice={linkedInvoice} onOpenReceipt={setReceiptInvoice} />
                                                     </div>
                                                     {order.items && order.items.length > 1 && (
                                                         <div className="bg-muted/40 border-border/60 mt-1.5 flex flex-wrap gap-1.5 rounded-xl border p-2 text-xs">
@@ -397,6 +424,15 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                     <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
                                                         <span className="text-foreground font-semibold">{order.customerName}</span>
                                                         <span>({order.customerPhone})</span>
+                                                        {order.customerEmail && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                                                                    <Mail className="h-3.5 w-3.5" />
+                                                                    {order.customerEmail}
+                                                                </span>
+                                                            </>
+                                                        )}
                                                         {order.deliveryAddress && (
                                                             <>
                                                                 <span>•</span>
@@ -415,6 +451,16 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                         <span>•</span>
                                                         <span>{order.createdAt}</span>
                                                     </div>
+                                                    {linkedInvoice ? (
+                                                        <LinkedInvoiceSummary invoice={linkedInvoice} prefixLabel="Order Bill" />
+                                                    ) : (
+                                                        <p className="text-muted-foreground text-sm">
+                                                            Items: ৳{(order.totalAmount + (order.discount ?? 0) - (order.deliveryFee ?? 0)).toLocaleString()}
+                                                            {(order.deliveryFee ?? 0) > 0 ? ` + Delivery: ৳${(order.deliveryFee ?? 0).toLocaleString()}` : ''}
+                                                            {(order.discount ?? 0) > 0 ? ` − Discount: ৳${(order.discount ?? 0).toLocaleString()}` : ''} = Total:{' '}
+                                                            <strong className="text-primary font-mono">৳{order.totalAmount.toLocaleString()}</strong>
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
 
@@ -463,6 +509,17 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                                         <SelectItem value="paid">Paid</SelectItem>
                                                     </SelectContent>
                                                 </Select>
+
+                                                <LinkedInvoiceActions
+                                                    canUsePos={canUsePos}
+                                                    cancelled={order.orderStatus === 'cancelled'}
+                                                    alreadyPaid={order.paymentStatus === 'paid'}
+                                                    highlightBill={order.paymentStatus !== 'paid'}
+                                                    posHref={`/admin/pos?source_type=product_order&source_id=${order.id}`}
+                                                    invoice={linkedInvoice}
+                                                    onOpenReceipt={setReceiptInvoice}
+                                                    onOpenEmail={setEmailInvoice}
+                                                />
 
                                                 <Button
                                                     variant="outline"
@@ -562,6 +619,30 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                                 <label className="text-sm font-semibold">Phone</label>
                                 <Input density="comfortable" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
                             </div>
+                        </div>
+                        <div className="border-border/70 bg-muted/25 space-y-2 rounded-xl border p-3">
+                            <label className="flex items-center gap-1.5 text-sm font-semibold">
+                                <Mail className="text-primary h-3.5 w-3.5" />
+                                Customer Email (Optional — Confirmation &amp; Billing)
+                            </label>
+                            <Input
+                                density="comfortable"
+                                type="email"
+                                value={customerEmail}
+                                onChange={(e) => setCustomerEmail(e.target.value)}
+                                placeholder="customer@example.com"
+                                className="bg-background"
+                            />
+                            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                                <Checkbox
+                                    checked={Boolean(customerEmail.trim()) && sendEmail}
+                                    disabled={!customerEmail.trim()}
+                                    onCheckedChange={(checked) => setSendEmail(Boolean(checked))}
+                                />
+                                <span className={customerEmail.trim() ? 'text-foreground' : 'text-muted-foreground'}>
+                                    Send order confirmation &amp; billing receipt email automatically
+                                </span>
+                            </label>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
@@ -813,6 +894,13 @@ export default function AdminProductOrders({ orders, products, stats, paymentSet
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <PosReceiptModal
+                invoice={receiptInvoice}
+                onClose={() => setReceiptInvoice(null)}
+                onEmail={canUsePos ? (inv) => inv.id && setEmailInvoice(inv as LinkedPosInvoice) : undefined}
+            />
+            <PosInvoiceEmailModal invoice={emailInvoice} onClose={() => setEmailInvoice(null)} />
         </AppLayout>
     );
 }

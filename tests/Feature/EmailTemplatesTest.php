@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\JobCard;
+use App\Models\PosInvoice;
+use App\Models\PosInvoiceItem;
 use App\Models\ProductOrder;
 use App\Models\RentCarBooking;
 use App\Models\User;
@@ -12,6 +14,7 @@ use App\Notifications\EmailVerificationOtpNotification;
 use App\Notifications\JobCardStageMail;
 use App\Notifications\OrderConfirmationMail;
 use App\Notifications\PasswordResetOtpNotification;
+use App\Notifications\PosInvoiceConfirmationMail;
 use App\Notifications\RentBookingConfirmationMail;
 use App\Services\EmailBranding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -110,6 +113,35 @@ class EmailTemplatesTest extends TestCase
             'payment_status' => 'partial',
         ]);
 
+        $posInvoice = PosInvoice::create([
+            'invoice_code' => 'INV-778899',
+            'source_type' => 'rent_booking',
+            'source_id' => $rentBooking->id,
+            'source_reference' => $rentBooking->reference_code,
+            'customer_name' => $user->name,
+            'customer_phone' => '01712345678',
+            'customer_email' => $user->email,
+            'subtotal' => 4200,
+            'discount' => 200,
+            'total_amount' => 4000,
+            'paid_amount' => 4000,
+            'payment_method' => 'cash',
+            'payment_status' => 'paid',
+            'actor_name' => 'Admin',
+        ]);
+
+        PosInvoiceItem::create([
+            'pos_invoice_id' => $posInvoice->id,
+            'item_type' => 'rental',
+            'item_name' => 'Toyota Premio — Porabari Bazar → Dhaka Airport',
+            'item_sku' => $rentBooking->reference_code,
+            'unit_cost' => 0,
+            'unit_price' => 4200,
+            'quantity' => 1,
+            'line_total' => 4200,
+            'deduct_stock' => false,
+        ]);
+
         $notifications = [
             new EmailVerificationOtpNotification('330974'),
             new PasswordResetOtpNotification('882190'),
@@ -117,6 +149,7 @@ class EmailTemplatesTest extends TestCase
             new RentBookingConfirmationMail($rentBooking),
             new OrderConfirmationMail($order),
             new JobCardStageMail($jobCard),
+            new PosInvoiceConfirmationMail($posInvoice->load('items')),
         ];
 
         $transport = app('mailer')->getSymfonyTransport();
@@ -126,7 +159,7 @@ class EmailTemplatesTest extends TestCase
         }
 
         $sentMessages = $transport->messages();
-        $this->assertCount(6, $sentMessages);
+        $this->assertCount(7, $sentMessages);
 
         foreach ($sentMessages as $sent) {
             /** @var Email $symfonyEmail */

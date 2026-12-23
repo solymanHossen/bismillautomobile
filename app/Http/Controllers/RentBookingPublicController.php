@@ -51,6 +51,7 @@ class RentBookingPublicController extends Controller
             'fare_amount' => (int) ($validated['fare_amount'] ?? 0),
             'customer_name' => $validated['customer_name'],
             'customer_phone' => $validated['customer_phone'],
+            'customer_email' => $user?->email,
             'pickup_date' => $validated['pickup_date'] ?? null,
             'pickup_time' => $validated['pickup_time'] ?? null,
             'trip_status' => 'pending',

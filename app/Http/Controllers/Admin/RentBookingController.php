@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\PosInvoice;
 use App\Models\RentCar;
 use App\Models\RentCarBooking;
 use App\Models\RentCarRoute;
+use App\Notifications\RentBookingConfirmationMail;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -21,7 +24,7 @@ class RentBookingController extends Controller
     {
         request()->user()?->markNotificationCategorySeen('rent_bookings');
 
-        $allBookings = RentCarBooking::query()->latest()->get();
+        $allBookings = RentCarBooking::query()->with('user:id,email')->latest()->get();
 
         $paidRevenue = (int) $allBookings->where('payment_status', 'paid')->sum('fare_amount');
         $pendingCollection = (int) $allBookings
@@ -29,8 +32,19 @@ class RentBookingController extends Controller
             ->where('trip_status', '!=', 'cancelled')
             ->sum('fare_amount');
 
+        $linkedInvoices = PosInvoice::query()
+            ->with('items')
+            ->where('source_type', 'rent_booking')
+            ->whereIn('source_id', $allBookings->pluck('id'))
+            ->latest()
+            ->get()
+            ->unique('source_id')
+            ->mapWithKeys(fn (PosInvoice $inv): array => [$inv->source_id => $inv->toFrontendArray()])
+            ->all();
+
         return Inertia::render('admin/rent-bookings', [
             'bookings' => $allBookings->map->toFrontendArray()->values(),
+            'linkedInvoices' => $linkedInvoices,
             'cars' => RentCar::query()->ordered()->get()->map->toFrontendArray()->values(),
             'routes' => RentCarRoute::query()->with('rentCar')->latest()->get()->map->toFrontendArray()->values(),
             'stats' => [
@@ -65,6 +79,8 @@ class RentBookingController extends Controller
             'driver_allowance' => ['nullable', 'integer', 'min:0'],
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_phone' => ['required', 'string', 'max:30'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+            'send_email' => ['nullable', 'boolean'],
             'pickup_date' => ['nullable', 'date'],
             'pickup_time' => ['nullable', 'string', 'max:20'],
             'trip_status' => ['required', Rule::in(['pending', 'confirmed', 'on_trip', 'completed', 'cancelled'])],
@@ -74,8 +90,9 @@ class RentBookingController extends Controller
 
         $car = ! empty($validated['rent_car_id']) ? RentCar::find($validated['rent_car_id']) : null;
         $ref = 'SKY-'.strtoupper(Str::random(6));
+        $customerEmail = trim((string) ($validated['customer_email'] ?? '')) ?: null;
 
-        RentCarBooking::create([
+        $booking = RentCarBooking::create([
             'reference_code' => $ref,
             'rent_car_id' => $car?->id,
             'car_name' => $car?->models ?? ($validated['car_name'] ?: 'Custom Vehicle'),
@@ -88,6 +105,7 @@ class RentBookingController extends Controller
             'driver_allowance' => (int) ($validated['driver_allowance'] ?? 0),
             'customer_name' => $validated['customer_name'],
             'customer_phone' => $validated['customer_phone'],
+            'customer_email' => $customerEmail,
             'pickup_date' => $validated['pickup_date'] ?? null,
             'pickup_time' => $validated['pickup_time'] ?? null,
             'trip_status' => $validated['trip_status'],
@@ -95,7 +113,18 @@ class RentBookingController extends Controller
             'notes' => $validated['notes'] ?? null,
         ]);
 
-        return back()->with('success', "Rental trip {$ref} recorded.");
+        $shouldSendEmail = array_key_exists('send_email', $validated) ? (bool) $validated['send_email'] : true;
+        $emailed = false;
+        if ($shouldSendEmail && filled($customerEmail)) {
+            try {
+                Notification::route('mail', $customerEmail)->notify(new RentBookingConfirmationMail($booking));
+                $emailed = true;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return back()->with('success', "Rental trip {$ref} recorded".($emailed ? " and emailed to {$customerEmail}." : '.'));
     }
 
     public function update(Request $request, RentCarBooking $rentCarBooking): RedirectResponse
@@ -108,18 +137,55 @@ class RentBookingController extends Controller
             'fuel_cost' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'toll_cost' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'driver_allowance' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'customer_email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'trip_status' => ['sometimes', 'required', Rule::in(['pending', 'confirmed', 'on_trip', 'completed', 'cancelled'])],
             'payment_status' => ['sometimes', 'required', Rule::in(['unpaid', 'partial', 'paid'])],
             'pickup_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $previousStatus = $rentCarBooking->trip_status;
+        $previousPayment = $rentCarBooking->payment_status;
+
+        if (array_key_exists('customer_email', $validated)) {
+            $validated['customer_email'] = trim((string) ($validated['customer_email'] ?? '')) ?: null;
+        }
+
         $rentCarBooking->update($validated);
+
+        if (array_key_exists('payment_status', $validated)) {
+            $isPaid = $validated['payment_status'] === 'paid';
+            $isUnpaid = $validated['payment_status'] === 'unpaid';
+            PosInvoice::query()
+                ->where('source_type', 'rent_booking')
+                ->where('source_id', $rentCarBooking->id)
+                ->get()
+                ->each(function (PosInvoice $inv) use ($isPaid, $isUnpaid): void {
+                    if ($isPaid) {
+                        $inv->update(['paid_amount' => $inv->total_amount, 'payment_status' => 'paid']);
+                    } elseif ($isUnpaid) {
+                        $inv->update(['paid_amount' => 0, 'payment_status' => 'unpaid']);
+                    }
+                });
+        }
 
         if (isset($validated['trip_status'])) {
             Booking::query()
                 ->where('reference_code', $rentCarBooking->reference_code)
                 ->update(['status' => $this->mapTripStatusToBookingStatus($validated['trip_status'])]);
+        }
+
+        $rentCarBooking->refresh()->load('user:id,email');
+        $email = $rentCarBooking->customer_email ?: $rentCarBooking->user?->email;
+        $becameCompletedOrPaid = ($rentCarBooking->trip_status === 'completed' && $previousStatus !== 'completed')
+            || ($rentCarBooking->payment_status === 'paid' && $previousPayment !== 'paid');
+
+        if ($becameCompletedOrPaid && filled($email)) {
+            try {
+                Notification::route('mail', $email)->notify(new RentBookingConfirmationMail($rentCarBooking));
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         return back()->with('success', "Trip {$rentCarBooking->reference_code} updated.");

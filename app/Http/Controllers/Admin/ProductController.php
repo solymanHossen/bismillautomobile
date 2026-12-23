@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\PosInvoice;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductOrder;
 use App\Models\StockMovement;
+use App\Notifications\OrderConfirmationMail;
 use App\Services\AuditLogger;
 use App\Services\PaymentSettings;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -34,15 +37,26 @@ class ProductController extends Controller
     {
         request()->user()?->markNotificationCategorySeen('orders');
 
-        $orders = ProductOrder::query()->with('items')->latest()->get();
+        $orders = ProductOrder::query()->with(['items', 'user:id,email'])->latest()->get();
         $paidRevenue = (int) $orders->where('payment_status', 'paid')->sum('total_amount');
         $pendingDue = (int) $orders
             ->where('payment_status', '!=', 'paid')
             ->where('order_status', '!=', 'cancelled')
             ->sum('total_amount');
 
+        $linkedInvoices = PosInvoice::query()
+            ->with('items')
+            ->where('source_type', 'product_order')
+            ->whereIn('source_id', $orders->pluck('id'))
+            ->latest()
+            ->get()
+            ->unique('source_id')
+            ->mapWithKeys(fn (PosInvoice $inv): array => [$inv->source_id => $inv->toFrontendArray()])
+            ->all();
+
         return Inertia::render('admin/product-orders', [
             'orders' => $orders->map->toFrontendArray()->values(),
+            'linkedInvoices' => $linkedInvoices,
             'products' => Product::query()->ordered()->get()->map->toFrontendArray()->values(),
             'stats' => [
                 'paidRevenue' => $paidRevenue,
@@ -375,6 +389,8 @@ class ProductController extends Controller
             'quantity' => ['required', 'integer', 'min:1'],
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_phone' => ['required', 'string', 'max:30'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+            'send_email' => ['nullable', 'boolean'],
             'delivery_address' => ['nullable', 'string', 'max:255'],
             'order_status' => ['required', Rule::in(['pending', 'confirmed', 'delivered', 'cancelled'])],
             'payment_status' => ['required', Rule::in(['unpaid', 'pending_verification', 'paid'])],
@@ -387,9 +403,12 @@ class ProductController extends Controller
         $orderCode = 'ORD-'.strtoupper(Str::random(6));
         $unitPrice = (int) $validated['unit_price'];
         $qty = (int) $validated['quantity'];
+        $totalAmount = $unitPrice * $qty;
+        $customerEmail = trim((string) ($validated['customer_email'] ?? '')) ?: null;
 
-        DB::transaction(function () use ($product, $orderCode, $unitPrice, $qty, $validated): void {
-            ProductOrder::create([
+        /** @var ProductOrder $order */
+        $order = DB::transaction(function () use ($product, $orderCode, $unitPrice, $qty, $totalAmount, $customerEmail, $validated): ProductOrder {
+            $created = ProductOrder::create([
                 'order_code' => $orderCode,
                 'product_id' => $product?->id,
                 'product_name' => $product?->name ?? ($validated['product_name'] ?: 'Custom Product'),
@@ -399,9 +418,11 @@ class ProductController extends Controller
                 'cost_price' => (int) ($product?->cost_price ?? 0),
                 'delivery_fee' => 0,
                 'quantity' => $qty,
-                'total_amount' => $unitPrice * $qty,
+                'total_amount' => $totalAmount,
+                'paid_amount' => $validated['payment_status'] === 'paid' ? $totalAmount : 0,
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'],
+                'customer_email' => $customerEmail,
                 'delivery_address' => $validated['delivery_address'] ?? null,
                 'order_status' => $validated['order_status'],
                 'payment_status' => $validated['payment_status'],
@@ -418,9 +439,22 @@ class ProductController extends Controller
                     type: 'out',
                 );
             }
+
+            return $created;
         });
 
-        return back()->with('success', "Order {$orderCode} recorded.");
+        $shouldSendEmail = array_key_exists('send_email', $validated) ? (bool) $validated['send_email'] : true;
+        $emailed = false;
+        if ($shouldSendEmail && filled($customerEmail)) {
+            try {
+                Notification::route('mail', $customerEmail)->notify(new OrderConfirmationMail($order));
+                $emailed = true;
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return back()->with('success', "Order {$orderCode} recorded".($emailed ? " and emailed to {$customerEmail}." : '.'));
     }
 
     public function updateOrder(Request $request, ProductOrder $productOrder): RedirectResponse
@@ -432,7 +466,25 @@ class ProductController extends Controller
         ]);
 
         $previousStatus = $productOrder->order_status;
+        if (array_key_exists('payment_status', $validated)) {
+            $nextTotal = (int) ($validated['total_amount'] ?? $productOrder->total_amount);
+            $validated['paid_amount'] = $validated['payment_status'] === 'paid' ? $nextTotal : 0;
+        }
         $productOrder->update($validated);
+
+        if (array_key_exists('payment_status', $validated)) {
+            $isPaid = $validated['payment_status'] === 'paid';
+            PosInvoice::query()
+                ->where('source_type', 'product_order')
+                ->where('source_id', $productOrder->id)
+                ->get()
+                ->each(function (PosInvoice $inv) use ($isPaid): void {
+                    $inv->update([
+                        'paid_amount' => $isPaid ? $inv->total_amount : 0,
+                        'payment_status' => $isPaid ? 'paid' : 'unpaid',
+                    ]);
+                });
+        }
 
         if (isset($validated['order_status'])) {
             $this->syncOrderStockOnStatusChange($productOrder, $previousStatus, $validated['order_status']);
