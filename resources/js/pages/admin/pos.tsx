@@ -232,6 +232,7 @@ export default function AdminPos({
     const [discountType, setDiscountType] = useState<PosDiscountType>('fixed');
     const saleRequestRef = useRef(false);
     const initialSourceLoadedRef = useRef(false);
+    const lastFlashInvoiceIdRef = useRef<number | null>(null);
     const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
     const [paidAmount, setPaidAmount] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -249,8 +250,10 @@ export default function AdminPos({
     const [sendingEmail, setSendingEmail] = useState(false);
 
     useEffect(() => {
-        if (pageProps.flash?.posInvoice) {
-            setReceiptInvoice(pageProps.flash.posInvoice);
+        const flashed = pageProps.flash?.posInvoice;
+        if (flashed && flashed.id !== lastFlashInvoiceIdRef.current) {
+            lastFlashInvoiceIdRef.current = flashed.id;
+            setReceiptInvoice(flashed);
         }
     }, [pageProps.flash?.posInvoice]);
 
@@ -335,7 +338,7 @@ export default function AdminPos({
     );
 
     useEffect(() => {
-        if (initialSourceLoadedRef.current || !initialSource) return;
+        if (initialSourceLoadedRef.current || !initialSource || pageProps.flash?.posInvoice) return;
         const found = billableRecords.find(
             (r) => r.sourceType === initialSource.sourceType && r.sourceId === initialSource.sourceId,
         );
@@ -343,7 +346,7 @@ export default function AdminPos({
             initialSourceLoadedRef.current = true;
             loadSourceIntoBill(found);
         }
-    }, [initialSource, billableRecords, loadSourceIntoBill]);
+    }, [initialSource, billableRecords, loadSourceIntoBill, pageProps.flash?.posInvoice]);
 
     const resetBill = () => {
         setLinkedSource(null);

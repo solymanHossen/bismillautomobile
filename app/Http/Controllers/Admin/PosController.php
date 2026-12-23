@@ -308,7 +308,7 @@ class PosController extends Controller
             $message .= '.';
         }
 
-        return back()
+        return to_route('admin.pos.index')
             ->with('success', $message)
             ->with('posInvoice', $invoice->fresh('items')->toFrontendArray());
     }

@@ -17,6 +17,7 @@ use App\Services\SiteSettings;
 use App\Services\Vault\VaultAccess;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -56,7 +57,6 @@ class HandleInertiaRequests extends Middleware
         $permissions = $roleValue ? (RolePermission::matrix()[$roleValue] ?? []) : [];
 
         return array_merge(parent::share($request), [
-            ...parent::share($request),
             'name' => config('app.name'),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
@@ -66,14 +66,15 @@ class HandleInertiaRequests extends Middleware
                 'emailVerificationRequired' => AuthenticationSettings::isEmailVerificationEnabled(),
                 'googleEnabled' => filled(config('services.google.client_id')) && filled(config('services.google.client_secret')),
             ],
-            'flash' => [
-                'success' => fn () => $request->session()->get('success'),
-                'error' => fn () => $request->session()->get('error'),
-                'orderSuccess' => fn () => $request->session()->get('orderSuccess'),
-                'bookingSuccess' => fn () => $request->session()->get('bookingSuccess'),
-                'rentBookingSuccess' => fn () => $request->session()->get('rentBookingSuccess'),
-                'posInvoice' => fn () => $request->session()->get('posInvoice'),
-            ],
+            // Always resolve flash props (even on partial reloads like sidebar usePoll) so stale flash messages are cleared instead of replaying toasts.
+            'flash' => Inertia::always(fn () => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+                'orderSuccess' => $request->session()->get('orderSuccess'),
+                'bookingSuccess' => $request->session()->get('bookingSuccess'),
+                'rentBookingSuccess' => $request->session()->get('rentBookingSuccess'),
+                'posInvoice' => $request->session()->get('posInvoice'),
+            ]),
             'siteSettings' => fn () => SiteSettings::getFooterConfig(),
             'paymentConfig' => fn () => PaymentSettings::getPublicConfig(),
             'rentCarCategories' => fn () => RentCarCategory::query()->ordered()->pluck('name')->values()->all(),
