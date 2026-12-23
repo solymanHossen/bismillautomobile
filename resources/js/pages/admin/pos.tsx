@@ -707,14 +707,14 @@ export default function AdminPos({
             <div className="space-y-3">
                 {!isSearching && settledList.length > 0 && (
                     <div className="flex items-center justify-between gap-2">
-                        <div className="inline-flex rounded-xl bg-slate-200/80 p-1 text-xs dark:bg-muted">
+                        <div className="bg-secondary/85 border-border/70 inline-flex rounded-xl border p-1 text-xs">
                             <button
                                 type="button"
                                 onClick={() => setQueueFilter('pending')}
                                 className={`rounded-lg px-3 py-1.5 font-bold transition-all ${
                                     queueFilter === 'pending'
-                                        ? 'bg-slate-900 text-white shadow-xs dark:bg-card dark:text-foreground'
-                                        : 'text-slate-600 hover:text-slate-900 dark:text-muted-foreground dark:hover:text-foreground'
+                                        ? 'bg-primary text-primary-foreground shadow-xs'
+                                        : 'text-foreground/75 hover:bg-card hover:text-foreground'
                                 }`}
                             >
                                 Pending ({pendingList.length})
@@ -724,8 +724,8 @@ export default function AdminPos({
                                 onClick={() => setQueueFilter('settled')}
                                 className={`rounded-lg px-3 py-1.5 font-bold transition-all ${
                                     queueFilter === 'settled'
-                                        ? 'bg-slate-900 text-white shadow-xs dark:bg-card dark:text-foreground'
-                                        : 'text-slate-600 hover:text-slate-900 dark:text-muted-foreground dark:hover:text-foreground'
+                                        ? 'bg-primary text-primary-foreground shadow-xs'
+                                        : 'text-foreground/75 hover:bg-card hover:text-foreground'
                                 }`}
                             >
                                 Billed / Paid ({settledList.length})
@@ -824,36 +824,36 @@ export default function AdminPos({
                 <DashboardPageHeader className="items-start gap-3 sm:items-center">
                     <DashboardPageTitle>POS Counter</DashboardPageTitle>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border border-slate-800/80 bg-slate-900 px-4 py-2.5 text-xs text-slate-200 shadow-sm dark:border-border dark:bg-slate-950">
+                    <div className="border-primary/15 from-primary/[0.08] via-primary/[0.04] to-secondary/70 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border bg-gradient-to-r px-4 py-2.5 text-xs shadow-2xs">
                         <div className="flex items-baseline gap-1.5">
-                            <span className="font-medium text-slate-400">Total Sold</span>
-                            <span className="font-mono text-sm font-extrabold text-white tabular-nums">
+                            <span className="text-muted-foreground font-semibold">Total Sold</span>
+                            <span className="text-primary font-mono text-sm font-extrabold tabular-nums">
                                 ৳{totals.salesTotal.toLocaleString()}
                             </span>
-                            <span className="rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-300">
+                            <span className="bg-primary/12 text-primary rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold">
                                 {totals.count} {totals.count === 1 ? 'bill' : 'bills'}
                             </span>
                         </div>
-                        <span className="hidden h-3.5 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
+                        <span className="bg-border hidden h-3.5 w-px sm:inline-block" aria-hidden="true" />
                         <div className="flex items-baseline gap-1.5">
-                            <span className="font-medium text-slate-400">Today</span>
-                            <span className="font-mono text-sm font-bold text-slate-100 tabular-nums">
+                            <span className="text-muted-foreground font-semibold">Today</span>
+                            <span className="text-foreground font-mono text-sm font-bold tabular-nums">
                                 ৳{todayStats.salesTotal.toLocaleString()}
                             </span>
                         </div>
-                        <span className="hidden h-3.5 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
+                        <span className="bg-border hidden h-3.5 w-px sm:inline-block" aria-hidden="true" />
                         <div className="flex items-baseline gap-1.5">
-                            <span className="font-medium text-slate-400">Collected</span>
-                            <span className="font-mono text-sm font-bold text-emerald-400 tabular-nums">
+                            <span className="text-muted-foreground font-semibold">Collected</span>
+                            <span className="font-mono text-sm font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
                                 ৳{totals.collectedTotal.toLocaleString()}
                             </span>
                         </div>
                         {totals.dueTotal > 0 && (
                             <>
-                                <span className="hidden h-3.5 w-px bg-white/15 sm:inline-block" aria-hidden="true" />
+                                <span className="bg-border hidden h-3.5 w-px sm:inline-block" aria-hidden="true" />
                                 <div className="flex items-baseline gap-1.5">
-                                    <span className="font-medium text-slate-400">Due</span>
-                                    <span className="font-mono text-sm font-bold text-rose-400 tabular-nums">
+                                    <span className="text-muted-foreground font-semibold">Due</span>
+                                    <span className="text-destructive font-mono text-sm font-bold tabular-nums">
                                         ৳{totals.dueTotal.toLocaleString()}
                                     </span>
                                 </div>
@@ -866,12 +866,12 @@ export default function AdminPos({
                 <section aria-label="Counter sale workspace" className="@container/pos min-w-0">
                     <div className="grid min-w-0 items-start gap-4 @5xl/pos:grid-cols-12">
                         {/* Left: Unified Catalog & Reference Picker */}
-                        <Card variant="panel" className="@container/picker border-slate-200/90 dark:border-border overflow-hidden @5xl/pos:col-span-7">
-                            {/* Deep High-Contrast Header Band */}
-                            <div className="space-y-3 bg-gradient-to-r from-slate-900 via-slate-900 to-slate-800 px-4 py-4 text-white sm:px-5 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
-                                {/* Full-width Crisp Search Bar (no clipped placeholder) */}
+                        <Card variant="panel" className="@container/picker border-border overflow-hidden @5xl/pos:col-span-7">
+                            {/* Theme-Matched Tinted Header Band */}
+                            <div className="border-primary/15 from-primary/[0.08] via-primary/[0.04] to-secondary/75 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 space-y-3 border-b bg-gradient-to-r px-4 py-4 sm:px-5">
+                                {/* Full-width Crisp Search Bar */}
                                 <div className="relative w-full">
-                                    <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
                                     <Input
                                         density="comfortable"
                                         value={search}
@@ -883,22 +883,22 @@ export default function AdminPos({
                                             }
                                         }}
                                         placeholder="Search parts, services, or pull Order (ORD-), Rent (SKY-), Job Card (JC-), phone..."
-                                        className="h-10.5 w-full rounded-xl border-white/15 bg-white/10 pl-10 pr-9 text-sm text-white placeholder:text-slate-400 focus-visible:border-white/40 focus-visible:bg-white/15 focus-visible:ring-0"
+                                        className="bg-card border-border/90 focus-visible:border-primary/50 h-10.5 w-full rounded-xl pl-10 pr-9 text-sm shadow-2xs"
                                     />
                                     {search && (
                                         <button
                                             type="button"
                                             aria-label="Clear search"
                                             onClick={() => setSearch('')}
-                                            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 text-slate-300 transition-colors hover:bg-white/15 hover:text-white"
+                                            className="text-muted-foreground hover:bg-muted hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-0.5 transition-colors"
                                         >
                                             <X className="h-3.5 w-3.5" />
                                         </button>
                                     )}
                                 </div>
 
-                                {/* High-Contrast Category Tabs */}
-                                <div className="flex flex-wrap gap-1.5 rounded-xl bg-black/25 p-1">
+                                {/* Theme-Matched High-Clarity Category Tabs */}
+                                <div className="bg-card/85 border-border/80 flex flex-wrap gap-1 rounded-xl border p-1 shadow-2xs">
                                     {pickerTabs.map((tab) => {
                                         const Icon = tab.icon;
                                         const active = activeTab === tab.id;
@@ -915,8 +915,8 @@ export default function AdminPos({
                                                 }}
                                                 className={`inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold whitespace-nowrap transition-all sm:flex-none sm:px-3 ${
                                                     active
-                                                        ? 'bg-primary text-white shadow-sm ring-1 ring-white/15'
-                                                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                                                        ? 'bg-primary text-primary-foreground shadow-xs'
+                                                        : 'text-foreground/75 hover:bg-primary/[0.07] hover:text-primary'
                                                 }`}
                                             >
                                                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -926,8 +926,8 @@ export default function AdminPos({
                                                         active
                                                             ? 'bg-white/25 text-white'
                                                             : hasPendingAlert
-                                                              ? 'bg-amber-400/20 text-amber-300'
-                                                              : 'bg-white/10 text-slate-300'
+                                                              ? 'bg-primary/12 text-primary'
+                                                              : 'bg-secondary text-muted-foreground'
                                                     }`}
                                                 >
                                                     {tab.count}
@@ -939,7 +939,7 @@ export default function AdminPos({
 
                                 {/* Instant Cross-Tab Match Banner when typing an Order/Rent/JobCard/Booking ID or phone */}
                                 {instantIdMatches.length > 0 && (
-                                    <div className="divide-y divide-white/10 rounded-xl border border-white/15 bg-slate-950/70">
+                                    <div className="bg-card border-primary/20 divide-border/70 divide-y rounded-xl border shadow-2xs">
                                         {instantIdMatches.map((match) => {
                                             const badge = sourceBadgeMeta(match.sourceType);
                                             return (
@@ -948,7 +948,7 @@ export default function AdminPos({
                                                     className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
                                                 >
                                                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-                                                        <span className="font-mono font-extrabold text-rose-300">{match.referenceCode}</span>
+                                                        <span className="text-primary font-mono font-extrabold">{match.referenceCode}</span>
                                                         <Badge
                                                             variant="outline"
                                                             className={`rounded-md px-1.5 py-0 text-[10px] font-semibold ${badge.className}`}
@@ -960,8 +960,8 @@ export default function AdminPos({
                                                                 {match.linkedInvoiceCode}
                                                             </Badge>
                                                         )}
-                                                        <span className="font-semibold text-white">{match.customerName}</span>
-                                                        <span className="truncate text-slate-300">· {match.title}</span>
+                                                        <span className="text-foreground font-semibold">{match.customerName}</span>
+                                                        <span className="text-muted-foreground truncate">· {match.title}</span>
                                                     </div>
                                                     {renderBillableAction(match, true)}
                                                 </div>
@@ -973,7 +973,7 @@ export default function AdminPos({
 
                             {/* Anchored Custom Service / Labor Quick-Add Bar */}
                             {(activeTab === 'parts' || activeTab === 'services') && (
-                                <div className="border-border bg-slate-100/80 flex min-w-0 flex-col gap-2 border-b px-4 py-3 sm:px-5 @lg/picker:flex-row @lg/picker:items-center dark:bg-muted/35">
+                                <div className="border-border bg-secondary/45 flex min-w-0 flex-col gap-2 border-b px-4 py-3 sm:px-5 @lg/picker:flex-row @lg/picker:items-center">
                                     <Input
                                         density="comfortable"
                                         value={customName}
@@ -985,7 +985,7 @@ export default function AdminPos({
                                             }
                                         }}
                                         placeholder="+ Custom service or labor (e.g. Oil Change Labor, Scanning)..."
-                                        className="bg-background border-slate-300/80 dark:border-border h-9.5 min-w-0 flex-1 text-sm"
+                                        className="bg-card border-border h-9.5 min-w-0 flex-1 text-sm"
                                     />
                                     <div className="flex gap-2">
                                         <Input
@@ -1001,7 +1001,7 @@ export default function AdminPos({
                                                 }
                                             }}
                                             placeholder="৳ Price"
-                                            className="bg-background border-slate-300/80 dark:border-border h-9.5 w-28 font-mono text-sm"
+                                            className="bg-card border-border h-9.5 w-28 font-mono text-sm"
                                         />
                                         <Button
                                             type="button"
@@ -1115,16 +1115,16 @@ export default function AdminPos({
                         </Card>
 
                         {/* Right: Clean Counter Bill & Checkout */}
-                        <Card variant="panel" className="@container/checkout border-slate-200/90 dark:border-border overflow-hidden @5xl/pos:col-span-5">
-                            {/* Matching Deep High-Contrast Header Band */}
-                            <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-slate-900 to-slate-800 px-5 py-3.5 text-white dark:from-slate-950 dark:to-slate-900">
+                        <Card variant="panel" className="@container/checkout border-border overflow-hidden @5xl/pos:col-span-5">
+                            {/* Matching Theme-Tinted Header Band */}
+                            <div className="border-primary/15 from-primary/[0.08] via-primary/[0.04] to-secondary/75 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 flex items-center justify-between gap-2 border-b bg-gradient-to-r px-5 py-3.5">
                                 <div className="flex min-w-0 items-center gap-2.5">
-                                    <span className="bg-primary flex size-8 shrink-0 items-center justify-center rounded-lg text-white shadow-xs">
+                                    <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg shadow-xs">
                                         <ShoppingCart className="h-4 w-4" />
                                     </span>
-                                    <h2 className="text-base font-extrabold tracking-tight text-white">Counter Bill</h2>
+                                    <h2 className="text-foreground text-base font-extrabold tracking-tight">Counter Bill</h2>
                                     {cart.length > 0 && (
-                                        <span className="rounded-full bg-white/15 px-2 py-0.5 font-mono text-xs font-extrabold text-white">
+                                        <span className="bg-primary/12 text-primary rounded-full px-2 py-0.5 font-mono text-xs font-extrabold">
                                             {cart.length}
                                         </span>
                                     )}
@@ -1136,7 +1136,7 @@ export default function AdminPos({
                                         size="sm"
                                         disabled={submitting}
                                         onClick={resetBill}
-                                        className="h-8 rounded-lg px-2.5 text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white"
+                                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive h-8 rounded-lg px-2.5 text-xs font-bold"
                                     >
                                         Clear
                                     </Button>
@@ -1325,19 +1325,19 @@ export default function AdminPos({
                                                         }}
                                                         disabled={submitting}
                                                         aria-label="Discount type"
-                                                        className="gap-0.5 rounded-lg bg-slate-200/85 p-0.5 dark:bg-muted"
+                                                        className="bg-secondary/90 border-border/70 gap-0.5 rounded-lg border p-0.5"
                                                     >
                                                         <ToggleGroupItem
                                                             value="fixed"
                                                             aria-label="Discount in taka"
-                                                            className="data-[state=on]:bg-slate-900 data-[state=on]:text-white dark:data-[state=on]:bg-card dark:data-[state=on]:text-primary h-7 rounded-md px-2.5 text-xs font-bold data-[state=on]:shadow-2xs"
+                                                            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground h-7 rounded-md px-2.5 text-xs font-bold data-[state=on]:shadow-2xs"
                                                         >
                                                             ৳
                                                         </ToggleGroupItem>
                                                         <ToggleGroupItem
                                                             value="percentage"
                                                             aria-label="Discount in percent"
-                                                            className="data-[state=on]:bg-slate-900 data-[state=on]:text-white dark:data-[state=on]:bg-card dark:data-[state=on]:text-primary h-7 rounded-md px-2.5 text-xs font-bold data-[state=on]:shadow-2xs"
+                                                            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground h-7 rounded-md px-2.5 text-xs font-bold data-[state=on]:shadow-2xs"
                                                         >
                                                             %
                                                         </ToggleGroupItem>
@@ -1387,7 +1387,7 @@ export default function AdminPos({
                                             {/* 1-Tap Payment Method Pills + Paid Input */}
                                             <div className="space-y-2">
                                                 <Label className="text-xs font-semibold">Payment</Label>
-                                                <div className="grid grid-cols-5 gap-1.5 rounded-xl bg-slate-200/75 p-1 dark:bg-muted/70">
+                                                <div className="bg-secondary/85 border-border/70 grid grid-cols-5 gap-1 rounded-xl border p-1">
                                                     {PAYMENT_OPTIONS.map((opt) => {
                                                         const active = paymentMethod === opt.value;
                                                         return (
@@ -1397,8 +1397,8 @@ export default function AdminPos({
                                                                 onClick={() => setPaymentMethod(opt.value)}
                                                                 className={`h-8.5 rounded-lg text-xs font-bold transition-all ${
                                                                     active
-                                                                        ? 'bg-slate-900 text-white shadow-xs dark:bg-primary dark:text-primary-foreground'
-                                                                        : 'text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-muted-foreground dark:hover:bg-background/60 dark:hover:text-foreground'
+                                                                        ? 'bg-primary text-primary-foreground shadow-xs'
+                                                                        : 'text-foreground/75 hover:bg-card hover:text-foreground'
                                                                 }`}
                                                             >
                                                                 {opt.label}
@@ -1444,27 +1444,27 @@ export default function AdminPos({
                                                 )}
                                             </div>
 
-                                            {/* High-Contrast Totals Summary */}
-                                            <div className="space-y-1.5 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xs dark:bg-slate-950">
-                                                <div className="flex justify-between text-xs text-slate-300">
+                                            {/* Theme-Matched Totals Summary */}
+                                            <div className="border-primary/20 from-primary/[0.08] via-primary/[0.04] to-secondary/60 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/40 space-y-1.5 rounded-xl border bg-gradient-to-br px-4 py-3 text-sm">
+                                                <div className="text-muted-foreground flex justify-between text-xs font-medium">
                                                     <span>Subtotal</span>
-                                                    <span className="font-mono font-semibold text-slate-100">৳{subtotal.toLocaleString()}</span>
+                                                    <span className="text-foreground font-mono font-semibold">৳{subtotal.toLocaleString()}</span>
                                                 </div>
                                                 {discountNum > 0 && (
-                                                    <div className="flex justify-between text-xs text-emerald-400">
+                                                    <div className="flex justify-between text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                                                         <span>Discount</span>
-                                                        <span className="font-mono font-semibold">-৳{discountNum.toLocaleString()}</span>
+                                                        <span className="font-mono">-৳{discountNum.toLocaleString()}</span>
                                                     </div>
                                                 )}
-                                                <div className="my-1.5 h-px bg-white/15" />
+                                                <div className="bg-primary/15 my-1.5 h-px" />
                                                 <div className="flex items-baseline justify-between text-base font-extrabold">
-                                                    <span>Net Payable</span>
-                                                    <span className="font-mono text-lg text-white tabular-nums">
+                                                    <span className="text-foreground">Net Payable</span>
+                                                    <span className="text-primary font-mono text-lg tabular-nums">
                                                         ৳{totalAmount.toLocaleString()}
                                                     </span>
                                                 </div>
                                                 {liveDue > 0 && (
-                                                    <div className="flex justify-between text-xs font-bold text-amber-300">
+                                                    <div className="text-destructive flex justify-between text-xs font-bold">
                                                         <span>Balance Due</span>
                                                         <span className="font-mono tabular-nums">৳{liveDue.toLocaleString()}</span>
                                                     </div>
@@ -1501,21 +1501,23 @@ export default function AdminPos({
                 </section>
 
                 {/* Recent POS Invoices */}
-                <Card variant="panel" className="border-slate-200/90 dark:border-border overflow-hidden">
-                    <div className="flex flex-col gap-3 bg-gradient-to-r from-slate-900 to-slate-800 px-5 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between dark:from-slate-950 dark:to-slate-900">
-                        <div className="flex items-center gap-2">
-                            <Receipt className="text-primary h-4 w-4" />
-                            <h2 className="text-base font-extrabold tracking-tight text-white">
+                <Card variant="panel" className="border-border overflow-hidden">
+                    <div className="border-primary/15 from-primary/[0.08] via-primary/[0.04] to-secondary/75 dark:from-primary/[0.15] dark:via-primary/[0.07] dark:to-secondary/50 flex flex-col gap-3 border-b bg-gradient-to-r px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-2.5">
+                            <span className="bg-primary/12 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                                <Receipt className="h-4 w-4" />
+                            </span>
+                            <h2 className="text-foreground text-base font-extrabold tracking-tight">
                                 Recent Invoices ({filteredInvoices.length})
                             </h2>
                         </div>
                         <div className="relative w-full sm:w-72">
-                            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                             <Input
                                 value={invoiceSearch}
                                 onChange={(e) => setInvoiceSearch(e.target.value)}
                                 placeholder="Search invoice, ref, customer..."
-                                className="h-9 rounded-xl border-white/15 bg-white/10 pl-9 text-sm text-white placeholder:text-slate-400 focus-visible:border-white/40 focus-visible:bg-white/15 focus-visible:ring-0"
+                                className="bg-card border-border/90 h-9 rounded-xl pl-9 text-sm shadow-2xs"
                             />
                         </div>
                     </div>
