@@ -5,6 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage, usePoll } from '@inertiajs/react';
 import {
+    BookOpenText,
     Boxes,
     CalendarCheck,
     Car,
@@ -67,6 +68,9 @@ export function AppSidebar() {
             badge: counts?.bookings ?? 0,
         },
         ...(auth.vaultAccess ? [{ title: 'Secure Vault', url: '/admin/vault', icon: LockKeyhole }] : []),
+        ...(isSuperAdmin || permissions.manage_pos_accounts
+            ? [{ title: 'Other Hisab', url: '/admin/other-hisab', icon: BookOpenText }]
+            : []),
         ...(isSuperAdmin || permissions.manage_services || permissions.manage_bookings
             ? [
                   {

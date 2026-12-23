@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\EmployeePaymentController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\JobCardController;
+use App\Http\Controllers\Admin\OtherHisabController;
 use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\ProductCategoryController;
 use App\Http\Controllers\Admin\ProductController;
@@ -660,6 +661,14 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     });
 
     Route::middleware('permission:manage_pos_accounts')->group(function () {
+        Route::get('other-hisab', [OtherHisabController::class, 'index'])->name('other-hisab.index');
+        Route::post('other-hisab', [OtherHisabController::class, 'store'])->name('other-hisab.store');
+        Route::put('other-hisab/{ledgerEntry}', [OtherHisabController::class, 'update'])->name('other-hisab.update');
+        Route::delete('other-hisab/{ledgerEntry}', [OtherHisabController::class, 'destroy'])->name('other-hisab.destroy');
+        Route::post('other-hisab/categories', [OtherHisabController::class, 'storeCategory'])->name('other-hisab.categories.store');
+        Route::put('other-hisab/categories/{ledgerCategory}', [OtherHisabController::class, 'updateCategory'])->name('other-hisab.categories.update');
+        Route::delete('other-hisab/categories/{ledgerCategory}', [OtherHisabController::class, 'destroyCategory'])->name('other-hisab.categories.destroy');
+
         Route::get('pos', [PosController::class, 'index'])->name('pos.index');
         Route::post('pos', [PosController::class, 'store'])->name('pos.store');
         Route::patch('pos/{posInvoice}/payment', [PosController::class, 'updatePayment'])->name('pos.payment');
