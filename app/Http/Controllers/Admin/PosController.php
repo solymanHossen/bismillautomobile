@@ -16,6 +16,7 @@ use App\Models\WorkshopService;
 use App\Notifications\PosInvoiceConfirmationMail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -394,7 +395,7 @@ class PosController extends Controller
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<string, PosInvoice>  $linkedInvoicesByKey
+     * @param  Collection<string, PosInvoice>  $linkedInvoicesByKey
      * @return list<array<string, mixed>>
      */
     private function buildBillableRecords($linkedInvoicesByKey): array
