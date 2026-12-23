@@ -54,6 +54,16 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
+    $featuredRentCars = RentCar::homeFeatured(3);
+    $featuredRentCarIds = $featuredRentCars->pluck('id')->all();
+    $extraRentCars = RentCar::query()
+        ->active()
+        ->when($featuredRentCarIds !== [], fn ($query) => $query->whereNotIn('id', $featuredRentCarIds))
+        ->orderByDesc('created_at')
+        ->orderByDesc('id')
+        ->limit(1)
+        ->get();
+
     return Inertia::render('welcome', [
         'services' => WorkshopService::active()
             ->ordered()
@@ -67,7 +77,11 @@ Route::get('/', function () {
             ->map
             ->toFrontendArray()
             ->values(),
-        'rentCars' => RentCar::homeFeatured(3)
+        'rentCars' => $featuredRentCars
+            ->map
+            ->toFrontendArray()
+            ->values(),
+        'extraRentCars' => $extraRentCars
             ->map
             ->toFrontendArray()
             ->values(),

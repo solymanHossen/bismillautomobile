@@ -17,6 +17,7 @@ interface WelcomeProps {
     services?: ServiceDetail[];
     products?: AutoProduct[];
     rentCars?: RentalVehicle[];
+    extraRentCars?: RentalVehicle[];
     landingContent?: {
         hero?: HeroContent;
         faqs: FaqItem[];
@@ -26,7 +27,7 @@ interface WelcomeProps {
     };
 }
 
-export default function Welcome({ services = WORKSHOP_SERVICES, products, rentCars, landingContent }: WelcomeProps) {
+export default function Welcome({ services = WORKSHOP_SERVICES, products, rentCars, extraRentCars, landingContent }: WelcomeProps) {
     const handleSelectBookingMode = (mode: 'workshop' | 'rental', preset?: string) => {
         openQuickBooking(mode, preset);
     };
@@ -45,9 +46,15 @@ export default function Welcome({ services = WORKSHOP_SERVICES, products, rentCa
                 <Header onSelectBookingMode={handleSelectBookingMode} />
 
                 <main>
-                    <Hero onSelectBookingMode={handleSelectBookingMode} services={services} hero={landingContent?.hero} />
+                    <Hero
+                        onSelectBookingMode={handleSelectBookingMode}
+                        services={services}
+                        products={products}
+                        rentCars={rentCars}
+                        hero={landingContent?.hero}
+                    />
                     <ProductsCarousel products={products} />
-                    <FleetRental onSelectBookingMode={handleSelectBookingMode} cars={rentCars} />
+                    <FleetRental onSelectBookingMode={handleSelectBookingMode} cars={rentCars} extraCars={extraRentCars} />
                     <SpareParts products={products} />
                     <CustomerReviews reviews={landingContent?.reviews} />
                     <YoutubeShowcase

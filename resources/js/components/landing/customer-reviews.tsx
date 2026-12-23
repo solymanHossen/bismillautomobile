@@ -21,6 +21,8 @@ interface CustomerReviewsProps {
 
 export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
     const [carouselApi, setCarouselApi] = useState<CarouselApi>();
+    const [activeSnap, setActiveSnap] = useState(0);
+    const [snapCount, setSnapCount] = useState(0);
     const [reducedMotion, setReducedMotion] = useState(false);
     const [reviewOpen, setReviewOpen] = useState(false);
     const [customerName, setCustomerName] = useState('');
@@ -36,6 +38,20 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
         media.addEventListener('change', update);
         return () => media.removeEventListener('change', update);
     }, []);
+    useEffect(() => {
+        if (!carouselApi) return;
+        const syncSnaps = () => {
+            setSnapCount(carouselApi.scrollSnapList().length);
+            setActiveSnap(carouselApi.selectedScrollSnap());
+        };
+        syncSnaps();
+        carouselApi.on('select', syncSnaps);
+        carouselApi.on('reInit', syncSnaps);
+        return () => {
+            carouselApi.off('select', syncSnaps);
+            carouselApi.off('reInit', syncSnaps);
+        };
+    }, [carouselApi]);
     const handleCarouselKey = (event: KeyboardEvent<HTMLDivElement>) => {
         if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -79,7 +95,7 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
         <section
             id="reviews"
             aria-labelledby="reviews-heading"
-            className="bg-background text-foreground relative isolate scroll-mt-24 overflow-hidden py-14 font-sans sm:py-20"
+            className="bg-background text-foreground relative isolate scroll-mt-24 overflow-hidden py-10 font-sans sm:py-20"
         >
             <div
                 className="pointer-events-none absolute inset-0 -z-10"
@@ -90,26 +106,26 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                 }}
             />
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="mb-7 flex flex-col justify-between gap-5 sm:mb-9 lg:flex-row lg:items-end lg:gap-8">
+                <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-9 sm:gap-5 lg:flex-row lg:items-end lg:gap-8">
                     <div className="max-w-xl">
-                        <p className="text-primary mb-2 text-sm font-extrabold tracking-[0.14em] uppercase">Client feedback</p>
-                        <h2 id="reviews-heading" className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.035em] sm:text-4xl">
+                        <p className="text-primary mb-1.5 text-xs font-extrabold tracking-[0.14em] uppercase sm:mb-2 sm:text-sm">Client feedback</p>
+                        <h2 id="reviews-heading" className="text-[1.5rem] leading-tight font-extrabold tracking-[-0.035em] sm:text-4xl">
                             Trusted by drivers across Gazipur
                         </h2>
-                        <p className="text-muted-foreground mt-3 text-base leading-7">
+                        <p className="text-muted-foreground mt-2 text-sm leading-6 sm:mt-3 sm:text-base sm:leading-7">
                             Experiences from our workshop, spare parts and car rental customers.
                         </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                         {avgRating && (
-                            <div className="bg-card flex min-h-12 items-center gap-3 rounded-2xl px-4 py-2.5 shadow-xs">
-                                <Star className="size-5 fill-amber-500 text-amber-500" aria-hidden="true" />
+                            <div className="bg-card flex min-h-11 items-center gap-2.5 rounded-2xl px-3.5 py-2 shadow-xs sm:min-h-12 sm:gap-3 sm:px-4 sm:py-2.5">
+                                <Star className="size-4 fill-amber-500 text-amber-500 sm:size-5" aria-hidden="true" />
                                 <div>
-                                    <p className="text-base font-extrabold tabular-nums">
+                                    <p className="text-sm font-extrabold tabular-nums sm:text-base">
                                         {avgRating}
                                         <span className="text-muted-foreground font-medium"> / 5</span>
                                     </p>
-                                    <p className="text-muted-foreground text-xs">
+                                    <p className="text-muted-foreground text-[11px] sm:text-xs">
                                         {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
                                     </p>
                                 </div>
@@ -119,7 +135,7 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                             ref={reviewButtonRef}
                             type="button"
                             onClick={() => setReviewOpen(true)}
-                            className="h-12 gap-2 rounded-xl px-5 text-sm font-bold shadow-none"
+                            className="h-11 gap-2 rounded-xl px-4 text-xs font-bold shadow-none sm:h-12 sm:px-5 sm:text-sm"
                         >
                             <MessageSquarePlus className="size-4" aria-hidden="true" />
                             Write a review
@@ -139,7 +155,7 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                         <p id="reviews-instructions" className="sr-only">
                             Swipe to browse reviews. With the carousel focused, use left and right arrow keys. Reviews stay still until you navigate.
                         </p>
-                        <CarouselContent className="-my-3 -ml-5 items-stretch py-3">
+                        <CarouselContent className="-my-3 -ml-2.5 items-stretch py-3 sm:-ml-5">
                             {reviews.map((review, index) => {
                                 const initials =
                                     review.name
@@ -152,37 +168,43 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                                     <CarouselItem
                                         key={review.id ?? index}
                                         aria-label={`${index + 1} of ${reviews.length}`}
-                                        className="flex basis-[92%] pl-5 text-left md:basis-1/2 xl:basis-1/3"
+                                        className="flex basis-1/2 pl-2.5 text-left sm:pl-5 md:basis-1/2 xl:basis-1/3"
                                     >
-                                        <figure className="bg-card flex h-full w-full min-w-0 flex-col rounded-3xl border-0 p-5 shadow-[0_4px_20px_-10px_rgba(15,23,42,0.13)] sm:p-6">
-                                            <div className="mb-5 flex items-center justify-between gap-3">
-                                                <div role="img" aria-label={`${review.rating} out of 5 stars`} className="flex gap-1">
+                                        <figure className="bg-card flex h-full w-full min-w-0 flex-col rounded-2xl border-0 p-3.5 shadow-[0_4px_20px_-10px_rgba(15,23,42,0.13)] sm:rounded-3xl sm:p-6">
+                                            <div className="mb-2.5 flex items-center justify-between gap-2 sm:mb-5 sm:gap-3">
+                                                <div role="img" aria-label={`${review.rating} out of 5 stars`} className="flex gap-0.5 sm:gap-1">
                                                     {Array.from({ length: 5 }, (_, i) => (
                                                         <Star
                                                             key={i}
                                                             aria-hidden="true"
-                                                            className={`size-4 ${i < review.rating ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/35'}`}
+                                                            className={`size-3 sm:size-4 ${i < review.rating ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/35'}`}
                                                         />
                                                     ))}
                                                 </div>
                                                 <span
-                                                    className="bg-primary/7 text-primary flex size-10 items-center justify-center rounded-xl"
+                                                    className="bg-primary/7 text-primary flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-10 sm:rounded-xl"
                                                     aria-hidden="true"
                                                 >
-                                                    <Quote className="size-5" />
+                                                    <Quote className="size-3.5 sm:size-5" />
                                                 </span>
                                             </div>
-                                            <blockquote className="mb-6 text-base leading-7 break-words">{review.comment}</blockquote>
-                                            <figcaption className="mt-auto flex items-start gap-3">
+                                            <blockquote className="mb-3.5 line-clamp-5 text-[12.5px] leading-[1.45] break-words sm:mb-6 sm:line-clamp-none sm:text-base sm:leading-7">
+                                                {review.comment}
+                                            </blockquote>
+                                            <figcaption className="mt-auto flex items-start gap-2 sm:gap-3">
                                                 <span
-                                                    className="bg-primary/7 text-primary flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold"
+                                                    className="bg-primary/7 text-primary flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold sm:size-11 sm:text-sm"
                                                     aria-hidden="true"
                                                 >
                                                     {initials}
                                                 </span>
                                                 <div className="min-w-0 pt-0.5">
-                                                    <p className="text-sm leading-6 font-extrabold break-words">{review.name}</p>
-                                                    <p className="text-muted-foreground text-sm leading-6 break-words">{review.role}</p>
+                                                    <p className="line-clamp-1 text-xs leading-4 font-extrabold break-words sm:line-clamp-none sm:text-sm sm:leading-6">
+                                                        {review.name}
+                                                    </p>
+                                                    <p className="text-muted-foreground line-clamp-2 text-[11px] leading-4 break-words sm:line-clamp-none sm:text-sm sm:leading-6">
+                                                        {review.role}
+                                                    </p>
                                                 </div>
                                             </figcaption>
                                         </figure>
@@ -190,15 +212,36 @@ export function CustomerReviews({ reviews = [] }: CustomerReviewsProps) {
                                 );
                             })}
                         </CarouselContent>
-                        <div className="mt-5 flex justify-end gap-2">
-                            <CarouselPrevious
-                                aria-label="Previous reviews"
-                                className="text-foreground hover:bg-primary hover:text-primary-foreground bg-card static size-11 translate-y-0 rounded-full border-0 shadow-xs transition-colors motion-reduce:transition-none"
-                            />
-                            <CarouselNext
-                                aria-label="Next reviews"
-                                className="text-foreground hover:bg-primary hover:text-primary-foreground bg-card static size-11 translate-y-0 rounded-full border-0 shadow-xs transition-colors motion-reduce:transition-none"
-                            />
+                        <div className="mt-4 flex items-center justify-between gap-3 sm:mt-5 lg:justify-end">
+                            {snapCount > 1 && (
+                                <div className="flex items-center gap-1.5 lg:hidden" role="tablist" aria-label="Review slide indicators">
+                                    {Array.from({ length: snapCount }, (_, idx) => (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={idx === activeSnap}
+                                            aria-label={`Show review slide ${idx + 1}`}
+                                            onClick={() => carouselApi?.scrollTo(idx)}
+                                            className={`h-1.5 rounded-full transition-all duration-200 ${
+                                                idx === activeSnap
+                                                    ? 'bg-primary w-5'
+                                                    : 'bg-muted-foreground/30 hover:bg-muted-foreground/50 w-1.5'
+                                            }`}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                            <div className="ml-auto flex gap-2 lg:ml-0">
+                                <CarouselPrevious
+                                    aria-label="Previous reviews"
+                                    className="text-foreground hover:bg-primary hover:text-primary-foreground bg-card static size-10 translate-y-0 rounded-full border-0 shadow-xs transition-colors motion-reduce:transition-none sm:size-11"
+                                />
+                                <CarouselNext
+                                    aria-label="Next reviews"
+                                    className="text-foreground hover:bg-primary hover:text-primary-foreground bg-card static size-10 translate-y-0 rounded-full border-0 shadow-xs transition-colors motion-reduce:transition-none sm:size-11"
+                                />
+                            </div>
                         </div>
                     </Carousel>
                 ) : (
