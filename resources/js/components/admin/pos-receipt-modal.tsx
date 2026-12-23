@@ -2,11 +2,16 @@ import { BRAND_LOGO_SRC } from '@/components/app-logo-icon';
 import { BrandLogo } from '@/components/landing/brand-logo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Mail, MapPin, Phone, Printer, Receipt, ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
+import { router } from '@inertiajs/react';
+import { Mail, MapPin, Phone, Printer, Receipt, Send, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 export interface PosReceiptItem {
     id: number;
@@ -37,6 +42,10 @@ export interface PosReceiptData {
     emailSentAt?: string;
     items: PosReceiptItem[];
     createdAt: string;
+}
+
+export interface LinkedPosInvoice extends PosReceiptData {
+    id: number;
 }
 
 interface PosReceiptModalProps {
@@ -358,6 +367,82 @@ export function PosReceiptModal({ invoice, onClose, onEmail }: PosReceiptModalPr
                         <span>Print {paperSize === 'thermal' ? '80mm Receipt' : 'A4 Invoice'}</span>
                     </Button>
                 </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+interface PosInvoiceEmailModalProps {
+    invoice: LinkedPosInvoice | null;
+    onClose: () => void;
+}
+
+export function PosInvoiceEmailModal({ invoice, onClose }: PosInvoiceEmailModalProps) {
+    const [email, setEmail] = useState('');
+    const [sending, setSending] = useState(false);
+
+    useEffect(() => {
+        if (invoice) {
+            setEmail(invoice.customerEmail ?? '');
+            setSending(false);
+        }
+    }, [invoice]);
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!invoice) return;
+        setSending(true);
+        router.post(
+            `/admin/pos/${invoice.id}/email`,
+            { customer_email: email.trim() },
+            {
+                preserveScroll: true,
+                onSuccess: () => onClose(),
+                onError: (errors) => {
+                    const first = Object.values(errors)[0];
+                    if (first) toast.error(String(first));
+                },
+                onFinish: () => setSending(false),
+            },
+        );
+    };
+
+    return (
+        <Dialog open={Boolean(invoice)} onOpenChange={(open) => !open && !sending && onClose()}>
+            <DialogContent variant="panel" className="sm:max-w-md">
+                <DialogHeader className="gap-1.5 space-y-0 pr-7 text-left">
+                    <DialogTitle className="text-lg leading-snug font-extrabold tracking-tight">
+                        Email Invoice {invoice?.invoiceCode}
+                    </DialogTitle>
+                    <DialogDescription className="text-sm">
+                        Send the official itemized confirmation &amp; billing receipt to the customer.
+                    </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="central-invoice-email" className="text-xs font-semibold">
+                            Customer Email Address
+                        </Label>
+                        <Input
+                            id="central-invoice-email"
+                            density="comfortable"
+                            type="email"
+                            required
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="customer@example.com"
+                        />
+                    </div>
+                    <DialogFooter className="gap-2 pt-1">
+                        <Button size="comfortable" type="button" variant="outline" disabled={sending} onClick={onClose}>
+                            Cancel
+                        </Button>
+                        <Button size="comfortable" type="submit" disabled={sending} className="gap-1.5">
+                            {sending ? <Spinner className="motion-reduce:animate-none" /> : <Send className="h-4 w-4" />}
+                            {sending ? 'Sending...' : 'Send Receipt'}
+                        </Button>
+                    </DialogFooter>
+                </form>
             </DialogContent>
         </Dialog>
     );

@@ -1,11 +1,4 @@
-import { PosReceiptModal, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
-import {
-    PosInvoiceEmailModal,
-    QuickPosBillModal,
-    type LinkedPosInvoice,
-    type QuickPosBillSource,
-    type QuickPosLineItem,
-} from '@/components/admin/quick-pos-bill-modal';
+import { PosInvoiceEmailModal, PosReceiptModal, type LinkedPosInvoice, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -21,9 +14,9 @@ import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CheckCircle2, Mail, MailCheck, MessageCircle, Pencil, Plus, Printer, Receipt, Search, Trash2, Wrench } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 interface JobCardItemRecord {
@@ -100,48 +93,6 @@ function toWhatsappUrl(phone: string, text: string): string {
     return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
 }
 
-function buildQuickBillSource(jc: JobCardRecord): QuickPosBillSource {
-    const items: QuickPosLineItem[] = [];
-
-    if (jc.serviceCharge > 0 || jc.items.length === 0) {
-        items.push({
-            productId: null,
-            itemType: 'service',
-            itemName: `Workshop Service — ${jc.vehicleModel} (${jc.vehicleNumber})`,
-            sku: jc.jobCode,
-            unitPrice: jc.serviceCharge,
-            quantity: 1,
-            deductStock: false,
-        });
-    }
-
-    for (const part of jc.items) {
-        items.push({
-            productId: part.productId,
-            itemType: 'product',
-            itemName: part.itemName,
-            sku: jc.jobCode,
-            unitPrice: part.unitPrice,
-            quantity: part.quantity,
-            deductStock: false,
-        });
-    }
-
-    return {
-        sourceType: 'job_card',
-        sourceId: jc.id,
-        referenceCode: jc.jobCode,
-        sourceLabel: 'Job Card',
-        subtitle: `${jc.vehicleModel} (${jc.vehicleNumber})`,
-        customerName: jc.customerName,
-        customerPhone: jc.customerPhone,
-        customerEmail: jc.customerEmail ?? '',
-        discount: jc.discount,
-        alreadyPaid: jc.paymentStatus === 'paid',
-        items,
-    };
-}
-
 export default function AdminJobCards({
     jobCards,
     linkedInvoices = {},
@@ -150,27 +101,16 @@ export default function AdminJobCards({
     products,
     pendingBookings,
 }: AdminJobCardsProps) {
-    const pageProps = usePage<SharedData & { flash?: { posInvoice?: LinkedPosInvoice } }>().props;
-    const { auth } = pageProps;
+    const { auth } = usePage<SharedData>().props;
     const currentUserId = auth?.user?.id;
     const canUsePos = auth?.user?.role === 'super-admin' || Boolean(auth?.permissions?.manage_pos_accounts);
     const [search, setSearch] = useState('');
     const [stageFilter, setStageFilter] = useState<'all' | JobCardRecord['stage']>('all');
     const [onlyMine, setOnlyMine] = useState(false);
 
-    // Quick POS Bill, Printable Receipt & Email Invoice modals
-    const [billSource, setBillSource] = useState<QuickPosBillSource | null>(null);
+    // Printable Receipt & Email Invoice modals (billing itself happens in Central POS)
     const [receiptInvoice, setReceiptInvoice] = useState<PosReceiptData | null>(null);
     const [emailInvoice, setEmailInvoice] = useState<LinkedPosInvoice | null>(null);
-    const lastFlashInvoiceIdRef = useRef<number | null>(null);
-
-    useEffect(() => {
-        const flashed = pageProps.flash?.posInvoice;
-        if (flashed && flashed.id !== lastFlashInvoiceIdRef.current) {
-            lastFlashInvoiceIdRef.current = flashed.id;
-            setReceiptInvoice(flashed);
-        }
-    }, [pageProps.flash?.posInvoice]);
 
     // Create Job Card dialog
     const [createOpen, setCreateOpen] = useState(false);
@@ -596,12 +536,14 @@ export default function AdminJobCards({
                                                         type="button"
                                                         size="comfortable"
                                                         variant={readyForCheckout ? 'default' : 'secondary'}
-                                                        onClick={() => setBillSource(buildQuickBillSource(jc))}
+                                                        asChild
                                                         className="gap-1.5 font-bold"
-                                                        title="Open instant POS billing, payment & printable receipt"
+                                                        title="Open this job card in the central POS counter for billing & receipt"
                                                     >
-                                                        <Receipt className={readyForCheckout ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
-                                                        {jc.paymentStatus === 'paid' ? 'Generate Receipt' : 'Bill & Receipt'}
+                                                        <Link href={`/admin/pos?source_type=job_card&source_id=${jc.id}`}>
+                                                            <Receipt className={readyForCheckout ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
+                                                            {jc.paymentStatus === 'paid' ? 'Receipt in POS' : 'Bill in POS'}
+                                                        </Link>
                                                     </Button>
                                                 )}
 
@@ -701,9 +643,6 @@ export default function AdminJobCards({
                     </CardContent>
                 </Card>
             </DashboardPage>
-
-            {/* Quick POS Bill Modal */}
-            <QuickPosBillModal source={billSource} onClose={() => setBillSource(null)} />
 
             {/* Official Printable Receipt Modal */}
             <PosReceiptModal

@@ -288,7 +288,7 @@ export default function AdminPos({
     }, []);
 
     const loadSourceIntoBill = useCallback(
-        (record: BillableRecord) => {
+        (record: BillableRecord, allowAlreadyPaidWithoutInvoice = false) => {
             if (saleRequestRef.current) return;
 
             if (record.linkedInvoiceCode) {
@@ -297,7 +297,7 @@ export default function AdminPos({
                 return;
             }
 
-            if (record.paymentStatus === 'paid') {
+            if (record.paymentStatus === 'paid' && !allowAlreadyPaidWithoutInvoice) {
                 toast.info(`${record.referenceCode} is already marked Paid.`);
                 return;
             }
@@ -344,7 +344,7 @@ export default function AdminPos({
         );
         if (found) {
             initialSourceLoadedRef.current = true;
-            loadSourceIntoBill(found);
+            loadSourceIntoBill(found, true);
         }
     }, [initialSource, billableRecords, loadSourceIntoBill, pageProps.flash?.posInvoice]);
 
@@ -710,13 +710,27 @@ export default function AdminPos({
         }
 
         return (
-            <Badge
-                variant="outline"
-                className="rounded-lg border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400"
-            >
-                <CheckCircle2 className="mr-1 h-3 w-3" />
-                Paid
-            </Badge>
+            <div className="flex items-center gap-1.5">
+                <Badge
+                    variant="outline"
+                    className="rounded-lg border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400"
+                >
+                    <CheckCircle2 className="mr-1 h-3 w-3" />
+                    Paid
+                </Badge>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={submitting}
+                    onClick={() => loadSourceIntoBill(rec, true)}
+                    className={compact ? 'h-7 gap-1 rounded-lg px-2 text-xs font-bold' : 'h-8 gap-1 rounded-lg px-2.5 text-xs font-bold'}
+                    title="Load into central POS to issue an official printable & emailable receipt"
+                >
+                    <Receipt className="text-primary h-3 w-3" />
+                    Receipt
+                </Button>
+            </div>
         );
     };
 
@@ -734,22 +748,20 @@ export default function AdminPos({
                             <button
                                 type="button"
                                 onClick={() => setQueueFilter('pending')}
-                                className={`rounded-lg px-3 py-1.5 font-bold transition-all ${
-                                    queueFilter === 'pending'
-                                        ? 'bg-primary text-primary-foreground shadow-xs'
-                                        : 'text-foreground/75 hover:bg-card hover:text-foreground'
-                                }`}
+                                className={`rounded-lg px-3 py-1.5 font-bold transition-all ${queueFilter === 'pending'
+                                    ? 'bg-primary text-primary-foreground shadow-xs'
+                                    : 'text-foreground/75 hover:bg-card hover:text-foreground'
+                                    }`}
                             >
                                 Pending ({pendingList.length})
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setQueueFilter('settled')}
-                                className={`rounded-lg px-3 py-1.5 font-bold transition-all ${
-                                    queueFilter === 'settled'
-                                        ? 'bg-primary text-primary-foreground shadow-xs'
-                                        : 'text-foreground/75 hover:bg-card hover:text-foreground'
-                                }`}
+                                className={`rounded-lg px-3 py-1.5 font-bold transition-all ${queueFilter === 'settled'
+                                    ? 'bg-primary text-primary-foreground shadow-xs'
+                                    : 'text-foreground/75 hover:bg-card hover:text-foreground'
+                                    }`}
                             >
                                 Billed / Paid ({settledList.length})
                             </button>
@@ -762,8 +774,8 @@ export default function AdminPos({
                         {isSearching
                             ? `No ${label} match your search.`
                             : queueFilter === 'pending'
-                              ? `All ${label} are billed & settled.`
-                              : `No billed or paid ${label} yet.`}
+                                ? `All ${label} are billed & settled.`
+                                : `No billed or paid ${label} yet.`}
                     </DataListEmpty>
                 ) : (
                     <div className="max-h-[440px] space-y-2 overflow-y-auto pr-0.5">
@@ -773,9 +785,8 @@ export default function AdminPos({
                             return (
                                 <div
                                     key={`${rec.sourceType}-${rec.sourceId}`}
-                                    className={`flex flex-col justify-between gap-2.5 rounded-xl border px-3.5 py-3 transition-colors @lg/picker:flex-row @lg/picker:items-center ${
-                                        isSelected ? 'border-primary bg-primary/[0.04]' : 'border-border bg-background hover:border-primary/40'
-                                    }`}
+                                    className={`flex flex-col justify-between gap-2.5 rounded-xl border px-3.5 py-3 transition-colors @lg/picker:flex-row @lg/picker:items-center ${isSelected ? 'border-primary bg-primary/[0.04]' : 'border-border bg-background hover:border-primary/40'
+                                        }`}
                                 >
                                     <div className="min-w-0 flex-1 space-y-0.5">
                                         <div className="flex flex-wrap items-center gap-1.5">
@@ -936,22 +947,20 @@ export default function AdminPos({
                                                     setQueueFilter('pending');
                                                     setSearch('');
                                                 }}
-                                                className={`inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold whitespace-nowrap transition-all sm:flex-none sm:px-3 ${
-                                                    active
-                                                        ? 'bg-primary text-primary-foreground shadow-xs'
-                                                        : 'text-foreground/75 hover:bg-primary/[0.07] hover:text-primary'
-                                                }`}
+                                                className={`inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold whitespace-nowrap transition-all sm:flex-none sm:px-3 ${active
+                                                    ? 'bg-primary text-primary-foreground shadow-xs'
+                                                    : 'text-foreground/75 hover:bg-primary/[0.07] hover:text-primary'
+                                                    }`}
                                             >
                                                 <Icon className="h-3.5 w-3.5 shrink-0" />
                                                 <span>{tab.label}</span>
                                                 <span
-                                                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-extrabold ${
-                                                        active
-                                                            ? 'bg-white/25 text-white'
-                                                            : hasPendingAlert
-                                                              ? 'bg-primary/12 text-primary'
-                                                              : 'bg-secondary text-muted-foreground'
-                                                    }`}
+                                                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none font-extrabold ${active
+                                                        ? 'bg-white/25 text-white'
+                                                        : hasPendingAlert
+                                                            ? 'bg-primary/12 text-primary'
+                                                            : 'bg-secondary text-muted-foreground'
+                                                        }`}
                                                 >
                                                     {tab.count}
                                                 </span>
@@ -1056,11 +1065,10 @@ export default function AdminPos({
                                                         type="button"
                                                         disabled={submitting || stock <= 0}
                                                         onClick={() => addProductToCart(product)}
-                                                        className={`h-auto min-h-16 w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3.5 py-3 text-left whitespace-normal shadow-none transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
-                                                            inCart > 0
-                                                                ? 'border-primary bg-primary/[0.05] ring-primary/20 ring-1'
-                                                                : 'border-slate-200/90 bg-background hover:border-primary/50 hover:bg-slate-50/80 dark:border-border dark:hover:bg-muted/30'
-                                                        }`}
+                                                        className={`h-auto min-h-16 w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3.5 py-3 text-left whitespace-normal shadow-none transition-all disabled:cursor-not-allowed disabled:opacity-50 ${inCart > 0
+                                                            ? 'border-primary bg-primary/[0.05] ring-primary/20 ring-1'
+                                                            : 'border-slate-200/90 bg-background hover:border-primary/50 hover:bg-slate-50/80 dark:border-border dark:hover:bg-muted/30'
+                                                            }`}
                                                     >
                                                         <div className="min-w-0 space-y-1">
                                                             <p className="text-foreground truncate text-sm font-bold">{product.name}</p>
@@ -1069,13 +1077,12 @@ export default function AdminPos({
                                                                     {product.sku}
                                                                 </span>
                                                                 <span
-                                                                    className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
-                                                                        stock <= 0
-                                                                            ? 'bg-rose-500/10 text-rose-600'
-                                                                            : stock <= 5
-                                                                              ? 'bg-amber-500/12 text-amber-700 dark:text-amber-400'
-                                                                              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                                                                    }`}
+                                                                    className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${stock <= 0
+                                                                        ? 'bg-rose-500/10 text-rose-600'
+                                                                        : stock <= 5
+                                                                            ? 'bg-amber-500/12 text-amber-700 dark:text-amber-400'
+                                                                            : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                                                        }`}
                                                                 >
                                                                     Stock: {stock}
                                                                 </span>
@@ -1418,11 +1425,10 @@ export default function AdminPos({
                                                                 key={opt.value}
                                                                 type="button"
                                                                 onClick={() => setPaymentMethod(opt.value)}
-                                                                className={`h-8.5 rounded-lg text-xs font-bold transition-all ${
-                                                                    active
-                                                                        ? 'bg-primary text-primary-foreground shadow-xs'
-                                                                        : 'text-foreground/75 hover:bg-card hover:text-foreground'
-                                                                }`}
+                                                                className={`h-8.5 rounded-lg text-xs font-bold transition-all ${active
+                                                                    ? 'bg-primary text-primary-foreground shadow-xs'
+                                                                    : 'text-foreground/75 hover:bg-card hover:text-foreground'
+                                                                    }`}
                                                             >
                                                                 {opt.label}
                                                             </button>
@@ -1569,8 +1575,8 @@ export default function AdminPos({
                                                             inv.paymentStatus === 'paid'
                                                                 ? 'soft'
                                                                 : inv.paymentStatus === 'partial'
-                                                                  ? 'secondary'
-                                                                  : 'destructive'
+                                                                    ? 'secondary'
+                                                                    : 'destructive'
                                                         }
                                                         className="rounded-md px-2 py-0.5 text-[11px] font-semibold capitalize"
                                                     >
@@ -1696,8 +1702,8 @@ export default function AdminPos({
                             {previewPaymentStatus === 'paid'
                                 ? 'Paid in Full'
                                 : previewPaymentStatus === 'partial'
-                                  ? 'Partial'
-                                  : 'Full Due'}
+                                    ? 'Partial'
+                                    : 'Full Due'}
                         </Badge>
                     </div>
 
@@ -1766,9 +1772,8 @@ export default function AdminPos({
                                         </div>
                                         <span className="text-muted-foreground w-7 text-center font-mono">{item.quantity}</span>
                                         <span
-                                            className={`w-16 text-right font-mono ${
-                                                item.unitPrice === 0 ? 'font-bold text-amber-600' : 'text-muted-foreground'
-                                            }`}
+                                            className={`w-16 text-right font-mono ${item.unitPrice === 0 ? 'font-bold text-amber-600' : 'text-muted-foreground'
+                                                }`}
                                         >
                                             ৳{item.unitPrice.toLocaleString()}
                                         </span>
@@ -1841,8 +1846,8 @@ export default function AdminPos({
                                 {submitting
                                     ? 'Processing...'
                                     : trimmedEmail && sendEmail
-                                      ? `Confirm & Email · ৳${totalAmount.toLocaleString()}`
-                                      : `Confirm Sale · ৳${totalAmount.toLocaleString()}`}
+                                        ? `Confirm & Email · ৳${totalAmount.toLocaleString()}`
+                                        : `Confirm Sale · ৳${totalAmount.toLocaleString()}`}
                             </span>
                         </Button>
                     </div>

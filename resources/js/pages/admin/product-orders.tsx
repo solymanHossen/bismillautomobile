@@ -1,11 +1,4 @@
-import { PosReceiptModal, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
-import {
-    PosInvoiceEmailModal,
-    QuickPosBillModal,
-    type LinkedPosInvoice,
-    type QuickPosBillSource,
-    type QuickPosLineItem,
-} from '@/components/admin/quick-pos-bill-modal';
+import { PosInvoiceEmailModal, PosReceiptModal, type LinkedPosInvoice, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -21,9 +14,9 @@ import { type AutoProduct } from '@/data/products';
 import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Banknote, CheckCircle2, Mail, MailCheck, MessageCircle, Plus, Printer, Receipt, Search, Settings2, Smartphone, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 function PaymentToggle({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (checked: boolean) => void }) {
@@ -109,80 +102,16 @@ interface AdminProductOrdersProps {
     paymentSettings: PaymentSettingsConfig;
 }
 
-function buildOrderBillSource(order: ProductOrderItem): QuickPosBillSource {
-    const items: QuickPosLineItem[] = [];
-
-    if (order.items && order.items.length > 0) {
-        for (const line of order.items) {
-            items.push({
-                productId: line.productId,
-                itemType: 'product',
-                itemName: line.productName,
-                sku: line.productSku || order.orderCode,
-                unitPrice: line.unitPrice,
-                quantity: line.quantity,
-                deductStock: false,
-            });
-        }
-    } else {
-        items.push({
-            productId: order.productId,
-            itemType: 'product',
-            itemName: order.productName,
-            sku: order.productSku || order.orderCode,
-            unitPrice: order.unitPrice,
-            quantity: Math.max(1, order.quantity),
-            deductStock: false,
-        });
-    }
-
-    if ((order.deliveryFee ?? 0) > 0) {
-        items.push({
-            productId: null,
-            itemType: 'custom',
-            itemName: 'Delivery Charge',
-            sku: 'DELIVERY',
-            unitPrice: order.deliveryFee ?? 0,
-            quantity: 1,
-            deductStock: false,
-        });
-    }
-
-    return {
-        sourceType: 'product_order',
-        sourceId: order.id,
-        referenceCode: order.orderCode,
-        sourceLabel: 'Order',
-        customerName: order.customerName,
-        customerPhone: order.customerPhone,
-        customerEmail: order.customerEmail ?? '',
-        discount: order.discount ?? 0,
-        alreadyPaid: order.paymentStatus === 'paid',
-        items,
-    };
-}
-
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
     { title: 'Product Orders', href: '/admin/product-orders' },
 ];
 
 export default function AdminProductOrders({ orders, linkedInvoices = {}, products, stats, paymentSettings }: AdminProductOrdersProps) {
-    const pageProps = usePage<SharedData & { flash?: { posInvoice?: LinkedPosInvoice } }>().props;
-    const { auth } = pageProps;
+    const { auth } = usePage<SharedData>().props;
     const canUsePos = auth?.user?.role === 'super-admin' || Boolean(auth?.permissions?.manage_pos_accounts);
-    const [billSource, setBillSource] = useState<QuickPosBillSource | null>(null);
     const [receiptInvoice, setReceiptInvoice] = useState<PosReceiptData | null>(null);
     const [emailInvoice, setEmailInvoice] = useState<LinkedPosInvoice | null>(null);
-    const lastFlashInvoiceIdRef = useRef<number | null>(null);
-
-    useEffect(() => {
-        const flashed = pageProps.flash?.posInvoice;
-        if (flashed && flashed.id !== lastFlashInvoiceIdRef.current) {
-            lastFlashInvoiceIdRef.current = flashed.id;
-            setReceiptInvoice(flashed);
-        }
-    }, [pageProps.flash?.posInvoice]);
     const [orderSearch, setOrderSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | ProductOrderItem['orderStatus']>('all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -582,15 +511,16 @@ export default function AdminProductOrders({ orders, linkedInvoices = {}, produc
 
                                                 {canUsePos && order.orderStatus !== 'cancelled' && !linkedInvoice && (
                                                     <Button
-                                                        type="button"
                                                         variant={order.paymentStatus !== 'paid' ? 'default' : 'secondary'}
                                                         size="comfortable"
-                                                        onClick={() => setBillSource(buildOrderBillSource(order))}
+                                                        asChild
                                                         className="gap-1.5 font-bold"
-                                                        title="Open instant POS billing, payment & printable receipt"
+                                                        title="Open this order in the central POS counter for billing & receipt"
                                                     >
-                                                        <Receipt className={order.paymentStatus !== 'paid' ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
-                                                        <span>{order.paymentStatus === 'paid' ? 'Generate Receipt' : 'Bill & Receipt'}</span>
+                                                        <Link href={`/admin/pos?source_type=product_order&source_id=${order.id}`}>
+                                                            <Receipt className={order.paymentStatus !== 'paid' ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
+                                                            <span>{order.paymentStatus === 'paid' ? 'Receipt in POS' : 'Bill in POS'}</span>
+                                                        </Link>
                                                     </Button>
                                                 )}
 
@@ -1011,7 +941,6 @@ export default function AdminProductOrders({ orders, linkedInvoices = {}, produc
                 </DialogContent>
             </Dialog>
 
-            <QuickPosBillModal source={billSource} onClose={() => setBillSource(null)} />
             <PosReceiptModal
                 invoice={receiptInvoice}
                 onClose={() => setReceiptInvoice(null)}

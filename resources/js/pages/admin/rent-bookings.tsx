@@ -1,10 +1,4 @@
-import { PosReceiptModal, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
-import {
-    PosInvoiceEmailModal,
-    QuickPosBillModal,
-    type LinkedPosInvoice,
-    type QuickPosBillSource,
-} from '@/components/admin/quick-pos-bill-modal';
+import { PosInvoiceEmailModal, PosReceiptModal, type LinkedPosInvoice, type PosReceiptData } from '@/components/admin/pos-receipt-modal';
 import { CountFilterButton } from '@/components/dashboard/count-filter-button';
 import { DataList, DataListEmpty, DataListRow, DataListToolbar } from '@/components/dashboard/data-list';
 import { DashboardPage, DashboardPageDescription, DashboardPageHeader, DashboardPageTitle } from '@/components/dashboard/page-header';
@@ -20,9 +14,9 @@ import AppLayout from '@/layouts/app-layout';
 import { countItemsBy } from '@/lib/filter-counts';
 import { type RentCarRouteItem, type RentalVehicle } from '@/pages/rent-car/index';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowRight, CheckCircle2, Mail, MailCheck, MapPin, MessageCircle, Pencil, Plus, Printer, Receipt, Search, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 interface RentBookingItem {
@@ -64,33 +58,6 @@ interface AdminRentBookingsProps {
     };
 }
 
-function buildRentBillSource(trip: RentBookingItem): QuickPosBillSource {
-    const tripLabel = trip.tripType === 'round_trip' ? 'Round Trip' : 'One Way';
-
-    return {
-        sourceType: 'rent_booking',
-        sourceId: trip.id,
-        referenceCode: trip.referenceCode,
-        sourceLabel: 'Rent',
-        customerName: trip.customerName,
-        customerPhone: trip.customerPhone,
-        customerEmail: trip.customerEmail ?? '',
-        discount: 0,
-        alreadyPaid: trip.paymentStatus === 'paid',
-        items: [
-            {
-                productId: null,
-                itemType: 'rental',
-                itemName: `${trip.carName} — ${trip.fromLocation} → ${trip.toLocation} (${tripLabel})`,
-                sku: trip.referenceCode,
-                unitPrice: trip.fareAmount,
-                quantity: 1,
-                deductStock: false,
-            },
-        ],
-    };
-}
-
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
     { title: 'Rent Bookings & Fares', href: '/admin/rent-bookings' },
@@ -103,21 +70,10 @@ function paymentBadgeVariant(status: RentBookingItem['paymentStatus']): 'default
 }
 
 export default function AdminRentBookings({ bookings, linkedInvoices = {}, cars, routes, stats }: AdminRentBookingsProps) {
-    const pageProps = usePage<SharedData & { flash?: { posInvoice?: LinkedPosInvoice } }>().props;
-    const { auth } = pageProps;
+    const { auth } = usePage<SharedData>().props;
     const canUsePos = auth?.user?.role === 'super-admin' || Boolean(auth?.permissions?.manage_pos_accounts);
-    const [billSource, setBillSource] = useState<QuickPosBillSource | null>(null);
     const [receiptInvoice, setReceiptInvoice] = useState<PosReceiptData | null>(null);
     const [emailInvoice, setEmailInvoice] = useState<LinkedPosInvoice | null>(null);
-    const lastFlashInvoiceIdRef = useRef<number | null>(null);
-
-    useEffect(() => {
-        const flashed = pageProps.flash?.posInvoice;
-        if (flashed && flashed.id !== lastFlashInvoiceIdRef.current) {
-            lastFlashInvoiceIdRef.current = flashed.id;
-            setReceiptInvoice(flashed);
-        }
-    }, [pageProps.flash?.posInvoice]);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | RentBookingItem['tripStatus']>('all');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -579,15 +535,16 @@ export default function AdminRentBookings({ bookings, linkedInvoices = {}, cars,
 
                                                 {canUsePos && trip.tripStatus !== 'cancelled' && !linkedInvoice && (
                                                     <Button
-                                                        type="button"
                                                         variant={trip.paymentStatus !== 'paid' ? 'default' : 'secondary'}
                                                         size="comfortable"
-                                                        onClick={() => setBillSource(buildRentBillSource(trip))}
+                                                        asChild
                                                         className="gap-1.5 font-bold"
-                                                        title="Open instant POS billing, payment & printable receipt"
+                                                        title="Open this rental trip in the central POS counter for billing & receipt"
                                                     >
-                                                        <Receipt className={trip.paymentStatus !== 'paid' ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
-                                                        <span>{trip.paymentStatus === 'paid' ? 'Generate Receipt' : 'Bill & Receipt'}</span>
+                                                        <Link href={`/admin/pos?source_type=rent_booking&source_id=${trip.id}`}>
+                                                            <Receipt className={trip.paymentStatus !== 'paid' ? 'h-3.5 w-3.5' : 'text-primary h-3.5 w-3.5'} />
+                                                            <span>{trip.paymentStatus === 'paid' ? 'Receipt in POS' : 'Bill in POS'}</span>
+                                                        </Link>
                                                     </Button>
                                                 )}
 
@@ -978,7 +935,6 @@ export default function AdminRentBookings({ bookings, linkedInvoices = {}, cars,
                 </DialogContent>
             </Dialog>
 
-            <QuickPosBillModal source={billSource} onClose={() => setBillSource(null)} />
             <PosReceiptModal
                 invoice={receiptInvoice}
                 onClose={() => setReceiptInvoice(null)}
