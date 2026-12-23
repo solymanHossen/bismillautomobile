@@ -61,6 +61,10 @@ class PosController extends Controller
             ->whereDate('created_at', today())
             ->get();
 
+        $allInvoiceStats = PosInvoice::query()
+            ->selectRaw('COUNT(*) as total_count, COALESCE(SUM(total_amount), 0) as total_sales, COALESCE(SUM(paid_amount), 0) as total_collected, COALESCE(SUM(CASE WHEN total_amount > paid_amount THEN total_amount - paid_amount ELSE 0 END), 0) as total_due')
+            ->first();
+
         // Map already-linked invoices by "source_type:source_id" so cashiers immediately see what's billed
         $linkedInvoicesByKey = PosInvoice::query()
             ->whereNotNull('source_type')
@@ -105,6 +109,12 @@ class PosController extends Controller
                 'salesTotal' => (int) $todayInvoices->sum('total_amount'),
                 'collectedTotal' => (int) $todayInvoices->sum('paid_amount'),
                 'dueTotal' => (int) $todayInvoices->sum(fn (PosInvoice $inv): int => max(0, $inv->total_amount - $inv->paid_amount)),
+            ],
+            'overallStats' => [
+                'count' => (int) ($allInvoiceStats->total_count ?? 0),
+                'salesTotal' => (int) ($allInvoiceStats->total_sales ?? 0),
+                'collectedTotal' => (int) ($allInvoiceStats->total_collected ?? 0),
+                'dueTotal' => (int) ($allInvoiceStats->total_due ?? 0),
             ],
         ]);
     }
